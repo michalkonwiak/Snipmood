@@ -169,6 +169,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		mutableState.value = open.copy(session = exporting, exportFailure = null)
 		val metrics = getApplication<Application>().resources.displayMetrics
 		val screenSide = maxOf(metrics.widthPixels, metrics.heightPixels)
+		val started = System.nanoTime()
 		exportJob = viewModelScope.launch {
 			val result = withContext(Dispatchers.Default) {
 				val outcome = exportSession(exporting, store, captionTypeface) { !isActive }
@@ -192,7 +193,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					current.copy(session = next.resume!!, exportFailure = next.reason)
 				}
 				is SessionState.Exported -> {
-					SafeLog.info(LogEvent.EXPORT_DONE)
+					val size = next.artifact.size
+					SafeLog.info(LogEvent.EXPORT_DONE, (System.nanoTime() - started) / 1_000_000, size.width.toLong(), size.height.toLong())
 					current.copy(session = next, exportFailure = null, exportView = view, showingExport = view != null, saveOutcome = null)
 				}
 				else -> current.copy(session = next)

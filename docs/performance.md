@@ -37,6 +37,17 @@ If the reference device cannot meet the 400 MB target, apply these changes in or
 2. Lower `MAX_SOURCE_PIXELS`.
 3. Crop before redaction for presets that discard most of the image. This changes the order in [ADR-0003](adr/0003-image-processing-pipeline.md) and needs that ADR updated.
 
+### Emulator measurements (not validated)
+
+Measured 2026-11-21 with `tools/device/measure_export.sh` on the `snip36` emulator (x86_64, API 36, 2.5 GB RAM, `heapgrowthlimit` 192 MB), using the debug build. These numbers show no gross problem. They do not validate the targets, which apply to the reference device.
+
+| Image | PSS before export | RSS high-water after import | RSS high-water after export | Export time (`EXPORT_DONE`) |
+|---|---|---|---|---|
+| 1080 by 2400 PNG | 101 MB | 216 MB | 250 MB | 179 ms |
+| 5000 by 5000 PNG (`MAX_SOURCE_PIXELS`) | 120 MB | 235 MB | 419 to 423 MB | 183 to 216 ms |
+
+RSS counts about 115 MB of shared framework pages that PSS mostly does not. That puts estimated peak PSS at about 135 MB and about 308 MB, under the 200 MB and 400 MB targets. A `dumpsys meminfo` sample during the 25 MP export read 309 MB PSS, consistent with that estimate. The jump from the typical image to the limit, about 173 MB, matches the source bitmap plus its working copy. Mitigation 1 below would remove about 100 MB if a real device needs it.
+
 ## Rules that keep the app fast
 
 - Decode the source once per session, and decode the preview at screen size.
