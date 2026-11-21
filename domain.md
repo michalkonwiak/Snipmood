@@ -216,7 +216,7 @@ fun planRender(document: EditDocument, target: RenderTarget): RenderPlan
 // RenderTarget.Preview(size) or RenderTarget.Export
 ```
 
-Fields arrive with the tasks that need them. Today `RenderPlan` holds `inputSize`, `redactions`, `crop`, and `outputSize` (SNIP-M2-003). Placement, background, and caption come in M3. A preview target is defined by the preview bitmap's size, not a scale factor. `previewSize(source, maxSide)` in `core` is the one function that computes it, and the decoder uses it, so the plan and the bitmap cannot disagree by a rounding pixel. The executor copies the working raster before filling, so the decoded base preview stays reusable for re-renders after each edit.
+`RenderPlan` holds `inputSize`, `redactions`, `crop`, `rotation`, and an optional `Composition(canvas, placement, cornerRadius, background, shadow)` from `layout(document)`. The output size is the composition canvas, or the rotated crop when there is no composition. An export always has a composition. A preview target is `Preview(size, template)`. The editor uses `template = false`, because its gesture mapping works on content. A template preview scales the canvas down to the preview resolution. `previewSize(source, maxSide)` in `core` is the one function that computes the preview raster size, and the decoder uses it. The executor copies the working raster before filling, so the decoded base preview stays reusable after each edit.
 
 Preview and export use the same `planRender` and the same executor. Only the scale differs. There is one renderer, so the preview cannot show something the export does not do.
 
@@ -224,7 +224,7 @@ Order of operations inside the executor, which the security invariants depend on
 
 1. Fill every redaction rect on the mutable working bitmap (source or preview raster) with anti-aliasing off.
 2. Apply crop and rotation.
-3. Draw background, shadow, the placed image with rounded corners, and the caption onto the output canvas.
+3. Draw the background (solid or linear gradient), the shadow, and the cropped, rotated content scaled into the placement and clipped to a rounded rect, onto the output canvas. The caption comes in SNIP-M3-004.
 4. Encode.
 
 Step 1 runs before any scaling, so filtering in later steps can only blend redaction color with non-secret neighbors.

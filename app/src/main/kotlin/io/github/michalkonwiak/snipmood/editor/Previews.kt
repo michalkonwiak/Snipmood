@@ -12,7 +12,7 @@ class Previews private constructor(val base: Bitmap, val rendered: Bitmap) {
 
 	companion object {
 		fun render(base: Bitmap, document: EditDocument): Previews {
-			val plan = planRender(document, RenderTarget.Preview(ImageSize(base.width, base.height)))
+			val plan = planRender(document, RenderTarget.Preview(ImageSize(base.width, base.height), template = false))
 			return Previews(base, RenderExecutor.execute(plan, base))
 		}
 	}

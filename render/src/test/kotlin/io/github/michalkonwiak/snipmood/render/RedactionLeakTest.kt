@@ -2,7 +2,10 @@ package io.github.michalkonwiak.snipmood.render
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import io.github.michalkonwiak.snipmood.core.Background
 import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.PresetId
+import io.github.michalkonwiak.snipmood.core.Style
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.PixelRect
@@ -64,7 +67,7 @@ class RedactionLeakTest {
 			val document = randomDocument(random, size)
 			val source = coordinateImage(size)
 			val original = pixels(source)
-			val output = pixels(roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export), source)))
+			val output = pixels(roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source)))
 			val secret = HashSet<Int>()
 			for (y in 0 until size.height) for (x in 0 until size.width) {
 				val i = y * size.width + x
@@ -89,7 +92,7 @@ class RedactionLeakTest {
 			val preview = ImageSize(random.nextInt(1, size.width + 1), random.nextInt(1, size.height + 1))
 			val document = randomDocument(random, size)
 			val base = Bitmap.createScaledBitmap(coordinateImage(size), preview.width, preview.height, true)
-			val output = pixels(RenderExecutor.execute(planRender(document, RenderTarget.Preview(preview)), base))
+			val output = pixels(RenderExecutor.execute(planRender(document, RenderTarget.Preview(preview, template = false)), base))
 			for (region in document.redactions) {
 				val rect = region.rect.scaledOutward(size, preview)
 				for (y in rect.top until rect.bottom) for (x in rect.left until rect.right) {
@@ -112,7 +115,7 @@ class RedactionLeakTest {
 			val rotation = QuarterTurn.entries[random.nextInt(4)]
 			val document = randomDocument(random, size).copy(crop = crop, rotation = rotation)
 			val source = coordinateImage(size)
-			val output = roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export), source))
+			val output = roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source))
 			assertEquals("case $case size", contentSize(size, crop, rotation), ImageSize(output.width, output.height))
 			val mapping = contentMapping(size, crop, rotation)
 			val pixels = pixels(output)
@@ -128,11 +131,46 @@ class RedactionLeakTest {
 	}
 
 	@Test
+	fun coveredPixelsCannotInfluenceAnyTemplateOutputPixel() {
+		val random = Random(4242)
+		repeat(40) { case ->
+			val size = ImageSize(random.nextInt(16, 220), random.nextInt(16, 220))
+			val crop = if (random.nextBoolean()) null else PixelRect.within(size, random.nextInt(size.width / 2), random.nextInt(size.height / 2), size.width, size.height)
+			val document = randomDocument(random, size).copy(
+				crop = crop,
+				rotation = QuarterTurn.entries[random.nextInt(4)],
+				preset = PresetId.entries[random.nextInt(3)],
+				style = Style(
+					if (random.nextBoolean()) Background.Solid(OpaqueColor(0xFF223344.toInt())) else Background.LinearGradient(OpaqueColor(0xFF8800FF.toInt()), OpaqueColor(0xFFFF8800.toInt()), random.nextInt(360)),
+					paddingFraction = random.nextInt(0, 200) / 1000f,
+					cornerRadiusFraction = random.nextInt(0, 100) / 1000f,
+					shadow = random.nextBoolean(),
+					caption = null,
+				),
+			)
+			val noiseA = Random(case)
+			val noiseB = Random(case + 10_000)
+			val a = coordinateImage(size).withNoiseInside(document, noiseA)
+			val b = coordinateImage(size).withNoiseInside(document, noiseB)
+			val plan = planRender(document, RenderTarget.Export)
+			val pngA = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, a), it) }.toByteArray()
+			val pngB = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, b), it) }.toByteArray()
+			assertArrayEquals("case $case: covered pixels changed the export", pngA, pngB)
+		}
+	}
+
+	private fun Bitmap.withNoiseInside(document: EditDocument, noise: Random): Bitmap = apply {
+		for (region in document.redactions) for (y in region.rect.top until region.rect.bottom) for (x in region.rect.left until region.rect.right) {
+			setPixel(x, y, 0xFF000000.toInt() or noise.nextInt(0x1000000))
+		}
+	}
+
+	@Test
 	fun identicalInputsRenderIdenticalPngBytes() {
 		val size = ImageSize(240, 180)
 		val document = randomDocument(Random(3), size)
 		val source = coordinateImage(size)
-		fun png() = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(document, RenderTarget.Export), source), it) }.toByteArray()
+		fun png() = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source), it) }.toByteArray()
 		assertArrayEquals(png(), png())
 	}
 }

@@ -2,13 +2,23 @@ package io.github.michalkonwiak.snipmood.render
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import io.github.michalkonwiak.snipmood.core.Background
+import io.github.michalkonwiak.snipmood.core.Composition
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
 import io.github.michalkonwiak.snipmood.core.RenderPlan
+import io.github.michalkonwiak.snipmood.core.contentSize
 import java.io.OutputStream
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 public object RenderExecutor {
 	public fun execute(plan: RenderPlan, input: Bitmap): Bitmap {
@@ -28,9 +38,60 @@ public object RenderExecutor {
 			workingCanvas.drawRect(Rect(r.left, r.top, r.right, r.bottom), fill)
 		}
 		val output = Bitmap.createBitmap(plan.outputSize.width, plan.outputSize.height, Bitmap.Config.ARGB_8888)
-		Canvas(output).drawBitmap(working, cropAndRotate(plan), Paint())
+		val canvas = Canvas(output)
+		val composition = plan.composition
+		if (composition == null) {
+			canvas.drawBitmap(working, cropAndRotate(plan), Paint())
+		} else {
+			compose(canvas, composition, plan, working)
+		}
 		working.recycle()
 		return output
+	}
+
+	private fun compose(canvas: Canvas, composition: Composition, plan: RenderPlan, working: Bitmap) {
+		val size = composition.canvas
+		drawBackground(canvas, composition.background, size)
+		val p = composition.placement
+		val placement = RectF(p.left, p.top, p.right, p.bottom)
+		val radius = composition.cornerRadius
+		if (composition.shadow) {
+			val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+				color = 0xFF000000.toInt()
+				setShadowLayer(size.width * 0.025f, 0f, size.width * 0.01f, 0x66000000)
+			}
+			canvas.drawRoundRect(placement, radius, radius, shadow)
+		}
+		val clip = Path().apply { addRoundRect(placement, radius, radius, Path.Direction.CW) }
+		canvas.save()
+		canvas.clipPath(clip)
+		val matrix = cropAndRotate(plan)
+		val content = contentSize(plan.inputSize, plan.crop, plan.rotation)
+		matrix.postScale(placement.width() / content.width, placement.height() / content.height)
+		matrix.postTranslate(placement.left, placement.top)
+		canvas.drawBitmap(working, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+		canvas.restore()
+	}
+
+	private fun drawBackground(canvas: Canvas, background: Background, size: ImageSize) {
+		when (background) {
+			is Background.Solid -> canvas.drawColor(background.color.argb)
+			is Background.LinearGradient -> {
+				val angle = Math.toRadians(background.angleDegrees.toDouble())
+				val dx = cos(angle).toFloat()
+				val dy = sin(angle).toFloat()
+				val half = (abs(dx) * size.width + abs(dy) * size.height) / 2f
+				val cx = size.width / 2f
+				val cy = size.height / 2f
+				val paint = Paint().apply {
+					shader = LinearGradient(
+						cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half,
+						background.start.argb, background.end.argb, Shader.TileMode.CLAMP,
+					)
+				}
+				canvas.drawRect(0f, 0f, size.width.toFloat(), size.height.toFloat(), paint)
+			}
+		}
 	}
 
 	private fun cropAndRotate(plan: RenderPlan): Matrix {
