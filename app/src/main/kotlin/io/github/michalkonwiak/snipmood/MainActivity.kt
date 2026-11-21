@@ -24,7 +24,12 @@ class MainActivity : ComponentActivity() {
 		setContent {
 			val state = viewModel.state.collectAsStateWithLifecycle().value
 			val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let(viewModel::import) }
-			SnipmoodApp(state, onPickScreenshot = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) })
+			SnipmoodApp(
+				state = state,
+				onPickScreenshot = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+				onResume = viewModel::resume,
+				onClose = viewModel::close,
+			)
 		}
 	}
 

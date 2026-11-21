@@ -79,6 +79,47 @@ class ImportFlowTest {
 		}
 	}
 
+	@Test
+	fun closeDeletesTheSession() {
+		val (uri, _) = insertImage()
+		ActivityScenario.launch<MainActivity>(shareIntent(uri)).use {
+			waitForImport()
+			compose.onNodeWithText("Close").performClick()
+			compose.waitUntil(timeoutMillis = 5_000) { sessionsDir.listFiles().orEmpty().isEmpty() }
+		}
+	}
+
+	@Test
+	fun recentSessionCanBeContinuedAfterTheActivityIsRecreated() {
+		val (uri, bytes) = insertImage()
+		ActivityScenario.launch<MainActivity>(shareIntent(uri)).use { waitForImport() }
+		ActivityScenario.launch(MainActivity::class.java).use {
+			compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextCount("Continue editing") == 1 }
+			compose.onNodeWithText("Continue editing").performClick()
+			waitForImport()
+			assertSingleSessionHolds(bytes)
+		}
+	}
+
+	@Test
+	fun newImportReplacesTheOpenSession() {
+		val (first, _) = insertImage()
+		val (second, secondBytes) = insertImage()
+		ActivityScenario.launch<MainActivity>(shareIntent(first)).use { scenario ->
+			waitForImport()
+			scenario.onActivity { it.startActivity(shareIntent(second)) }
+			compose.waitUntil(timeoutMillis = 10_000) {
+				sessionsDir.listFiles().orEmpty().singleOrNull()?.resolve("source")?.takeIf { it.isFile }?.readBytes()?.contentEquals(secondBytes) == true
+			}
+		}
+	}
+
+	private fun shareIntent(uri: Uri): Intent = Intent(Intent.ACTION_SEND)
+		.setClass(context, MainActivity::class.java)
+		.setType("image/png")
+		.putExtra(Intent.EXTRA_STREAM, uri)
+		.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
 	private fun waitForImport() {
 		compose.waitUntil(timeoutMillis = 10_000) {
 			compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1
@@ -93,7 +134,7 @@ class ImportFlowTest {
 	}
 
 	private fun insertImage(): Pair<Uri, ByteArray> {
-		val bitmap = Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 120, 200)) }
+		val bitmap = Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 120, 40 * inserted.size)) }
 		val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
 		val values = ContentValues().apply {
 			put(MediaStore.Images.Media.DISPLAY_NAME, "snipmood-import-test-${System.nanoTime()}.png")

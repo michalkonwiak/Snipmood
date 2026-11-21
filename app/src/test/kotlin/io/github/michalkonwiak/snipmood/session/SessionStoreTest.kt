@@ -20,7 +20,7 @@ class SessionStoreTest {
 	@get:Rule
 	val folder = TemporaryFolder()
 
-	private fun store() = SessionStore(folder.root)
+	private fun store() = SessionStore(folder.root, folder.root.resolve("cache"))
 
 	private fun sessionDirs(): List<String> = File(folder.root, "sessions").list()?.toList().orEmpty()
 

@@ -287,7 +287,7 @@ Importing ─────────────▶ Editing ──────�
 | `Exporting` | User cancels | `Editing` | Render job cancelled. Partial output deleted. |
 | `Exported` | Command applied | `Editing` | Artifact marked stale and scheduled for deletion. |
 | `Exported` | Share or save | `Exported` | Uses `artifact` only. |
-| Any | Close or discard | `Closed` | Session directory deletion scheduled. |
+| Any | Close or discard | `Closed` | Session directory deleted at once. No other app reads it, so there is no reason to wait. Only export files wait (see `ExportArtifact`). Starting a new import closes the open session, so at most one session exists. |
 | Any | Process death | Restored on next start | See recovery below. |
 
 `FailureReason` is a closed enum: `UnsupportedFormat`, `TooLarge`, `CorruptImage`, `ReadDenied`, `OutOfMemory`, `StorageFull`, `SourceLost`, `DocumentUnreadable`, `RenderFailed`. Each value maps to one user-facing message in [docs/ux-flows.md](docs/ux-flows.md#failure-states).
@@ -297,8 +297,8 @@ There is no separate `Review` state in MVP. The export preview is part of `Editi
 ### Recovery after process death
 
 1. On start, the session store lists `noBackupFilesDir/sessions/`.
-2. A session with a readable source and document, younger than 24 hours, is offered as "Continue editing". It is restored as `Editing`. A session that was `Exporting` is restored as `Editing`, because a half-written export is never trusted.
-3. Every other session directory is deleted. Every file in `cacheDir/exports/` that is older than the most recent foreground transition is deleted.
+2. The newest session with a non-empty `source` file younger than 24 hours is offered as "Continue editing". It is restored as `Editing`. A session that was `Exporting` is restored as `Editing`, because a half-written export is never trusted. Until SNIP-M2-005 adds `document.json`, a restored session starts at revision 0.
+3. Every other entry in `sessions/` is deleted, including `source.partial` leftovers, and all of `cacheDir/exports/` is deleted. No export can still be in use at startup, because no session is open. `SessionStore.sweep` implements steps 1 to 3 and is idempotent.
 
 ### Backgrounding and memory pressure
 

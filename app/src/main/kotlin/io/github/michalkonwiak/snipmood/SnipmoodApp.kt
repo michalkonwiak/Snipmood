@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,7 @@ import io.github.michalkonwiak.snipmood.ui.diagnosticCode
 import io.github.michalkonwiak.snipmood.ui.messageRes
 
 @Composable
-fun SnipmoodApp(state: HomeState, onPickScreenshot: () -> Unit) {
+fun SnipmoodApp(state: HomeState, onPickScreenshot: () -> Unit, onResume: () -> Unit, onClose: () -> Unit) {
 	MaterialTheme {
 		Surface(Modifier.fillMaxSize()) {
 			Column(
@@ -32,7 +33,10 @@ fun SnipmoodApp(state: HomeState, onPickScreenshot: () -> Unit) {
 			) {
 				Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
 				when (state) {
-					HomeState.Idle -> Unit
+					HomeState.Starting -> CircularProgressIndicator()
+					is HomeState.Idle -> if (state.resumable != null) {
+						OutlinedButton(onClick = onResume) { Text(stringResource(R.string.continue_editing)) }
+					}
 					HomeState.Importing -> CircularProgressIndicator()
 					is HomeState.Editing -> Image(
 						bitmap = state.preview.asImageBitmap(),
@@ -45,7 +49,10 @@ fun SnipmoodApp(state: HomeState, onPickScreenshot: () -> Unit) {
 						textAlign = TextAlign.Center,
 					)
 				}
-				Button(onClick = onPickScreenshot, enabled = state != HomeState.Importing) {
+				if (state is HomeState.Editing) {
+					OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close_screenshot)) }
+				}
+				Button(onClick = onPickScreenshot, enabled = state != HomeState.Importing && state != HomeState.Starting) {
 					Text(stringResource(R.string.pick_screenshot))
 				}
 				Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
