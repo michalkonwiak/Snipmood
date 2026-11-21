@@ -42,7 +42,9 @@ The build needs JDK 21 and an Android SDK with platform `android-37.1`. Set `JAV
 ```sh
 ./gradlew assembleDebug        # build the app
 ./gradlew :core:test           # domain unit tests
-./gradlew checkNoRawLogging    # fails on logging outside SafeLog
+./gradlew check                # unit tests, lint, raw-logging scan, manifest checks
+./gradlew verifyRoborazziDebug # compare screenshots with goldens
+./gradlew :app:api36DebugAndroidTest  # instrumented tests on a managed emulator
 python3 tools/check_docs.py    # docs and plan consistency
 ```
 

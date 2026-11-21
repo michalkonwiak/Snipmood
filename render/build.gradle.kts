@@ -13,6 +13,10 @@ android {
 	defaultConfig {
 		minSdk = 28
 	}
+
+	testOptions {
+		unitTests.isIncludeAndroidResources = true
+	}
 }
 
 kotlin {
@@ -22,4 +26,7 @@ kotlin {
 
 dependencies {
 	implementation(project(":core"))
+
+	testImplementation(libs.junit4)
+	testImplementation(libs.robolectric)
 }
