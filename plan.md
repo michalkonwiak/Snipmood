@@ -744,7 +744,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M5-003: Deterministic matchers
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M2-001
 - Objective: Detect emails, phone numbers, URLs, invite links, and handles in recognized text.
@@ -758,7 +758,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Matched text is kept in memory only.
 - Done when: project DoD.
 - References: [docs/ai-ml-strategy.md](docs/ai-ml-strategy.md#deterministic-versus-probabilistic)
-- Evidence: pending
+- Evidence: `core/TextMatchers.kt`: `RecognizedWord` and `RecognizedLine` (OCR words with boxes, mapping a character range to the union of the touched word boxes), `SensitiveCategory`, `DetectionConfidence`, and `TextMatchers.find` with email, invite link (Discord, Telegram, WhatsApp, Signal, Messenger, Skype, Zoom), URL (scheme or `www` is HIGH, bare domain plus common TLD is MEDIUM), phone (`libphonenumber` 9.0.44, region PL, `Leniency.POSSIBLE`, HIGH when valid and MEDIUM when only possible), and @handle (not part of an email). Overlaps are resolved by that priority, and trailing punctuation is trimmed. Licenses checked through the GitHub API: libphonenumber and ZXing are both Apache-2.0. Dependency network review and `THIRD_PARTY_NOTICES.md` updated, and checksums regenerated. `TextMatchersTest` 5 of 5. T-DET-MATCHERS corpus: 15 lines with exact expected matches, including the Polish formats `+48 600 700 800`, `600-700-800`, `600 700 800`, and `(22) 123 45 67`, trailing punctuation, and a handle next to an email. 7 ordinary lines (times, years, percentages, a bare `@`, a file name) match nothing. Word-box mapping and confidence levels covered. 5,000 random mixed lines never throw, keep boxes in bounds, and every match text comes from the line. That property first found that `libphonenumber` can split `12:30` into two possible numbers whose boxes overlap. That is harmless for privacy, so the property now checks the real invariant, non-overlapping character ranges. Control: disabling phone search failed 3 tests.
 
 ### SNIP-M5-004: Detection module and coverage
 
@@ -977,7 +977,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 3 | 0 | 1 | 2 |
-| M5 | 6 | 1 | 0 | 0 | 5 |
+| M5 | 6 | 2 | 0 | 0 | 4 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
 Next executable task: SNIP-M4-005. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

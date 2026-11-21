@@ -22,6 +22,7 @@ configurations.configureEach {
 
 dependencies {
 	implementation(libs.kotlinx.serialization.json)
+	implementation(libs.libphonenumber)
 
 	testImplementation(platform(libs.junit.bom))
 	testImplementation(libs.junit.jupiter)

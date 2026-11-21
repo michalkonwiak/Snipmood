@@ -339,6 +339,10 @@ These types live in `core` once M5 starts. The MVP types above do not reference 
 
 The recognized text of a finding is held in memory only for the length of the review and is never persisted. The persisted finding stores the category and the rect.
 
+### Text matchers
+
+`TextMatchers.find(line, bounds)` in `core` finds `EMAIL`, `INVITE_LINK`, `URL`, `PHONE`, and `HANDLE` matches in one `RecognizedLine` (OCR words with boxes). The box of a match is the union of the boxes of the words its characters touch, so a partly matched word is covered whole. Matches never share characters. Earlier categories in this order win an overlap: email, invite link, URL with a scheme, bare URL, phone, handle. Phone numbers use `libphonenumber` with region PL and `Leniency.POSSIBLE`. A valid number is `HIGH`, and a number that is only possible is `MEDIUM`, because a missed number costs more than an extra box.
+
 ### DetectionConfidence
 
 `High`, `Medium`, or `Low`, derived from a detector score by thresholds that each detector version defines. Thresholds are calibrated per category in [docs/ai-ml-strategy.md](docs/ai-ml-strategy.md#threshold-calibration). Deterministic validators, such as an email pattern that also passes structural validation, produce `High`.

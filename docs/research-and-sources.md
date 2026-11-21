@@ -35,7 +35,7 @@ These were written from general knowledge, not from a source checked during this
 | Saving to `MediaStore` on API 29 and later needs no permission. Verified on API 36 in SNIP-M4-003 (`SaveTest`, with no permission in the manifest). API 29 to 35 are not run yet. | SNIP-M6-001 |
 | Robolectric `@GraphicsMode(NATIVE)` supports `Bitmap`, `Canvas`, `ImageDecoder`, and `Bitmap.compress` on Linux CI. | SNIP-M0-006 |
 | Roborazzi and Kotest property testing are Apache-2.0 and work with the chosen AGP and Kotlin versions. | SNIP-M0-006 |
-| ZXing and libphonenumber are Apache-2.0. | SNIP-M5-003 |
+| ZXing and libphonenumber are Apache-2.0. Checked 2026-11-21 through the GitHub license API for `zxing/zxing` and `google/libphonenumber`: both Apache-2.0. | Done (SNIP-M5-003) |
 | MediaPipe face detection runs offline with Apache-2.0 code and models. | SNIP-M5-002 |
 | Poland's age of digital consent under Article 8 GDPR. | SNIP-M6-005 (legal review) |
 | Article 81 of the Polish Copyright Act, Articles 23 and 24 of the Civil Code, and Article 49 of the Constitution apply as described in [legal-compliance.md](legal-compliance.md). | SNIP-M6-005 (legal review) |
@@ -47,4 +47,4 @@ Record every dependency that contains network code or merges a network permissio
 
 | Dependency | Version | Network behavior | Handling | Checked |
 |---|---|---|---|---|
-| (none yet) | | | | |
+| `com.googlecode.libphonenumber:libphonenumber` | 9.0.44 | None. A pure Java library with bundled metadata, and it makes no network calls. | Used in `core` by `TextMatchers`. | 2026-11-21 |
