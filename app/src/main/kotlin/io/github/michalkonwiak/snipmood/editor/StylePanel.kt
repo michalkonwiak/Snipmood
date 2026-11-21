@@ -110,9 +110,9 @@ fun StylePanel(
 					contentAlignment = Alignment.Center,
 				) {
 					Box(
-						Modifier.size(34.dp).clip(CircleShape).background(option.background.brush())
+						Modifier.size(26.dp).clip(CircleShape).background(option.background.brush())
 							.border(
-								if (chosen) 3.dp else 1.dp,
+								if (chosen) 2.dp else 1.dp,
 								if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
 								CircleShape,
 							),

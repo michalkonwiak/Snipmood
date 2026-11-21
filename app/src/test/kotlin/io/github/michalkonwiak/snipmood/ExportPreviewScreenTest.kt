@@ -2,6 +2,7 @@ package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,13 +31,15 @@ class ExportPreviewScreenTest {
 		val exported = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(127, 90, 240)) }
 		compose.setContent {
 			SnipmoodTheme {
-				ExportPreviewScreen(
-					exported, null,
-					onBack = { calls += "back" },
-					onShare = { calls += "share" },
-					onSave = { calls += "save" },
-					onSaveAsFile = { calls += "file" },
-				)
+				Surface {
+					ExportPreviewScreen(
+						exported, null,
+						onBack = { calls += "back" },
+						onShare = { calls += "share" },
+						onSave = { calls += "save" },
+						onSaveAsFile = { calls += "file" },
+					)
+				}
 			}
 		}
 		compose.onNodeWithContentDescription("Exported image").assertExists()

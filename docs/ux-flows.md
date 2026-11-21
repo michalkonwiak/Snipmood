@@ -105,6 +105,10 @@ Findings appear as outlined boxes, not filled ones, labelled by category. Each h
 
 The UI never says "safe", "clean", or "nothing sensitive".
 
+## Visual hierarchy
+
+The app uses a black background and white primary actions. Home, the editor, and the export preview give the next action the strongest contrast. A thin divider separates the image from the tools. Color swatches retain the colors they apply to the image.
+
 ## Accessibility
 
 - Touch targets at least 48 by 48 dp. Redaction handles have a 48 dp hit area even when drawn smaller.

@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,7 +45,7 @@ class FirstRunTest {
 		ActivityScenario.launch(MainActivity::class.java).use {
 			waitForText("Got it")
 			compose.onNodeWithText("Your screenshots stay on your phone. Snipmood has no internet access.").assertIsDisplayed()
-			compose.onNodeWithText("Got it").performClick()
+			compose.onNodeWithText("Got it").assertIsDisplayed().performClick()
 			compose.onNodeWithText("Pick a screenshot").assertIsDisplayed()
 		}
 		ActivityScenario.launch(MainActivity::class.java).use {
@@ -87,8 +88,8 @@ class FirstRunTest {
 		ActivityScenario.launch(MainActivity::class.java).use {
 			waitForText("Got it")
 			compose.onNodeWithText("Got it").performClick()
-			compose.onNodeWithText("How Snipmood handles your screenshots").performClick()
-			compose.onNodeWithText("Check before you post. Snipmood can miss things.").assertIsDisplayed()
+			compose.onNodeWithText("Privacy").performClick()
+			compose.onNodeWithText("Check before you post. Snipmood can miss things.").performScrollTo().assertIsDisplayed()
 		}
 	}
 
