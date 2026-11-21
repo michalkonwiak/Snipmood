@@ -1,0 +1,4 @@
+# Component name prefixes that must never appear in the merged app manifest, exported or not.
+# Each one is telemetry or network code shipped inside a dependency. See docs/research-and-sources.md#dependency-network-review.
+ai.onnxruntime.TelemetryInitializer
+com.google.android.datatransport.

@@ -46,7 +46,13 @@ object TextMatchers {
 	private val handle = Regex("""(?<![\w@.])@[A-Za-z0-9_.]{2,30}""")
 	private val trailing = charArrayOf('.', ',', '!', '?', ')', ';', ':')
 
-	fun find(line: RecognizedLine, bounds: ImageSize, defaultRegion: String = "PL"): List<TextMatch> {
+	/**
+	 * [phoneRegions] are the regions whose national number formats are read, most likely first. A number written
+	 * without a country code can only be read with its region, so the caller passes the device's region next to PL.
+	 * When two regions read overlapping numbers, the longer reading wins.
+	 */
+	fun find(line: RecognizedLine, bounds: ImageSize, phoneRegions: List<String> = listOf("PL")): List<TextMatch> {
+		require(phoneRegions.isNotEmpty()) { "at least one phone region" }
 		val text = line.text
 		val spans = mutableListOf<Pair<IntRange, Pair<SensitiveCategory, DetectionConfidence>>>()
 		fun claim(start: Int, end: Int, category: SensitiveCategory, confidence: DetectionConfidence) {
@@ -60,10 +66,13 @@ object TextMatchers {
 		invite.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.INVITE_LINK, DetectionConfidence.HIGH) }
 		schemeUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.HIGH) }
 		bareUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.MEDIUM) }
-		for (match in phoneUtil.findNumbers(text, defaultRegion, PhoneNumberUtil.Leniency.POSSIBLE, Long.MAX_VALUE)) {
-			val confidence = if (phoneUtil.isValidNumber(match.number())) DetectionConfidence.HIGH else DetectionConfidence.MEDIUM
-			claim(match.start(), match.end(), SensitiveCategory.PHONE, confidence)
-		}
+		phoneRegions.distinct()
+			.flatMap { region -> phoneUtil.findNumbers(text, region, PhoneNumberUtil.Leniency.POSSIBLE, Long.MAX_VALUE) }
+			.sortedByDescending { it.end() - it.start() }
+			.forEach { match ->
+				val confidence = if (phoneUtil.isValidNumber(match.number())) DetectionConfidence.HIGH else DetectionConfidence.MEDIUM
+				claim(match.start(), match.end(), SensitiveCategory.PHONE, confidence)
+			}
 		handle.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.HANDLE, DetectionConfidence.HIGH) }
 		return spans.sortedBy { it.first.first }.mapNotNull { (range, kind) ->
 			line.boxOf(range.first, range.last + 1, bounds)?.let { TextMatch(kind.first, text.substring(range), it, kind.second) }

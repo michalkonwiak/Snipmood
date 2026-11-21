@@ -80,6 +80,16 @@ class TextMatchersTest {
 	}
 
 	@Test
+	fun `a national number from another country needs its region, and the longer reading wins`() {
+		val text = "call 07700 900455 tonight"
+		val plOnly = TextMatchers.find(line(text), bounds).filter { it.category == PHONE }.map { it.text }
+		assertTrue("07700 900455" !in plOnly, "PL alone cannot read a UK national number: $plOnly")
+		val withGb = TextMatchers.find(line(text), bounds, phoneRegions = listOf("PL", "GB"))
+		assertEquals(listOf(PHONE to "07700 900455"), withGb.map { it.category to it.text })
+		assertEquals(listOf(PHONE to "+48 600 700 800"), TextMatchers.find(line("numer +48 600 700 800"), bounds, listOf("GB", "PL")).map { it.category to it.text })
+	}
+
+	@Test
 	fun `random text never throws, stays in bounds, and matches come from the line`() = runTest {
 		val pieces = listOf("a", "@", ".", "com", "+48", "600", "700", "800", "www.", "/", "x@y.pl", "discord.gg/", "12:30", "-", "(", ")", "ok", "@abc", "http://")
 		checkAll(5_000, Arb.list(Arb.element(pieces), 1..12)) { words ->

@@ -341,7 +341,7 @@ The recognized text of a finding is held in memory only for the length of the re
 
 ### Text matchers
 
-`TextMatchers.find(line, bounds)` in `core` finds `EMAIL`, `INVITE_LINK`, `URL`, `PHONE`, and `HANDLE` matches in one `RecognizedLine` (OCR words with boxes). The box of a match is the union of the boxes of the words its characters touch, so a partly matched word is covered whole. Matches never share characters. Earlier categories in this order win an overlap: email, invite link, URL with a scheme, bare URL, phone, handle. Phone numbers use `libphonenumber` with region PL and `Leniency.POSSIBLE`. A valid number is `HIGH`, and a number that is only possible is `MEDIUM`, because a missed number costs more than an extra box.
+`TextMatchers.find(line, bounds)` in `core` finds `EMAIL`, `INVITE_LINK`, `URL`, `PHONE`, and `HANDLE` matches in one `RecognizedLine` (OCR words with boxes). The box of a match is the union of the boxes of the words its characters touch, so a partly matched word is covered whole. Matches never share characters. Earlier categories in this order win an overlap: email, invite link, URL with a scheme, bare URL, phone, handle. Phone numbers use `libphonenumber` with `Leniency.POSSIBLE` in the caller's ordered region list, which defaults to PL. If readings from different regions overlap, the longest span wins, with the region order breaking ties. A valid number is `HIGH`, and a number that is only possible is `MEDIUM`, because a missed number costs more than an extra box.
 
 ### DetectionConfidence
 
@@ -366,6 +366,7 @@ data class Coverage(
 
 Invariants.
 
+- A category is failed when any detector for it fails. Results from detectors that finish are retained. If no detector finishes, the run is `Failed`.
 - `NotRun`, `Failed`, and any category in `failed` or `notEvaluated` are never shown as "nothing found". The UI shows three distinct messages, defined in [docs/ux-flows.md](docs/ux-flows.md#smart-hide-review-post-mvp).
 - Accepting a finding issues an ordinary `AddRegion` command with `origin = FromFinding(id)`. Findings never write pixels themselves, so a finding the user does not accept never changes the export.
 - Detection never runs on the export artifact as a "safety check" that implies the output is safe.

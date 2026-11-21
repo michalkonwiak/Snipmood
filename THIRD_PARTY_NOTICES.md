@@ -17,3 +17,13 @@ Library dependencies are listed in full in SNIP-M0-007. Entries are added here a
 | Library | Version | License | Source |
 |---|---|---|---|
 | libphonenumber | 9.0.44 | Apache License 2.0 | [google/libphonenumber](https://github.com/google/libphonenumber) |
+| ONNX Runtime Android | 1.32.0 | MIT | [microsoft/onnxruntime](https://central.sonatype.com/artifact/com.microsoft.onnxruntime/onnxruntime-android/1.32.0) |
+
+## Models
+
+| Model | License | Source |
+|---|---|---|
+| PP-OCRv5 mobile detection | Apache License 2.0 | [PaddlePaddle](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/tree/e6f4fa85f00e168c862bc462aebca69eef9b3d3d) |
+| PP-OCRv5 mobile Latin recognition and dictionary | Apache License 2.0 | [PaddlePaddle](https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/tree/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f) |
+
+Android provides no bundled OCR runtime for these models. The build pins each asset by revision and SHA-256 in `detect/models.lock`. See the [dependency network review](docs/research-and-sources.md#dependency-network-review) for the runtime's telemetry handling.

@@ -86,6 +86,7 @@ kotlin {
 dependencies {
 	implementation(project(":core"))
 	implementation(project(":render"))
+	implementation(project(":detect"))
 	implementation(platform(libs.compose.bom))
 	implementation(libs.compose.ui)
 	implementation(libs.compose.material3)
@@ -119,6 +120,7 @@ androidComponents {
 			requireNotDebuggable.set(variant.buildType == "release")
 			permissionAllowlist.set(rootProject.layout.projectDirectory.file("tools/manifest_permissions_allowlist.txt"))
 			exportedAllowlist.set(rootProject.layout.projectDirectory.file("tools/manifest_exported_components.txt"))
+			forbiddenComponents.set(rootProject.layout.projectDirectory.file("tools/manifest_forbidden_components.txt"))
 			dataExtractionRules.set(layout.projectDirectory.file("src/main/res/xml/data_extraction_rules.xml"))
 			fullBackupRules.set(layout.projectDirectory.file("src/main/res/xml/backup_rules.xml"))
 		}
