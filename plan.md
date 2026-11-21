@@ -686,7 +686,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M4-006: Log content scan
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M4-005
 - Objective: Prove that the full flow writes no user content to `logcat`.
@@ -700,7 +700,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threat 8.
 - Done when: project DoD.
 - References: [docs/privacy-security.md](docs/privacy-security.md#threat-model)
-- Evidence: pending
+- Evidence: `LogScanTest` clears `logcat`, shares the fixture `FileMarker9X4-white-540x1200.png` from `FixtureProvider`, draws a redaction, types the caption "Zażółć CaptionMarker7Q2 gęślą", exports, and shares. It then reads `logcat -d --pid=` for the app process, which also runs the test. It fails if the log holds no `Snipmood` line, so an empty capture cannot pass, and it fails on `CaptionMarker7Q2`, `FileMarker9X4`, `Zażółć`, or `gęślą`. Control: a temporary `Log.i` of the caption text in `StylePanel` made it fail on `api36` with "user content 'CaptionMarker7Q2' found in logcat". With the log removed it passes on `api36` 1 of 1. The full run in SNIP-M4-005 included this test and passed on `api28`, `api31`, `api34`, and `api36`. Limit: platform logs from other processes, for example the share sheet, are out of scope.
 
 ---
 
@@ -976,8 +976,8 @@ Derived from task statuses above. Update it whenever a status changes.
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
-| M4 | 6 | 4 | 0 | 1 | 1 |
+| M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 6 | 2 | 0 | 0 | 4 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M4-006. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M5-002. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
