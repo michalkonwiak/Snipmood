@@ -1,3 +1,4 @@
+import re
 import shutil
 from pathlib import Path
 
@@ -62,11 +63,12 @@ def test_reports_stale_progress_summary(repo_copy: Path) -> None:
 def test_reports_done_task_without_evidence(repo_copy: Path) -> None:
     plan = repo_copy / "plan.md"
     text = plan.read_text(encoding="utf-8")
-    start = text.index("### SNIP-M1-001")
-    section = text[start:].replace("- Status: TODO", "- Status: DONE", 1)
-    plan.write_text(text[:start] + section, encoding="utf-8")
+    match = re.search(r"^### (SNIP-M\d-\d{3}):[^\n]*\n\n- Status: TODO$", text, re.MULTILINE)
+    assert match, "plan has no TODO task to mutate"
+    mutated = match.group(0).replace("- Status: TODO", "- Status: DONE")
+    plan.write_text(text[: match.start()] + mutated + text[match.end() :], encoding="utf-8")
     problems, _, _ = check(repo_copy)
-    assert any("SNIP-M1-001: DONE without evidence" in p for p in problems)
+    assert any(f"{match.group(1)}: DONE without evidence" in p for p in problems)
 
 
 def test_reports_banned_dash(repo_copy: Path) -> None:
