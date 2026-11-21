@@ -371,7 +371,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M2-001: Edit document, commands, and history
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M1-001
 - Objective: Implement `EditDocument`, `EditCommand`, the reducer, `EditHistory`, and JSON serialization.
@@ -385,7 +385,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: The JSON never goes anywhere but the session directory.
 - Done when: project DoD.
 - References: [domain.md](domain.md#editdocument-mvp)
-- Evidence: pending
+- Evidence: `core` adds `RegionId`, `QuarterTurn`, `RedactionMethod.SolidFill`, `RedactionRegion`, `PresetId`, `Background`, `Caption`, `Style` (validated in its constructor), the full `EditDocument`, `EditCommand`, `EditError`, the pure reducer `EditDocument.apply`, `EditHistory` (snapshots capped at 100, `commit`, `undo`, `redo`), and `DocumentCodec` (JSON with `schemaVersion`, private surrogate classes, typed `UnknownSchemaVersion` and `Malformed`). New dependency `kotlinx-serialization-json` 1.13.0 (Apache-2.0, JetBrains, no network code) with the Kotlin serialization plugin. Checksums regenerated, and dependency verification had first blocked the unlisted plugin. `./gradlew :core:test`: 36 of 36. T-STATE-REDUCER (`EditReducerTest` 5): every command, 12 rejection cases, and invalid styles and captions. T-STATE-HISTORY (`EditHistoryTest`): 100-step undo and redo, the cap drops the oldest entry, revisions strictly rise (restoring the old revision on undo failed it), and a new command clears redo. T-STATE-PROP-UNDO: 500 random sequences of up to 40 commands undo back to the starting content. T-DOC-SERIAL (`DocumentCodecTest` 3): exact round trip including Polish characters and quotes in a caption, unknown version, and 11 broken or tampered inputs (rect outside the source, empty rect, translucent fill, padding out of range, duplicate id, negative revision, unknown enum) all decode to `Malformed`. The full build with `:app:api36DebugAndroidTest` passed when the checksums were regenerated.
 
 ### SNIP-M2-002: Geometry for crop, rotation, and outward rounding
 
@@ -974,10 +974,10 @@ Derived from task statuses above. Update it whenever a status changes.
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
-| M2 | 7 | 0 | 0 | 0 | 7 |
+| M2 | 7 | 1 | 0 | 0 | 6 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M2-001. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M2-002. Owner tasks ready in parallel: SNIP-M0-001.

@@ -166,11 +166,11 @@ All edits are commands applied by one pure reducer:
 
 ```kotlin
 sealed interface EditCommand {
-	data class AddRegion(val rect: PixelRect, val method: RedactionMethod) : EditCommand
+	data class AddRegion(val id: RegionId, val rect: PixelRect, val method: RedactionMethod) : EditCommand
 	data class UpdateRegion(val id: RegionId, val rect: PixelRect) : EditCommand
 	data class RemoveRegion(val id: RegionId) : EditCommand
-	data class SetCrop(val crop: CropRect?) : EditCommand
-	data class Rotate(val turn: QuarterTurn) : EditCommand
+	data class SetCrop(val crop: PixelRect?) : EditCommand
+	data class Rotate(val turn: QuarterTurn) : EditCommand // relative: adds `turn` to the current rotation
 	data class SelectPreset(val preset: PresetId) : EditCommand
 	data class SetStyle(val style: Style) : EditCommand
 }
@@ -182,6 +182,10 @@ sealed interface EditOutcome {
 
 fun EditDocument.apply(command: EditCommand): EditOutcome
 ```
+
+The caller creates the `RegionId` for `AddRegion`, so the reducer stays pure and deterministic. `EditError` is `RectOutsideSource`, `DuplicateRegion`, `RegionNotFound`, `CropTooSmall`, or `NoChange`. A command that would not change the document is rejected with `NoChange`, so the revision and the undo history only move on real edits. `Style`, `Caption`, and `Background.LinearGradient` check their ranges in their constructors, so an invalid style cannot exist.
+
+`EditHistory.commit(command)` returns `HistoryOutcome.Changed(history)` or `Unchanged(error)`. `undo()` and `redo()` return `null` when there is nothing to move to. `DocumentCodec` encodes the document as JSON through private surrogate classes and decodes to `Decoded`, `UnknownSchemaVersion`, or `Malformed`. Decoding rebuilds every value through the domain constructors, so a tampered file cannot produce a document that breaks an invariant.
 
 `EditHistory` keeps past and future document snapshots. Documents are small (a few kilobytes), so snapshots are simpler and safer than inverse commands. History is bounded at 100 entries, oldest dropped first. A drag gesture produces one command when the finger lifts, not one per frame. During the drag, the UI shows a transient rect that is not part of the document.
 
