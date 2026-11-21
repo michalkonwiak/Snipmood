@@ -40,4 +40,15 @@
 	<string name="crop">Crop</string>
 	<string name="crop_done">Done</string>
 	<string name="crop_reset">Reset crop</string>
+	<string name="action_add_cover">Add cover</string>
+	<string name="action_move_up">Move cover up</string>
+	<string name="action_move_down">Move cover down</string>
+	<string name="action_move_left">Move cover left</string>
+	<string name="action_move_right">Move cover right</string>
+	<string name="action_grow">Make cover bigger</string>
+	<string name="action_shrink">Make cover smaller</string>
+	<plurals name="cover_count">
+		<item quantity="one">%d cover</item>
+		<item quantity="other">%d covers</item>
+	</plurals>
 </resources>

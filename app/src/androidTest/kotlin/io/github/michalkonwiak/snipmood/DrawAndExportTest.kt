@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -84,6 +86,23 @@ class DrawAndExportTest {
 	}
 
 	@Test
+	fun coverAddedAndMovedWithAccessibilityActionsIsExported() {
+		openWhiteScreenshot {
+			val canvas = compose.onNodeWithContentDescription("Imported screenshot")
+			compose.runOnIdle { canvas.runCustomAction("Add cover") }
+			compose.waitForIdle()
+			repeat(5) {
+				compose.runOnIdle { compose.onNodeWithContentDescription("Imported screenshot").runCustomAction("Move cover up") }
+				compose.waitForIdle()
+			}
+			val output = export()
+			val black = blackBounds(output)!!
+			val step = 540 / 40
+			assertEquals(android.graphics.Rect(180, 550 - 5 * step, 360, 650 - 5 * step), black)
+		}
+	}
+
+	@Test
 	fun undoneCoverIsNotInTheExport() {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
@@ -131,4 +150,9 @@ class DrawAndExportTest {
 		}
 		return bounds
 	}
+}
+
+fun SemanticsNodeInteraction.runCustomAction(label: String) {
+	val action = fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == label }
+	action.action()
 }
