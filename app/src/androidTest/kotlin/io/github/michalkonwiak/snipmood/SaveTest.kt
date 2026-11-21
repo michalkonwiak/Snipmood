@@ -21,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
+import androidx.test.filters.SdkSuppress
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -50,12 +51,13 @@ class SaveTest {
 	@After
 	fun cleanUp() {
 		inserted.forEach { context.contentResolver.delete(it, null, null) }
-		savedRows().forEach { context.contentResolver.delete(it, null, null) }
+		if (android.os.Build.VERSION.SDK_INT >= 29) savedRows().forEach { context.contentResolver.delete(it, null, null) }
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
 	}
 
 	@Test
+	@SdkSuppress(minSdkVersion = 29)
 	fun saveWritesTheExactExportToPicturesSnipmood() {
 		withExport { exportBytes ->
 			compose.onNodeWithText("Save").performClick()
@@ -67,6 +69,7 @@ class SaveTest {
 	}
 
 	@Test
+	@SdkSuppress(minSdkVersion = 29)
 	fun saveAsFileWritesTheExactExportToThePickedDocument() {
 		val target = insertImageRow("snipmood-save-target-${System.nanoTime()}.png")
 		Intents.init()
@@ -99,7 +102,7 @@ class SaveTest {
 	}
 
 	private fun withExport(onScenario: (ActivityScenario<MainActivity>) -> Unit = {}, body: (ByteArray) -> Unit = {}) {
-		val source = insertImageRow("snipmood-save-source-${System.nanoTime()}.png", fill = true)
+		val source = FixtureProvider.uri("green-120x240.png")
 		val share = Intent(Intent.ACTION_SEND).setClass(context, MainActivity::class.java).setType("image/png")
 			.putExtra(Intent.EXTRA_STREAM, source).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 		ActivityScenario.launch<MainActivity>(share).use { scenario ->

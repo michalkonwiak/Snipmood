@@ -1,12 +1,8 @@
 package io.github.michalkonwiak.snipmood
 
-import android.content.ContentValues
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.net.Uri
-import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,7 +30,6 @@ class RecoveryTest {
 	private val context = InstrumentationRegistry.getInstrumentation().targetContext
 	private val exportsDir = File(context.cacheDir, "exports")
 	private val sessionsDir = File(context.noBackupFilesDir, "sessions")
-	private var inserted: Uri? = null
 
 	@Before
 	fun setUp() {
@@ -45,7 +40,6 @@ class RecoveryTest {
 
 	@After
 	fun cleanUp() {
-		inserted?.let { context.contentResolver.delete(it, null, null) }
 		sessionsDir.deleteRecursively()
 		exportsDir.deleteRecursively()
 	}
@@ -75,20 +69,8 @@ class RecoveryTest {
 		}
 	}
 
-	private fun shareWhiteScreenshot(): Intent {
-		val bitmap = Bitmap.createBitmap(540, 1200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
-		val values = ContentValues().apply {
-			put(MediaStore.Images.Media.DISPLAY_NAME, "snipmood-recovery-${System.nanoTime()}.png")
-			put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-			put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SnipmoodTest")
-		}
-		val uri = context.contentResolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)!!
-		inserted = uri
-		context.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-		return Intent(Intent.ACTION_SEND)
-			.setClass(context, MainActivity::class.java)
-			.setType("image/png")
-			.putExtra(Intent.EXTRA_STREAM, uri)
-			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-	}
+	private fun shareWhiteScreenshot(): Intent = Intent(Intent.ACTION_SEND)
+		.setClass(context, MainActivity::class.java)
+		.setType("image/png")
+		.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("white-540x1200.png"))
 }
