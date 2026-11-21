@@ -123,7 +123,6 @@ enum class PresetId { STORY_9_16, SQUARE_1_1, CHAT_CARD }
 data class TransformationPreset(
 	val id: PresetId,
 	val canvas: CanvasRule,       // Fixed(1080, 1920), Fixed(1080, 1080), or FitWidth(1080, maxHeight = 2400)
-	val defaultStyle: Style,
 )
 
 data class Style(
@@ -134,6 +133,8 @@ data class Style(
 	val caption: Caption?,        // Optional user text, max 120 characters
 )
 ```
+
+`layout(document)` in `core/Presets.kt` returns a `Layout(canvas, placement, cornerRadius)`. The placement is the cropped and rotated content scaled to fit inside the padding, with its aspect ratio kept and centered. Padding is a fraction of the canvas width, and the corner radius is a fraction of the placed width. A per-preset default style is not modeled yet, because nothing reads it. The style stays the same when the user switches presets.
 
 Presets are a registry in `core` (one list, one place). The UI lists presets by reading the registry, and tests iterate the same registry. Adding a preset means adding one entry.
 
