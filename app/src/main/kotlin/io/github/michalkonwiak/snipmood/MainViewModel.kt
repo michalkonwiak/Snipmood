@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.FailureReason
+import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.Transition
 import io.github.michalkonwiak.snipmood.core.on
@@ -44,6 +45,14 @@ sealed interface HomeState {
 				is SessionState.Editing -> session.source.sessionId
 				is SessionState.Exporting -> session.editing.source.sessionId
 				is SessionState.Exported -> session.editing.source.sessionId
+				else -> error("open screen without an open session: $session")
+			}
+
+		val sourceSize: ImageSize
+			get() = when (session) {
+				is SessionState.Editing -> session.source.size
+				is SessionState.Exporting -> session.editing.source.size
+				is SessionState.Exported -> session.editing.source.size
 				else -> error("open screen without an open session: $session")
 			}
 	}
