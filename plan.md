@@ -982,6 +982,24 @@ A task is `DONE` only when all of these hold:
 - References: [docs/ux-flows.md](docs/ux-flows.md#accessibility)
 - Evidence: Codex, implementation commit `6e95c33`. On API 36 with the stock cutout overlay, the previous onboarding heading started at 66 px with a 136 px top inset. The new heading clears both top and side insets. With `adb shell wm size 880x1670` and `adb shell settings put system font_scale 2.0` (320 dp wide), `adb shell am instrument -w` ran `FirstRunTest#onboardingHeadingStaysOutsideSystemBarsAndCutouts` and `DrawAndExportTest#styleAndExportControlsRemainReachable`; both passed. Both also passed in dark landscape at 200% text. `./gradlew --offline check assembleRelease verifyRoborazziDebug` passed, as did `uv run --offline --locked check-docs`, `pytest`, `mypy`, and both Ruff checks in `tools`. Verified the debug APK signature and the permission list. `./gradlew --offline :app:api36DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect` passed all 26 tests.
 
+### SNIP-M6-009: Minimal monochrome interface
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M6-008
+- Objective: Reduce visual clutter across import, editing, and export.
+- Value: The screenshot and the next action are easy to find.
+- Scope: App palette, typography, layout hierarchy, and control treatment.
+- Out of scope: Image rendering, Smart Hide, and new editing features.
+- Modules: `app`
+- Guidance: Use a black background, white primary actions, and plain navigation. Reserve color for the screenshot, image tools, and errors.
+- Acceptance criteria: Home, onboarding, editor, and export use the black palette. The cutout and compact-layout regression tests still pass.
+- Tests: Roborazzi, Compose tests, API 36 emulator.
+- Security and privacy: Synthetic fixtures only. No new permissions.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#accessibility)
+- Evidence: Codex, implementation commit `81ac885`. `./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest :app:recordRoborazziDebug` and `./gradlew --offline check assembleRelease verifyRoborazziDebug` passed. Reviewed four Roborazzi snapshots and checked that the background pixel at (1, 1) is black in each. `adb shell am instrument -w` with the cutout overlay and 200% font scaling passed all four `FirstRunTest` cases and `DrawAndExportTest#styleAndExportControlsRemainReachable` at 320 dp. The two layout regressions passed again in landscape. Verified the debug APK signature and permissions. In `tools`, `uv run --offline --locked` passed `pytest`, `mypy`, `ruff check .`, and `ruff format --check .`. The docs checker passed. The full suite passed all 26 tests on API 36 with `adb shell am instrument -w io.github.michalkonwiak.snipmood.test/androidx.test.runner.AndroidJUnitRunner`.
+
 ---
 
 ## Risks and blockers
@@ -1003,6 +1021,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | `compileSdk` 37.1, because current AndroidX libraries require it. `targetSdk` stays 36. | [ADR-0001](docs/adr/0001-technology-stack.md) |
 | 2026-11-21 | App settings use platform `SharedPreferences` instead of `DataStore`. One boolean and one preset id do not justify a new dependency. | [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), SNIP-M1-007 |
 | 2026-11-21 | Prioritize the reported display cutout and compact layout defects before the next Smart Hide task. | SNIP-M6-008 |
+| 2026-11-21 | Adopt a black interface with white primary actions after review of the adaptive layout. | SNIP-M6-009 |
 
 ## Progress summary
 
@@ -1016,6 +1035,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 7 | 3 | 0 | 0 | 4 |
-| M6 | 8 | 1 | 0 | 0 | 7 |
+| M6 | 9 | 2 | 0 | 0 | 7 |
 
 Next executable task: SNIP-M5-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
