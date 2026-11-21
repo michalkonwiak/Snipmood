@@ -76,7 +76,7 @@ Priority uses `MUST` for MVP release blockers, `SHOULD` for MVP if time allows, 
 | NFR-PRIV-2 | No source pixels, document content, or user text in logs, crash output, clipboard, or notifications. | [privacy-security.md](privacy-security.md) |
 | NFR-PRIV-3 | App data is excluded from cloud backup and device transfer. | [ADR-0004](adr/0004-privacy-and-data-lifecycle.md) |
 | NFR-SEC-1 | Exported pixels inside approved redactions equal the redaction color exactly. | INV-3 in [domain.md](../domain.md#critical-invariants) |
-| NFR-SEC-2 | Exported PNG contains only `IHDR`, `PLTE` (if used), `IDAT`, `IEND`, and optionally `sRGB`, `gAMA`, `cHRM`, `iCCP`, or `pHYs` chunks. | T-SEC-METADATA |
+| NFR-SEC-2 | Exported PNG contains only `IHDR`, `PLTE` (if used), `IDAT`, `IEND`, and optionally `sRGB`, `gAMA`, `cHRM`, `iCCP`, `pHYs`, or `sBIT` chunks. Skia writes `sBIT`, which holds only per-channel bit depths. | T-SEC-METADATA |
 | NFR-PERF-1 | Targets in [performance.md](performance.md) are met on the reference device. | [performance.md](performance.md) |
 | NFR-A11Y-1 | Every control has a content description, touch targets are at least 48 dp, and text meets WCAG 2.2 AA contrast. | [ux-flows.md](ux-flows.md#accessibility) |
 | NFR-COMPAT-1 | Runs on Android 9 (API 28) through the current release. | [ADR-0001](adr/0001-technology-stack.md) |

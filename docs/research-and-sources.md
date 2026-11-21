@@ -30,7 +30,7 @@ These were written from general knowledge, not from a source checked during this
 | Claim | Verify in |
 |---|---|
 | `ImageDecoder` supports HEIF and reports `isAnimated` for animated images. Header listener, target size, software allocation, mutable output, and EXIF orientation were verified in SNIP-M1-003 under Robolectric native graphics. HEIF and animation were not, because no fixture encoder exists for them on the JVM. | SNIP-M6-001 |
-| An `ACTION_SEND` URI grant lasts while the receiving activity is alive, which is why the source must be copied. Not verified in SNIP-M1-002: `am start --grant-read-uri-permission` from the shell recorded no grant for a MediaStore URI, so the shell cannot stand in for a sending app. The design copies during import, so it does not depend on the answer. | SNIP-M4-005 |
+| An `ACTION_SEND` URI grant lasts while the receiving activity is alive, which is why the source must be copied. The grant itself works: in SNIP-M1-005, sharing an export through the system Sharesheet back into Snipmood imported a byte-identical copy. The lifetime after the receiving activity finishes is still not verified. The design copies during import, so it does not depend on the answer. | SNIP-M4-005 |
 | `Bitmap.compress(PNG)` writes no EXIF and no text chunks. | SNIP-M1-005 (T-SEC-METADATA proves it) |
 | Saving to `MediaStore` on API 29 and later needs no permission. | SNIP-M4-003 |
 | Robolectric `@GraphicsMode(NATIVE)` supports `Bitmap`, `Canvas`, `ImageDecoder`, and `Bitmap.compress` on Linux CI. | SNIP-M0-006 |

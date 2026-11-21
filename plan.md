@@ -313,7 +313,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M1-005: Walking-skeleton export and share
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M1-003
 - Objective: Export the imported image, unedited, as a PNG and share it through `FileProvider`.
@@ -327,7 +327,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threats 1, 5, and 11.
 - Done when: project DoD.
 - References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md), [domain.md](domain.md#exportartifact-mvp)
-- Evidence: pending
+- Evidence: `core.planRender(document, target)` returns a `RenderPlan` (input size, crop, output size). `render.RenderExecutor.execute` and `PngEncoder` produce the PNG. `app.exportSession` decodes the source, renders, encodes to `cache/exports/<session>/<uuid>.png`, and returns an `ExportArtifact` with a SHA-256. `FileProvider` (`<applicationId>.exports`, not exported, grants on) exposes only `cache/exports/`. `shareIntent` takes an `ExportArtifact` and sets `EXTRA_STREAM`, `ClipData`, and the read grant. The home screen shows Export, then Share for a current artifact. `ExportTest` 4 of 4: a PNG export keeps every pixel and matches the artifact hash and revision. T-SEC-METADATA: a JPEG with EXIF Make and ImageDescription markers, and a PNG with a `tEXt` marker, export with only allowed chunks and no marker bytes. Making the export copy the source failed this test. T-SEC-SHARE: the share stream and `ClipData` resolve through the provider to bytes that hash to the artifact. T-SEC-PROVIDER: `getUriForFile` on a session source throws. Lint caught `OutputStream.nullOutputStream()` (API 33) in the hash code, and it is replaced. `./gradlew check assembleRelease verifyRoborazziDebug` passes, and the API 36 managed device passes 6 of 6. On the `snip36` emulator, Export then Share opened the system Sharesheet with the image preview. Choosing Snipmood in the Sharesheet re-imported the export, and the new session source matched the export SHA-256 (`3991a5b8…`). That is the first real cross-app `ACTION_SEND` with a grant. Allowed PNG chunks now include `sBIT` (NFR-SEC-2).
 
 ### SNIP-M1-006: Image preview with pan and zoom
 
@@ -972,11 +972,11 @@ Derived from task statuses above. Update it whenever a status changes.
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
-| M1 | 7 | 4 | 0 | 0 | 3 |
+| M1 | 7 | 5 | 0 | 0 | 2 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M1-005. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M1-006. Owner tasks ready in parallel: SNIP-M0-001.
