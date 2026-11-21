@@ -17,7 +17,7 @@ import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.michalkonwiak.snipmood.settings.FirstRunStore
+import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,7 +40,7 @@ class RecoveryTest {
 	fun setUp() {
 		sessionsDir.deleteRecursively()
 		exportsDir.deleteRecursively()
-		FirstRunStore(context).markSeen()
+		AppSettings(context).markFirstRunSeen()
 	}
 
 	@After

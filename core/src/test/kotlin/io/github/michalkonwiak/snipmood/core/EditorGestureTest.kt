@@ -133,4 +133,18 @@ class EditorGestureTest {
 		assertEquals(EditCommand.SetCrop(rect(800, 1600, 900, 1800)), drawn.asCropCommand())
 		assertEquals(null, GestureResult.Select(null).asCropCommand())
 	}
+
+	@Test
+	fun `drawing on the template view maps through the placement into source space`() {
+		val story = doc.copy(redactions = emptyList(), style = Style.Default.copy(paddingFraction = 0.1f))
+		val frame = editorFrame(story, template = true)
+		assertEquals(ImageSize(1080, 1920), frame.size)
+		val projection = EditorProjection.of(ViewTransform.fit(frame.size, ViewportSize(540f, 960f)), story, frame)
+		val placement = layout(story).placement
+		val start = projection.toViewport(ViewPoint(200f, 400f))
+		val end = projection.toViewport(ViewPoint(600f, 800f))
+		assertTrue(start.x > placement.left / 2 && start.y > placement.top / 2, "$start inside the padding")
+		val result = beginGesture(story, null, projection, start, rules).movedTo(end).finish(story, projection, rules, fill) { RegionId("t") }
+		assertEquals(rect(200, 400, 600, 800), ((result as GestureResult.Command).command as EditCommand.AddRegion).rect)
+	}
 }

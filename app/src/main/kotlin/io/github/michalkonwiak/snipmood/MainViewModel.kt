@@ -10,7 +10,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.michalkonwiak.snipmood.core.DocumentCodec
 import io.github.michalkonwiak.snipmood.core.EditCommand
 import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
+import io.github.michalkonwiak.snipmood.core.Style
 import io.github.michalkonwiak.snipmood.core.asCropCommand
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
@@ -37,7 +39,7 @@ import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
 import io.github.michalkonwiak.snipmood.session.SessionStore
 import io.github.michalkonwiak.snipmood.session.SessionWrites
-import io.github.michalkonwiak.snipmood.settings.FirstRunStore
+import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,7 +94,7 @@ sealed interface HomeState {
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val store = SessionStore(application.noBackupFilesDir, application.cacheDir)
-	private val firstRunStore = FirstRunStore(application)
+	private val settings = AppSettings(application)
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
 	private val mutableFirstRunVisible = MutableStateFlow(false)
@@ -101,7 +103,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	init {
 		viewModelScope.launch {
-			val (kept, firstRunSeen) = withContext(Dispatchers.IO) { store.sweep(Instant.now()) to firstRunStore.isSeen() }
+			val (kept, firstRunSeen) = withContext(Dispatchers.IO) { store.sweep(Instant.now()) to settings.isFirstRunSeen() }
 			mutableFirstRunVisible.value = !firstRunSeen
 			val thumbnail = kept?.let { id -> withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE) } }
 			SafeLog.info(LogEvent.SWEEP_DONE, if (kept == null) 0 else 1)
@@ -121,7 +123,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			is HomeState.Open -> deleteInBackground(current.sessionId)
 			is HomeState.Failed -> Unit
 		}
-		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide) }
+		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide, settings.lastPreset()) }
 	}
 
 	fun showFirstRun() {
@@ -130,7 +132,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun dismissFirstRun() {
 		mutableFirstRunVisible.value = false
-		viewModelScope.launch(Dispatchers.IO) { firstRunStore.markSeen() }
+		viewModelScope.launch(Dispatchers.IO) { settings.markFirstRunSeen() }
 	}
 
 	fun resume() {
@@ -196,13 +198,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun resetCrop() = edit { it.commit(EditCommand.SetCrop(null)).changedOrNull() }
 
+	fun selectPreset(preset: PresetId) {
+		edit { it.commit(EditCommand.SelectPreset(preset)).changedOrNull() }
+		viewModelScope.launch(Dispatchers.IO) { settings.setLastPreset(preset) }
+	}
+
+	fun setStyle(style: Style) = edit { it.commit(EditCommand.SetStyle(style)).changedOrNull() }
+
 	fun setCropping(cropping: Boolean) {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val document = open.history?.current ?: return
 		if (open.cropping == cropping) return
 		val next = open.copy(cropping = cropping, selected = null)
 		mutableState.value = next
-		rerender(next.displayed(document), document.revision)
+		rerender(next.displayed(document), document.revision, template = !next.cropping)
 	}
 
 	private fun updateOpen(change: (HomeState.Open) -> HomeState.Open) {
@@ -221,16 +230,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
 		val sessionId = editing.source.sessionId
 		SessionWrites.scope.launch { store.writeDocument(sessionId, DocumentCodec.encode(document)) }
-		rerender(open.displayed(document), document.revision)
+		rerender(open.displayed(document), document.revision, template = !open.cropping)
 	}
 
-	private fun rerender(displayed: EditDocument, revision: Long) {
+	private fun rerender(displayed: EditDocument, revision: Long, template: Boolean) {
 		val base = (mutableState.value as? HomeState.Open)?.previews ?: return
 		viewModelScope.launch {
-			val previews = withContext(Dispatchers.Default) { base.rerender(displayed) }
+			val started = System.nanoTime()
+			val previews = withContext(Dispatchers.Default) { base.rerender(displayed, template) }
+			SafeLog.info(LogEvent.PREVIEW_RENDERED, (System.nanoTime() - started) / 1_000_000, previews.rendered.width.toLong(), previews.rendered.height.toLong())
 			val current = mutableState.value as? HomeState.Open ?: return@launch
 			val document = current.history?.current ?: return@launch
-			if (document.revision == revision && current.displayed(document) == displayed) mutableState.value = current.copy(previews = previews)
+			if (document.revision == revision && current.cropping == !template && current.displayed(document) == displayed) mutableState.value = current.copy(previews = previews)
 		}
 	}
 

@@ -45,6 +45,8 @@ class MainActivity : ComponentActivity() {
 					onRotate = viewModel::rotate,
 					onCropping = viewModel::setCropping,
 					onResetCrop = viewModel::resetCrop,
+					onPreset = viewModel::selectPreset,
+					onStyle = viewModel::setStyle,
 				),
 			)
 		}

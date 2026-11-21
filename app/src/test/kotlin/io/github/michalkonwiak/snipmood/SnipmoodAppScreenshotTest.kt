@@ -39,7 +39,7 @@ class SnipmoodAppScreenshotTest {
 		val source = SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(1080, 2400), SourceFormat.PNG, 1000)
 		val region = RedactionRegion(RegionId("a"), PixelRect.within(source.size, 200, 500, 800, 700)!!, RedactionMethod.SolidFill(OpaqueColor.Black))
 		val history = EditHistory.of(EditHistory.start(source).current.copy(redactions = listOf(region), revision = 1))
-		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current), selected = region.id)
+		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current, template = true), selected = region.id)
 		compose.setContent { SnipmoodApp(false, {}, {}, state, onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
 		compose.onRoot().captureRoboImage("src/test/snapshots/OpenScreenshot.png")
 	}

@@ -51,4 +51,24 @@
 		<item quantity="one">%d cover</item>
 		<item quantity="other">%d covers</item>
 	</plurals>
+	<string name="panel_cover">Cover</string>
+	<string name="panel_style">Style</string>
+	<string name="preset_story">Story</string>
+	<string name="preset_square">Square</string>
+	<string name="preset_chat_card">Chat card</string>
+	<string name="style_padding">Padding</string>
+	<string name="style_corners">Corners</string>
+	<string name="style_shadow">Shadow</string>
+	<string name="background_midnight">Midnight background</string>
+	<string name="background_white">White background</string>
+	<string name="background_black">Black background</string>
+	<string name="background_lilac">Lilac background</string>
+	<string name="background_sunset">Sunset gradient</string>
+	<string name="background_ocean">Ocean gradient</string>
+	<string name="background_mango">Mango gradient</string>
+	<string name="background_mint">Mint gradient</string>
+	<string name="background_neon">Neon gradient</string>
+	<string name="background_graphite">Graphite gradient</string>
+	<string name="background_peach">Peach gradient</string>
+	<string name="background_grape">Grape gradient</string>
 </resources>

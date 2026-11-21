@@ -34,6 +34,7 @@ The decoder applies EXIF orientation once, so encoded space never leaks past the
 ### Conversion rules
 
 - `ViewTransform` holds `scale` and an offset and maps viewport space to content space and back. Content space is the cropped, rotated image measured in source pixels (`contentSize(source, crop, rotation)`). `EditorProjection` composes `ViewTransform` with `contentMapping(source, crop, rotation)`, so every gesture converts viewport points straight to source space. Covers therefore stay in source space at any crop and rotation. Both are pure values in `core`.
+- `editorFrame(document, template)` gives the frame the editor fits and the `ContentMapping` from source space into it. In template view the frame is the export canvas and the mapping places the content into `layout(document).placement`, so gestures on the template still land in source space. In crop mode the frame is the bare content.
 - In crop mode the editor shows the whole image with the current rotation. The crop rect is edited as a pseudo-region (`asCropEditing`, `CROP_REGION_ID`) with the same move and resize rules, and `asCropCommand` turns the result into `SetCrop`.
 - A rect converted from source space into any smaller or equal raster space rounds **outward**: floor for left and top, ceil for right and bottom. Outward rounding guarantees that every source pixel inside a redaction is covered in the target raster.
 - A rect converted from viewport space into source space (user input) rounds to the nearest pixel and is then clamped to the image bounds.

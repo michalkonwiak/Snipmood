@@ -8,6 +8,7 @@ import io.github.michalkonwiak.snipmood.core.DocumentDecoding
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.FailureReason
+import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SessionState
@@ -56,13 +57,19 @@ sealed interface OpenResult {
 	data class Failed(val reason: FailureReason) : OpenResult
 }
 
-fun openSession(uri: Uri, resolver: ContentResolver, store: SessionStore, previewMaxSide: Int): OpenResult =
+fun openSession(
+	uri: Uri,
+	resolver: ContentResolver,
+	store: SessionStore,
+	previewMaxSide: Int,
+	defaultPreset: PresetId = PresetId.STORY_9_16,
+): OpenResult =
 	when (val result = importSource(uri, resolver, store)) {
-		is ImportResult.Copied -> openStoredSession(result.sessionId, store, previewMaxSide)
+		is ImportResult.Copied -> openStoredSession(result.sessionId, store, previewMaxSide, defaultPreset)
 		is ImportResult.Failed -> OpenResult.Failed(result.reason)
 	}
 
-fun openStoredSession(id: SessionId, store: SessionStore, previewMaxSide: Int): OpenResult {
+fun openStoredSession(id: SessionId, store: SessionStore, previewMaxSide: Int, defaultPreset: PresetId = PresetId.STORY_9_16): OpenResult {
 	val file = store.sourceFile(id)
 	val ready = when (val inspection = SourceDecoder.inspect(file)) {
 		is SourceInspection.Ready -> inspection
@@ -75,11 +82,11 @@ fun openStoredSession(id: SessionId, store: SessionStore, previewMaxSide: Int): 
 	val source = SourceImage(id, ready.size, ready.format, file.length())
 	val imported = (SessionState.Importing(id).on(SessionEvent.ImportSucceeded(source)) as Transition.Moved).state as SessionState.Editing
 	val opened = when (val saved = restoredDocument(id, store, source)) {
-		null -> imported
+		null -> imported.copy(history = EditHistory.of(imported.history.current.copy(preset = defaultPreset)))
 		is RestoredDocument.Restored -> imported.copy(history = EditHistory.of(saved.document))
 		RestoredDocument.Unreadable -> return OpenResult.Failed(FailureReason.DocumentUnreadable).also { store.delete(id) }
 	}
-	return OpenResult.Opened(opened, Previews.render(preview, opened.history.current))
+	return OpenResult.Opened(opened, Previews.render(preview, opened.history.current, template = true))
 }
 
 sealed interface RestoredDocument {
@@ -105,5 +112,5 @@ fun resumeThumbnail(id: SessionId, store: SessionStore, maxSide: Int): Bitmap? {
 		RestoredDocument.Unreadable -> return null
 	}
 	val base = (SourceDecoder.decode(file, maxSide) as? DecodeResult.Decoded)?.bitmap ?: return null
-	return Previews.render(base, document).rendered
+	return Previews.render(base, document, template = true).rendered
 }

@@ -20,7 +20,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
 import org.hamcrest.Matchers.not
-import io.github.michalkonwiak.snipmood.settings.FirstRunStore
+import io.github.michalkonwiak.snipmood.settings.AppSettings
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -41,7 +41,7 @@ class ImportFlowTest {
 	@Before
 	fun clearSessions() {
 		sessionsDir.deleteRecursively()
-		FirstRunStore(context).markSeen()
+		AppSettings(context).markFirstRunSeen()
 	}
 
 	@After

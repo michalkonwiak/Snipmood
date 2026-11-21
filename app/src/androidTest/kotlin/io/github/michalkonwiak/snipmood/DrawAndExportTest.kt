@@ -21,8 +21,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.michalkonwiak.snipmood.core.ContentMapping
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
-import io.github.michalkonwiak.snipmood.settings.FirstRunStore
+import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,18 +40,19 @@ class DrawAndExportTest {
 
 	private val context = InstrumentationRegistry.getInstrumentation().targetContext
 	private val exportsDir = File(context.cacheDir, "exports")
-	private var inserted: Uri? = null
+	private val inserted = mutableListOf<Uri>()
 
 	@Before
 	fun setUp() {
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
-		FirstRunStore(context).markSeen()
+		AppSettings(context).markFirstRunSeen()
+		AppSettings(context).setLastPreset(PresetId.STORY_9_16)
 	}
 
 	@After
 	fun cleanUp() {
-		inserted?.let { context.contentResolver.delete(it, null, null) }
+		inserted.forEach { context.contentResolver.delete(it, null, null) }
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
 	}
@@ -107,6 +109,26 @@ class DrawAndExportTest {
 	}
 
 	@Test
+	fun squarePresetExportsASquareAndIsRememberedForTheNextScreenshot() {
+		openWhiteScreenshot {
+			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
+				swipe(percentOffset(0.4f, 0.4f), percentOffset(0.6f, 0.5f), durationMillis = 400)
+			}
+			compose.onNodeWithText("Style").performClick()
+			compose.onNodeWithText("Square").performClick()
+			val output = export()
+			assertEquals(1080, output.width)
+			assertEquals(1080, output.height)
+			assertSolidCover(output, defaultPlacement(ImageSize(540, 1200), preset = PresetId.SQUARE_1_1))
+		}
+		exportsDir.deleteRecursively()
+		openWhiteScreenshot {
+			val output = export()
+			assertEquals(1080, output.height)
+		}
+	}
+
+	@Test
 	fun undoneCoverIsNotInTheExport() {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
@@ -125,7 +147,7 @@ class DrawAndExportTest {
 			put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SnipmoodTest")
 		}
 		val uri = context.contentResolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)!!
-		inserted = uri
+		inserted += uri
 		context.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 		val share = Intent(Intent.ACTION_SEND)
 			.setClass(context, MainActivity::class.java)

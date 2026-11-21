@@ -537,7 +537,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M3-003: Template bar and style panel
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M3-002, SNIP-M2-004
 - Objective: Let users pick a preset and adjust style from the editor.
@@ -551,7 +551,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md#what-sits-where)
-- Evidence: pending
+- Evidence: `core.editorFrame` maps the template canvas to source space through the placement. The editor now shows the composed template (preview `template = true`), and crop mode shows the bare content. `StylePanel` (Style tab next to a Cover tab, below the always-visible Undo, Redo, Rotate, Crop row) has `FilterChip`s for the three presets from `Presets.all`, 4 solid and 8 gradient backgrounds as named radio swatches, Padding and Corners sliders that commit once on release (`SliderState`, `onValueChangeFinished`), and a Shadow switch. Each change is one `SelectPreset` or `SetStyle` command. `AppSettings` (renamed from `FirstRunStore`) remembers the last preset, and new sessions start with it. "Pick a screenshot" is hidden while editing. Tests: `EditorGestureTest` adds a draw on the Story template with 10% padding that lands on the expected source rect. `StylePanelTest` 5 of 5 (chip, swatch, 8 gradients, a slider commit gives exactly one `SetStyle`, shadow switch). The `ImportSourceTest` thumbnail check now maps source points through the preview composition: black inside the cover, white outside. Managed device passes 15 of 15, adding Square selection, then export at 1080 by 1080 with a solid cover, and the next screenshot exporting square without a new choice. Goldens re-recorded. On the `snip36` emulator, the Sunset gradient applied in the editor. `SafeLog` `PREVIEW_RENDERED` measured 34 to 47 ms per style or preset change (Story 1080 by 1920, Square 1080 by 1080, Chat card 1080 by 2242). That is under the 100 ms target, but measured on the emulator, not the reference device.
 
 ### SNIP-M3-004: Caption
 
@@ -975,9 +975,9 @@ Derived from task statuses above. Update it whenever a status changes.
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
-| M3 | 5 | 2 | 0 | 0 | 3 |
+| M3 | 5 | 3 | 0 | 0 | 2 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M3-003. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005.
+Next executable task: SNIP-M3-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005.
