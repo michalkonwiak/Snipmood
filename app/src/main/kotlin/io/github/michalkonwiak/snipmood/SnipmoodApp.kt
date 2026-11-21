@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,9 @@ import io.github.michalkonwiak.snipmood.ui.messageRes
 
 @Composable
 fun SnipmoodApp(
+	firstRunVisible: Boolean,
+	onFirstRunDone: () -> Unit,
+	onShowFirstRun: () -> Unit,
 	state: HomeState,
 	onPickScreenshot: () -> Unit,
 	onResume: () -> Unit,
@@ -35,6 +39,10 @@ fun SnipmoodApp(
 ) {
 	MaterialTheme {
 		Surface(Modifier.fillMaxSize()) {
+			if (firstRunVisible) {
+				FirstRunScreen(onDone = onFirstRunDone)
+				return@Surface
+			}
 			Column(
 				modifier = Modifier.fillMaxSize().padding(24.dp),
 				verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -75,6 +83,9 @@ fun SnipmoodApp(
 					Text(stringResource(R.string.pick_screenshot))
 				}
 				Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+				if (state !is HomeState.Open) {
+					TextButton(onClick = onShowFirstRun) { Text(stringResource(R.string.privacy_info)) }
+				}
 			}
 		}
 	}

@@ -55,7 +55,7 @@ def test_reports_stale_progress_summary(repo_copy: Path) -> None:
     plan = repo_copy / "plan.md"
     text = plan.read_text(encoding="utf-8")
     line = next(row for row in text.splitlines() if row.startswith("| M1 |"))
-    plan.write_text(text.replace(line, "| M1 | 7 | 7 | 0 | 0 | 0 |"), encoding="utf-8")
+    plan.write_text(text.replace(line, "| M1 | 99 | 0 | 0 | 0 | 99 |"), encoding="utf-8")
     problems, _, _ = check(repo_copy)
     assert any("progress summary for M1" in p for p in problems)
 

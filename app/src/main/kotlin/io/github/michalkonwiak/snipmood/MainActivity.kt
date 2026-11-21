@@ -23,8 +23,12 @@ class MainActivity : ComponentActivity() {
 		if (savedInstanceState == null) sharedImage(intent)?.let(viewModel::import)
 		setContent {
 			val state = viewModel.state.collectAsStateWithLifecycle().value
+			val firstRunVisible = viewModel.firstRunVisible.collectAsStateWithLifecycle().value
 			val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let(viewModel::import) }
 			SnipmoodApp(
+				firstRunVisible = firstRunVisible,
+				onFirstRunDone = viewModel::dismissFirstRun,
+				onShowFirstRun = viewModel::showFirstRun,
 				state = state,
 				onPickScreenshot = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
 				onResume = viewModel::resume,

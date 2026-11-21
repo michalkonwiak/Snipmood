@@ -19,4 +19,11 @@
 	<string name="failure_source_lost">The image for this edit is no longer available.</string>
 	<string name="failure_document_unreadable">This edit couldn\'t be restored.</string>
 	<string name="failure_render_failed">The image couldn\'t be created.</string>
+	<string name="first_run_title">Before you start</string>
+	<string name="first_run_local">Your screenshots stay on your phone. Snipmood has no internet access.</string>
+	<string name="first_run_cover">Cover anything you don\'t want to share. Covered areas become solid color in the saved image.</string>
+	<string name="first_run_check">Check before you post. Snipmood can miss things.</string>
+	<string name="first_run_consent">Hiding a name doesn\'t always make a chat OK to share. Ask first.</string>
+	<string name="first_run_done">Got it</string>
+	<string name="privacy_info">How Snipmood handles your screenshots</string>
 </resources>

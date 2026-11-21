@@ -25,7 +25,7 @@ Where does each piece of data live, for how long, and how does the app guarantee
 | Edit document | `noBackupFilesDir/sessions/<sessionId>/document.json` | First command | With the source |
 | Export artifact | `cacheDir/exports/<sessionId>/<random>.png` | Export | Next background transition after session close, or startup sweep |
 | Saved output | User's chosen location through `MediaStore` or the document picker | Save | Owned by the user |
-| App settings (first-run flag, last preset) | `DataStore` in `filesDir` | First run | App uninstall |
+| App settings (first-run flag, last preset) | `SharedPreferences` file `snipmood_settings`, read off the main thread | First run | App uninstall |
 | My Identity rules (Post-MVP) | `noBackupFilesDir` | User adds a rule | User deletes it, or uninstall |
 
 Rules that apply to all of them:
