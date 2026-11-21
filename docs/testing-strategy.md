@@ -62,7 +62,7 @@ These run in `render` and `app`, with Robolectric native graphics or as instrume
 | T-SEC-SHARE | The share intent's `EXTRA_STREAM` and `ClipData` URI resolve to the export artifact file, whose hash equals `ExportArtifact.sha256`. A compile-time check is also present, since no API accepts a source. |
 | T-SEC-PROVIDER | The `FileProvider` paths XML exposes only `cache/exports/`. A URI for a session file cannot be built. |
 | T-SEC-LOGS | Lint rule bans `android.util.Log` outside `SafeLog`. An instrumented test runs the full flow with a caption and reads `logcat` for the caption text and fixture marker strings. |
-| T-SEC-MANIFEST | Parse the merged release manifest. No `uses-permission` outside the allowlist. `debuggable` false. Only the two expected components exported. |
+| T-SEC-MANIFEST | Parse the merged release manifest. No `uses-permission` outside the allowlist. `debuggable` false. Exported components equal `tools/manifest_exported_components.txt`. Implemented as `./gradlew :app:verifyReleaseManifest`, which also runs the static part of T-SEC-BACKUP. |
 | T-SEC-BACKUP | Manifest has `allowBackup="false"`, and both backup rules files exclude every domain. Manual `adb shell bmgr backupnow` check in SNIP-M6-001. |
 
 ### Integration tests (instrumented)

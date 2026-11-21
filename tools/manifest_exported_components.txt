@@ -1,0 +1,5 @@
+# Components the merged app manifest may export. One class name per line.
+
+io.github.michalkonwiak.snipmood.MainActivity
+# androidx.profileinstaller. Guarded by android.permission.DUMP, which only the shell and system hold.
+androidx.profileinstaller.ProfileInstallReceiver

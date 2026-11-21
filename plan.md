@@ -147,21 +147,21 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-005: Manifest security baseline and permission check
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M0-002
 - Objective: Lock down the manifest and fail the build on any unexpected permission.
 - Value: The "no internet access" claim becomes a build-time fact (INV-10).
-- Scope: `allowBackup="false"`. `dataExtractionRules` XML excluding all domains for `cloud-backup` and `device-transfer`. `fullBackupContent` XML excluding all. Empty `tools/manifest_permissions_allowlist.txt`. A Gradle task that reads the merged release manifest and fails if any `uses-permission` is not in the allowlist, if `debuggable` is true, or if exported components differ from an expected list.
+- Scope: `allowBackup="false"`. `dataExtractionRules` XML excluding all domains for `cloud-backup` and `device-transfer`. `fullBackupContent` XML excluding all. `tools/manifest_permissions_allowlist.txt` with only the `androidx.core` signature permission. A Gradle task that reads the merged release manifest and fails if any `uses-permission` is not in the allowlist, if `debuggable` is true, or if exported components differ from an expected list.
 - Out of scope: `FileProvider` (SNIP-M1-005).
 - Modules: `app`, build scripts, `tools/`
 - Guidance: Hook the task into `check`. Parse the merged manifest from the `process<Variant>Manifest` output.
-- Acceptance criteria: `./gradlew :app:checkReleaseManifest` passes on the clean project. Adding `<uses-permission android:name="android.permission.INTERNET"/>` makes it fail.
+- Acceptance criteria: `./gradlew :app:verifyReleaseManifest` passes on the clean project. Adding `<uses-permission android:name="android.permission.INTERNET"/>` makes it fail.
 - Tests: T-SEC-MANIFEST, T-SEC-BACKUP (static part).
 - Security and privacy: Implements threats 7, 14, 15, and 16.
 - Done when: project DoD.
 - References: [ADR-0002](docs/adr/0002-offline-first-architecture.md), [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md)
-- Evidence: pending
+- Evidence: `CheckManifestTask` in `buildSrc`, registered as `verify<Variant>Manifest` (AGP already owns `checkDebugManifest`) and wired into `check`. Clean tree: `./gradlew verifyDebugManifest verifyReleaseManifest` BUILD SUCCESSFUL. Each negative case failed with its own message and was reverted: `INTERNET` permission ("permission not in allowlist"), `isDebuggable = true` on release ("release manifest is debuggable"), an extra exported activity ("exported component not in allowlist"), `device-transfer` without the `file` domain ("does not exclude domain file"), `allowBackup="true"`. T-SEC-MANIFEST and the static part of T-SEC-BACKUP are covered by this task.
 
 ### SNIP-M0-006: Test infrastructure spike
 
@@ -971,7 +971,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 3 | 0 | 0 | 6 |
+| M0 | 9 | 4 | 0 | 0 | 5 |
 | M1 | 7 | 0 | 0 | 0 | 7 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
@@ -979,4 +979,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M0-005. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M0-006. Owner tasks ready in parallel: SNIP-M0-001.

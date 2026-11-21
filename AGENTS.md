@@ -46,7 +46,7 @@ The build needs JDK 21 and an Android SDK with platform `android-37.1`. Set `JAV
 python3 tools/check_docs.py    # docs and plan consistency
 ```
 
-Later M0 tasks add `./gradlew check`, `./gradlew :app:checkReleaseManifest`, and `uv run pytest` in `tools/`. Update this section when they exist.
+Later M0 tasks add `./gradlew check`, `./gradlew :app:verifyReleaseManifest`, and `uv run pytest` in `tools/`. Update this section when they exist.
 
 ## Picking the next task
 

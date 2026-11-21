@@ -1,0 +1,6 @@
+# Permissions the merged app manifest may declare. One name per line.
+# {applicationId} is replaced with the variant's application id.
+# Adding a line needs a reason in docs/adr/0002-offline-first-architecture.md.
+
+# Signature permission that androidx.core declares for the app's own non-exported receivers.
+{applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
