@@ -26,7 +26,7 @@
 	<string name="first_run_check">Check before you post. Snipmood can miss things.</string>
 	<string name="first_run_consent">Hiding a name doesn\'t always make a chat OK to share. Ask first.</string>
 	<string name="first_run_done">Got it</string>
-	<string name="privacy_info">How Snipmood handles your screenshots</string>
+	<string name="privacy_info">Privacy</string>
 	<string name="undo">Undo</string>
 	<string name="redo">Redo</string>
 	<string name="delete_cover">Delete cover</string>

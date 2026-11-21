@@ -2,7 +2,6 @@ package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -28,7 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.michalkonwiak.snipmood.ui.WorkPanel
 import io.github.michalkonwiak.snipmood.ui.Workspace
 
 @Composable
@@ -64,38 +62,42 @@ fun ExportPreviewScreen(
 					bitmap = image,
 					contentDescription = stringResource(R.string.export_preview_image),
 					contentScale = ContentScale.Fit,
-					modifier = viewport.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large),
+					modifier = viewport,
 				)
 			},
 			controls = { panel ->
-				WorkPanel(panel) {
-					Column(
-						Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
-						verticalArrangement = Arrangement.spacedBy(6.dp),
+				Column(
+					panel.verticalScroll(rememberScrollState()),
+					verticalArrangement = Arrangement.spacedBy(6.dp),
+				) {
+					Button(
+						onClick = onShare,
+						modifier = Modifier.fillMaxWidth(),
+						shape = MaterialTheme.shapes.small,
 					) {
-						Button(onClick = onShare, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.share)) }
-						FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-							TextButton(onClick = onSave) { Text(stringResource(R.string.save)) }
-							TextButton(onClick = onSaveAsFile) { Text(stringResource(R.string.save_as_file)) }
-						}
+						Text(stringResource(R.string.share))
+					}
+					FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+						TextButton(onClick = onSave) { Text(stringResource(R.string.save)) }
+						TextButton(onClick = onSaveAsFile) { Text(stringResource(R.string.save_as_file)) }
+					}
+					Text(
+						stringResource(R.string.export_preview_note),
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						style = MaterialTheme.typography.bodyMedium,
+					)
+					saveOutcome?.let {
 						Text(
-							stringResource(R.string.export_preview_note),
-							color = MaterialTheme.colorScheme.onSurfaceVariant,
+							stringResource(
+								when (it) {
+									SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
+									SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
+									SaveOutcome.FAILED -> R.string.save_failed
+								},
+							),
 							style = MaterialTheme.typography.bodyMedium,
+							modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
 						)
-						saveOutcome?.let {
-							Text(
-								stringResource(
-									when (it) {
-										SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
-										SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
-										SaveOutcome.FAILED -> R.string.save_failed
-									},
-								),
-								style = MaterialTheme.typography.bodyMedium,
-								modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-							)
-						}
 					}
 				}
 			},
