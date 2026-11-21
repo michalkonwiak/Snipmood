@@ -27,12 +27,14 @@ class ExportPreviewScreenTest {
 	fun showsTheExportWithTheNoteAndRoutesButtons() {
 		val calls = mutableListOf<String>()
 		val exported = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(127, 90, 240)) }
-		compose.setContent { ExportPreviewScreen(exported, onBack = { calls += "back" }, onShare = { calls += "share" }) }
+		compose.setContent { ExportPreviewScreen(exported, null, onBack = { calls += "back" }, onShare = { calls += "share" }, onSave = { calls += "save" }, onSaveAsFile = { calls += "file" }) }
 		compose.onNodeWithContentDescription("Exported image").assertExists()
 		compose.onNodeWithText("Covered areas are solid color in this image.").assertExists()
 		compose.onRoot().captureRoboImage("src/test/snapshots/ExportPreview.png")
 		compose.onNodeWithText("Share").performClick()
+		compose.onNodeWithText("Save").performClick()
+		compose.onNodeWithText("Save as file").performClick()
 		compose.onNodeWithText("Back").performClick()
-		assertEquals(listOf("share", "back"), calls)
+		assertEquals(listOf("share", "save", "file", "back"), calls)
 	}
 }

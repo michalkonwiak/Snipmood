@@ -94,6 +94,23 @@ class ExportTest {
 	}
 
 	@Test
+	fun saveAsFileWritesTheExactExportAndRefusesAChangedFile() {
+		val (exported, bytes) = export(open(encode(gradient(30, 20), Bitmap.CompressFormat.PNG)))
+		val target = java.io.File(context.cacheDir, "saved-target.png").apply { writeText("") }
+		assertTrue(saveToDocument(context.contentResolver, store, exported.artifact, Uri.fromFile(target)) is SaveResult.Saved)
+		assertArrayEquals(bytes, target.readBytes())
+		store.exportFile(exported.artifact).appendBytes(byteArrayOf(1, 2, 3))
+		target.writeText("untouched")
+		assertEquals(SaveResult.Failed, saveToDocument(context.contentResolver, store, exported.artifact, Uri.fromFile(target)))
+		assertEquals("untouched", target.readText())
+	}
+
+	@Test
+	fun galleryFileNameHoldsOnlyTheDateAndTime() {
+		assertEquals("Snipmood-20261121-093005.png", galleryFileName(java.time.LocalDateTime.of(2026, 11, 21, 9, 30, 5)))
+	}
+
+	@Test
 	fun jpegExifAndPngTextNeverReachTheExport() {
 		val jpeg = withExifMarker(encode(gradient(40, 30), Bitmap.CompressFormat.JPEG))
 		assertTrue(String(jpeg, Charsets.ISO_8859_1).contains(marker))

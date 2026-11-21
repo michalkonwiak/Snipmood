@@ -32,7 +32,7 @@ These were written from general knowledge, not from a source checked during this
 | `ImageDecoder` supports HEIF and reports `isAnimated` for animated images. Header listener, target size, software allocation, mutable output, and EXIF orientation were verified in SNIP-M1-003 under Robolectric native graphics. HEIF and animation were not, because no fixture encoder exists for them on the JVM. | SNIP-M6-001 |
 | An `ACTION_SEND` URI grant lasts while the receiving activity is alive, which is why the source must be copied. The grant itself works: in SNIP-M1-005, sharing an export through the system Sharesheet back into Snipmood imported a byte-identical copy. The lifetime after the receiving activity finishes is still not verified. The design copies during import, so it does not depend on the answer. | SNIP-M4-005 |
 | `Bitmap.compress(PNG)` writes no EXIF and no text chunks. | SNIP-M1-005 (T-SEC-METADATA proves it) |
-| Saving to `MediaStore` on API 29 and later needs no permission. | SNIP-M4-003 |
+| Saving to `MediaStore` on API 29 and later needs no permission. Verified on API 36 in SNIP-M4-003 (`SaveTest`, with no permission in the manifest). API 29 to 35 are not run yet. | SNIP-M6-001 |
 | Robolectric `@GraphicsMode(NATIVE)` supports `Bitmap`, `Canvas`, `ImageDecoder`, and `Bitmap.compress` on Linux CI. | SNIP-M0-006 |
 | Roborazzi and Kotest property testing are Apache-2.0 and work with the chosen AGP and Kotlin versions. | SNIP-M0-006 |
 | ZXing and libphonenumber are Apache-2.0. | SNIP-M5-003 |

@@ -47,6 +47,8 @@ data class EditorActions(
 	val onStyle: (Style) -> Unit = {},
 	val onShowExport: (Boolean) -> Unit = {},
 	val onCancelExport: () -> Unit = {},
+	val onSave: () -> Unit = {},
+	val onSaveAsFile: () -> Unit = {},
 )
 
 data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)

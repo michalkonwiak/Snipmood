@@ -29,6 +29,9 @@ import io.github.michalkonwiak.snipmood.core.Transition
 import io.github.michalkonwiak.snipmood.core.on
 import io.github.michalkonwiak.snipmood.editor.Previews
 import io.github.michalkonwiak.snipmood.export.ExportResult
+import io.github.michalkonwiak.snipmood.export.SaveResult
+import io.github.michalkonwiak.snipmood.export.saveToDocument
+import io.github.michalkonwiak.snipmood.export.saveToGallery
 import io.github.michalkonwiak.snipmood.export.exportSession
 import io.github.michalkonwiak.snipmood.export.shareIntent
 import io.github.michalkonwiak.snipmood.core.SessionId
@@ -45,6 +48,7 @@ import io.github.michalkonwiak.snipmood.session.SessionStore
 import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.time.Instant
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -53,6 +57,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+enum class SaveOutcome { SAVED_TO_GALLERY, SAVED_TO_FILE, FAILED }
 
 sealed interface HomeState {
 	data object Starting : HomeState
@@ -70,6 +76,7 @@ sealed interface HomeState {
 		val cropping: Boolean = false,
 		val exportView: Bitmap? = null,
 		val showingExport: Boolean = false,
+		val saveOutcome: SaveOutcome? = null,
 	) : HomeState {
 		fun displayed(document: EditDocument): EditDocument = if (cropping) document.copy(crop = null) else document
 
@@ -186,7 +193,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				}
 				is SessionState.Exported -> {
 					SafeLog.info(LogEvent.EXPORT_DONE)
-					current.copy(session = next, exportFailure = null, exportView = view, showingExport = view != null)
+					current.copy(session = next, exportFailure = null, exportView = view, showingExport = view != null, saveOutcome = null)
 				}
 				else -> current.copy(session = next)
 			}
@@ -200,6 +207,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val editing = (exporting.on(SessionEvent.ExportCancelled) as Transition.Moved).state
 		mutableState.value = open.copy(session = editing)
 		SafeLog.info(LogEvent.EXPORT_CANCELLED)
+	}
+
+	fun saveToGallery() = save(SaveOutcome.SAVED_TO_GALLERY) { artifact -> saveToGallery(getApplication<Application>().contentResolver, store, artifact, LocalDateTime.now()) }
+
+	fun saveToDocument(target: Uri) = save(SaveOutcome.SAVED_TO_FILE) { artifact -> saveToDocument(getApplication<Application>().contentResolver, store, artifact, target) }
+
+	private fun save(success: SaveOutcome, block: (ExportArtifact) -> SaveResult) {
+		val artifact = ((mutableState.value as? HomeState.Open)?.session as? SessionState.Exported)?.artifact ?: return
+		viewModelScope.launch {
+			val result = withContext(Dispatchers.IO) { block(artifact) }
+			SafeLog.info(LogEvent.EXPORT_SAVED, if (result is SaveResult.Saved) 1 else 0)
+			updateOpen { open ->
+				val stillCurrent = (open.session as? SessionState.Exported)?.artifact == artifact
+				if (stillCurrent) open.copy(saveOutcome = if (result is SaveResult.Saved) success else SaveOutcome.FAILED) else open
+			}
+		}
+	}
+
+	fun onBackground() {
+		val current = ((mutableState.value as? HomeState.Open)?.session as? SessionState.Exported)?.artifact
+		SessionWrites.scope.launch { store.deleteExportsExcept(current) }
 	}
 
 	fun showExport(visible: Boolean) = updateOpen { open ->

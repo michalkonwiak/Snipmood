@@ -632,7 +632,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M4-003: Save to device and export file lifecycle
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M4-001
 - Objective: Save exports through `MediaStore` or the document picker, and delete export files on schedule.
@@ -646,7 +646,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Risk R-9.
 - Done when: project DoD.
 - References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md)
-- Evidence: pending
+- Evidence: `export/Save.kt`: `saveToGallery` (Android 10 and later, `MediaStore` insert into `Pictures/Snipmood` with `IS_PENDING` 1 then 0, the row deleted on failure), `saveToDocument` (any `content://` target from `ACTION_CREATE_DOCUMENT`), and both copy only after re-hashing the export file against `ExportArtifact.sha256`. `galleryFileName` is `Snipmood-<yyyyMMdd-HHmmss>.png`, with no user content. The preview screen adds Save (gallery on Android 10 and later, the document picker on Android 9) and "Save as file", with a polite live-region message (`Saved to Pictures/Snipmood.`, `Saved.`, or failure). `MainActivity.onStop` (unless the configuration is changing) calls `SessionStore.deleteExportsExcept(currentArtifact)`, which keeps only the export of a current `Exported` session. JVM: `SessionSweepTest.backgroundCleanupKeepsOnlyTheCurrentExport`, and `ExportTest` (save as file is byte-identical, a changed export file is refused and the target is untouched, the file name format). Managed device passes 20 of 20, adding `SaveTest` (the gallery row in `Pictures/Snipmood/` holds exactly the export bytes with no permission requested, save as file through a stubbed picker holds exactly the export bytes, and going to the background keeps the current export but deletes it once an edit makes it stale). Writing the tests found that "Save as file" reported "Saved to Pictures/Snipmood." The outcomes are now separate. Gap: the Android 9 path (document picker only) was not run on an API 28 device. It is the same code as "Save as file", and the device run is SNIP-M6-001.
 
 ### SNIP-M4-004: Memory measurement and limit validation
 
@@ -976,8 +976,8 @@ Derived from task statuses above. Update it whenever a status changes.
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
-| M4 | 6 | 2 | 0 | 0 | 4 |
+| M4 | 6 | 3 | 0 | 0 | 3 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M4-003. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M4-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
