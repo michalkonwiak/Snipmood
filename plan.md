@@ -501,7 +501,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M3-001: Preset registry and layout math
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M2-002
 - Objective: Implement the three presets and the placement calculation in `core`.
@@ -515,7 +515,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD.
 - References: [domain.md](domain.md#transformationpreset-and-style-mvp)
-- Evidence: pending
+- Evidence: `core/Presets.kt`: `CanvasRule` (`Fixed`, `FitWidth`), the `Presets.all` registry with the three presets, and `layout(document)` returning the canvas size, the centered aspect-preserving placement inside the padding, and the corner radius. `PresetLayoutTest` 6 of 6. The registry holds each `PresetId` once. T-TPL-LAYOUT: Story 1080 by 1920, Square 1080 by 1080, and a chat card whose height follows content (1080 by 900, and 1080 by 1008 with padding). The chat card caps at 2400 and scales a 12,000 px tall capture down with its aspect ratio kept. Removing the cap failed this test. Story placement and corner radius with 10% padding, and crop and rotation placements. T-TPL-PROP-SIZE: 10,000 random sizes, presets, rotations, and paddings match the rule, stay inside the padding, and keep the content aspect within 0.1%. Deviation: the domain's `defaultStyle` field is not built, because nothing reads it.
 
 ### SNIP-M3-002: Template composition in the executor
 
@@ -975,9 +975,9 @@ Derived from task statuses above. Update it whenever a status changes.
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
-| M3 | 5 | 0 | 0 | 0 | 5 |
+| M3 | 5 | 1 | 0 | 0 | 4 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M3-001. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M3-002. Owner tasks ready in parallel: SNIP-M0-001.
