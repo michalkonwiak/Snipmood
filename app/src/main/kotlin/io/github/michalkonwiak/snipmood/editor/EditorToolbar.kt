@@ -5,11 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
@@ -18,6 +21,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -25,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -74,37 +80,44 @@ val fillOptions: List<FillOption> = listOf(
 )
 
 @Composable
-fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorActions) {
+fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorActions, modifier: Modifier) {
 	var panel by rememberSaveable { mutableStateOf(EditorPanel.COVER) }
-	if (!state.cropping) {
-		SecondaryTabRow(selectedTabIndex = panel.ordinal, divider = {}) {
-			Tab(
-				selected = panel == EditorPanel.COVER,
-				onClick = { panel = EditorPanel.COVER },
-				text = { Text(stringResource(R.string.panel_cover)) },
-			)
-			Tab(
-				selected = panel == EditorPanel.STYLE,
-				onClick = { panel = EditorPanel.STYLE },
-				text = { Text(stringResource(R.string.panel_style)) },
-			)
+	Column(modifier) {
+		if (!state.cropping) {
+			SecondaryTabRow(selectedTabIndex = panel.ordinal, divider = {}) {
+				Tab(
+					selected = panel == EditorPanel.COVER,
+					onClick = { panel = EditorPanel.COVER },
+					text = { Text(stringResource(R.string.panel_cover)) },
+				)
+				Tab(
+					selected = panel == EditorPanel.STYLE,
+					onClick = { panel = EditorPanel.STYLE },
+					text = { Text(stringResource(R.string.panel_style)) },
+				)
+			}
 		}
-	}
-	FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-		TextButton(onClick = actions.onUndo, enabled = history.canUndo) { Text(stringResource(R.string.undo)) }
-		TextButton(onClick = actions.onRedo, enabled = history.canRedo) { Text(stringResource(R.string.redo)) }
-		TextButton(onClick = actions.onRotate) { Text(stringResource(R.string.rotate)) }
-		TextButton(onClick = { actions.onCropping(!state.cropping) }) {
-			Text(stringResource(if (state.cropping) R.string.crop_done else R.string.crop))
+		key(panel, state.cropping) {
+			Column(
+				Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
+				verticalArrangement = Arrangement.spacedBy(4.dp),
+			) {
+				FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+					TextButton(onClick = actions.onUndo, enabled = history.canUndo) { Text(stringResource(R.string.undo)) }
+					TextButton(onClick = actions.onRedo, enabled = history.canRedo) { Text(stringResource(R.string.redo)) }
+					TextButton(onClick = actions.onRotate) { Text(stringResource(R.string.rotate)) }
+					TextButton(onClick = { actions.onCropping(!state.cropping) }) {
+						Text(stringResource(if (state.cropping) R.string.crop_done else R.string.crop))
+					}
+				}
+				if (state.cropping) {
+					TextButton(onClick = actions.onResetCrop, enabled = history.current.crop != null) { Text(stringResource(R.string.crop_reset)) }
+				} else when (panel) {
+					EditorPanel.COVER -> CoverPanel(state, actions)
+					EditorPanel.STYLE -> StylePanel(history.current.preset, history.current.style, actions.onPreset, actions.onStyle)
+				}
+			}
 		}
-	}
-	if (state.cropping) {
-		TextButton(onClick = actions.onResetCrop, enabled = history.current.crop != null) { Text(stringResource(R.string.crop_reset)) }
-		return
-	}
-	when (panel) {
-		EditorPanel.COVER -> CoverPanel(state, actions)
-		EditorPanel.STYLE -> StylePanel(history.current.preset, history.current.style, actions.onPreset, actions.onStyle)
 	}
 }
 
@@ -123,25 +136,30 @@ private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
 	}
 	Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 		for (option in fillOptions) {
-			val name = stringResource(option.name)
-			val chosen = option.color == state.fill
+			EditorSwatch(
+				name = stringResource(option.name),
+				chosen = option.color == state.fill,
+				brush = SolidColor(Color(option.color.argb)),
+				onClick = { actions.onFill(option.color) },
+			)
+		}
+	}
+}
+
+@Composable
+internal fun EditorSwatch(name: String, chosen: Boolean, brush: Brush, onClick: () -> Unit) {
+	val ring = if (chosen) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier
+	Box(
+		Modifier.size(48.dp).clip(CircleShape)
+			.selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+			.semantics { contentDescription = name },
+		contentAlignment = Alignment.Center,
+	) {
+		Box(Modifier.size(34.dp).then(ring), contentAlignment = Alignment.Center) {
 			Box(
-				Modifier.size(48.dp)
-					.clip(CircleShape)
-					.selectable(selected = chosen, role = Role.RadioButton, onClick = { actions.onFill(option.color) })
-					.semantics { contentDescription = name },
-				contentAlignment = Alignment.Center,
-			) {
-				Box(
-					Modifier.size(26.dp).clip(CircleShape)
-						.background(Color(option.color.argb))
-						.border(
-							if (chosen) 2.dp else 1.dp,
-							if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-							CircleShape,
-						),
-				)
-			}
+				Modifier.size(24.dp).background(brush, CircleShape)
+					.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+			)
 		}
 	}
 }

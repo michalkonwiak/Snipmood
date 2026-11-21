@@ -69,6 +69,7 @@ class DrawAndExportTest {
 			compose.onNodeWithContentDescription("Imported screenshot").assertIsDisplayed()
 			compose.onNodeWithText("Style").performClick()
 			compose.onNodeWithText("Caption").performScrollTo().assertIsDisplayed()
+			compose.onNodeWithText("Style").assertIsDisplayed()
 			compose.onNodeWithText("Export").assertIsDisplayed()
 			export()
 			compose.onNodeWithContentDescription("Exported image").assertIsDisplayed()

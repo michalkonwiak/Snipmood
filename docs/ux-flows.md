@@ -103,7 +103,9 @@ The review shows the counts of checked, failed, and unchecked categories. The pa
 
 ## Visual hierarchy
 
-The app uses a black background and white primary actions. Home, the editor, and the export preview give the next action the strongest contrast. A thin divider separates the image from the tools. Color swatches retain the colors they apply to the image.
+The appearance menu lets you choose **Light** or **Dark** from Home, the editor, Smart Hide, and the export preview. Snipmood remembers the choice on the device. Both themes use grayscale for the interface. Color swatches retain the colors they apply to the image.
+
+Home gives import or resume the strongest contrast. In the editor, the image stays separate from the tools, and **Cover** and **Style** remain visible while their options scroll. Smart Hide and Export stay in the header.
 
 ## Accessibility
 
@@ -112,7 +114,7 @@ The app uses a black background and white primary actions. Home, the editor, and
 - Text contrast meets WCAG 2.2 AA. Redaction outlines in the editor meet 3:1 against both light and dark images (use a two-tone outline).
 - TalkBack. A redaction can be added without a drag gesture. The editor canvas has custom accessibility actions: "Add cover" places a centered cover (a third of the visible width, a twelfth of its height) and selects it. With a cover selected, "Move cover up", "Move cover down", "Move cover left", "Move cover right", "Make cover bigger", and "Make cover smaller" adjust it by 1/40 of the shorter visible side. Directions follow the screen at any rotation. The canvas announces the zoom level and the number of covers.
 - Font scaling up to 200% does not clip controls. Tool rows wrap, and the tool and export panels scroll when their contents exceed the available height.
-- Content stays inside the safe area for display cutouts, system bars, and the keyboard. The editor and export preview place controls beside the image at 640 dp of available width, and below it on narrower screens.
+- Content stays inside the safe area for display cutouts, system bars, and the keyboard. The editor and export preview place controls beside the image at 720 dp of available width, or from 560 dp in a short window. In narrower windows, controls sit below the image.
 - Motion respects the system "Remove animations" setting.
 
 ## Permissions

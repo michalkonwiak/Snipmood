@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.github.michalkonwiak.snipmood.core.Coverage
@@ -27,9 +28,11 @@ import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
 import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.Previews
+import io.github.michalkonwiak.snipmood.settings.Appearance
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,7 +48,21 @@ class SnipmoodAppScreenshotTest {
 	val compose = createComposeRule()
 
 	@Test
-	fun openScreenshot() {
+	fun openScreenshot() = recordEditor(Appearance.DARK, "OpenScreenshot")
+
+	@Test
+	fun openScreenshotLight() = recordEditor(Appearance.LIGHT, "OpenScreenshotLight")
+
+	@Test
+	@Config(qualifiers = "w680dp-h320dp-land-xhdpi")
+	fun shortWideEditorPutsToolsBesideTheImage() {
+		recordEditor(Appearance.LIGHT, "WideEditorLight")
+		val image = compose.onNodeWithContentDescription("Imported screenshot").fetchSemanticsNode().boundsInRoot
+		val style = compose.onNodeWithText("Style").fetchSemanticsNode().boundsInRoot
+		assertTrue("Tools must be beside the image", style.left >= image.right)
+	}
+
+	private fun recordEditor(appearance: Appearance, name: String) {
 		val preview = Bitmap.createBitmap(270, 600, Bitmap.Config.ARGB_8888).apply {
 			for (y in 0 until 600) for (x in 0 until 270) setPixel(x, y, if ((y / 50) % 2 == 0) Color.rgb(40, 60 + x / 3, 200) else Color.rgb(190, 60 + x / 3, 80))
 		}
@@ -53,8 +70,8 @@ class SnipmoodAppScreenshotTest {
 		val region = RedactionRegion(RegionId("a"), PixelRect.within(source.size, 200, 500, 800, 700)!!, RedactionMethod.SolidFill(OpaqueColor.Black))
 		val history = EditHistory.of(EditHistory.start(source).current.copy(redactions = listOf(region), revision = 1))
 		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current, template = true), selected = region.id)
-		compose.setContent { SnipmoodApp(false, {}, {}, state, onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
-		compose.onRoot().captureRoboImage("src/test/snapshots/OpenScreenshot.png")
+		compose.setContent { SnipmoodApp(false, {}, {}, state, {}, {}, {}, {}, {}, appearance = appearance) }
+		compose.onRoot().captureRoboImage("src/test/snapshots/$name.png")
 	}
 
 	@Test
@@ -108,8 +125,15 @@ class SnipmoodAppScreenshotTest {
 	}
 
 	@Test
-	fun appNameScreen() {
-		compose.setContent { SnipmoodApp(false, {}, {}, HomeState.Idle(resumable = null), onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
-		compose.onRoot().captureRoboImage("src/test/snapshots/SnipmoodApp.png")
+	fun appNameScreen() = recordHome(Appearance.DARK, "SnipmoodApp")
+
+	@Test
+	fun appNameScreenLight() = recordHome(Appearance.LIGHT, "SnipmoodAppLight")
+
+	private fun recordHome(appearance: Appearance, name: String) {
+		compose.setContent {
+			SnipmoodApp(false, {}, {}, HomeState.Idle(resumable = null), {}, {}, {}, {}, {}, appearance = appearance)
+		}
+		compose.onRoot().captureRoboImage("src/test/snapshots/$name.png")
 	}
 }

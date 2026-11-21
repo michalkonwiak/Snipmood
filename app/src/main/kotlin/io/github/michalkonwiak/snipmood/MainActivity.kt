@@ -9,6 +9,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -21,26 +22,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
+import io.github.michalkonwiak.snipmood.settings.Appearance
 
 class MainActivity : ComponentActivity() {
 	private val viewModel: MainViewModel by viewModels()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		enableEdgeToEdge(
-			statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-			navigationBarStyle = SystemBarStyle.dark(Color.BLACK),
-		)
+		applySystemBars(viewModel.appearance.value)
 		SafeLog.info(LogEvent.APP_STARTED)
 		if (savedInstanceState == null) sharedImage(intent)?.let(viewModel::import)
 		setContent {
 			val state = viewModel.state.collectAsStateWithLifecycle().value
+			val appearance = viewModel.appearance.collectAsStateWithLifecycle().value
+			LaunchedEffect(appearance) { applySystemBars(appearance) }
 			val firstRunVisible = viewModel.firstRunVisible.collectAsStateWithLifecycle().value
 			val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let(viewModel::import) }
 			val saveAsFile = rememberLauncherForActivityResult(CreateDocument("image/png")) { uri -> uri?.let(viewModel::saveToDocument) }
 			val askForFile = { saveAsFile.launch(galleryFileName(LocalDateTime.now())) }
 			SnipmoodApp(
 				firstRunVisible = firstRunVisible,
+				appearance = appearance,
+				onAppearance = viewModel::setAppearance,
 				onFirstRunDone = viewModel::dismissFirstRun,
 				onShowFirstRun = viewModel::showFirstRun,
 				state = state,
@@ -72,6 +75,15 @@ class MainActivity : ComponentActivity() {
 				),
 			)
 		}
+	}
+
+	private fun applySystemBars(appearance: Appearance) {
+		val style = if (appearance == Appearance.LIGHT) {
+			SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
+		} else {
+			SystemBarStyle.dark(Color.TRANSPARENT)
+		}
+		enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
 	}
 
 	override fun onStop() {

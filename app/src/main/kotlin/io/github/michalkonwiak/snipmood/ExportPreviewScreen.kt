@@ -2,6 +2,7 @@ package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -37,6 +38,7 @@ fun ExportPreviewScreen(
 	onShare: () -> Unit,
 	onSave: () -> Unit,
 	onSaveAsFile: () -> Unit,
+	appearanceControl: @Composable () -> Unit = {},
 ) {
 	val image = remember(exported) { exported.asImageBitmap() }
 	Column(
@@ -45,7 +47,7 @@ fun ExportPreviewScreen(
 	) {
 		FlowRow(
 			Modifier.fillMaxWidth(),
-			horizontalArrangement = Arrangement.spacedBy(12.dp),
+			horizontalArrangement = Arrangement.SpaceBetween,
 			itemVerticalAlignment = Alignment.CenterVertically,
 		) {
 			TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_editing)) }
@@ -54,6 +56,7 @@ fun ExportPreviewScreen(
 				style = MaterialTheme.typography.titleLarge,
 				modifier = Modifier.semantics { heading() },
 			)
+			appearanceControl()
 		}
 		Workspace(
 			modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -62,7 +65,7 @@ fun ExportPreviewScreen(
 					bitmap = image,
 					contentDescription = stringResource(R.string.export_preview_image),
 					contentScale = ContentScale.Fit,
-					modifier = viewport,
+					modifier = viewport.background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large),
 				)
 			},
 			controls = { panel ->

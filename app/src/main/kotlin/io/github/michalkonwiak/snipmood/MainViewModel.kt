@@ -57,6 +57,7 @@ import io.github.michalkonwiak.snipmood.log.SafeLog
 import io.github.michalkonwiak.snipmood.session.SessionStore
 import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.AppSettings
+import io.github.michalkonwiak.snipmood.settings.Appearance
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.Locale
@@ -123,6 +124,14 @@ sealed interface HomeState {
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val store = SessionStore(application.noBackupFilesDir, application.cacheDir)
 	private val settings = AppSettings(application)
+	private val mutableAppearance = MutableStateFlow(settings.appearance())
+	val appearance: StateFlow<Appearance> = mutableAppearance.asStateFlow()
+
+	fun setAppearance(appearance: Appearance) {
+		settings.setAppearance(appearance)
+		mutableAppearance.value = appearance
+	}
+
 	private var exportJob: Job? = null
 	private var detectionJob: Job? = null
 	private val smartHide = SmartHide(

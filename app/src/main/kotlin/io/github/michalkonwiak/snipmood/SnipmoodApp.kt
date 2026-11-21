@@ -1,12 +1,15 @@
 package io.github.michalkonwiak.snipmood
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +21,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,13 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
@@ -49,6 +57,8 @@ import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
 import io.github.michalkonwiak.snipmood.editor.SmartHideReview
+import io.github.michalkonwiak.snipmood.settings.Appearance
+import io.github.michalkonwiak.snipmood.ui.AppearanceMenu
 import io.github.michalkonwiak.snipmood.ui.SnipmoodTheme
 import io.github.michalkonwiak.snipmood.ui.Workspace
 import io.github.michalkonwiak.snipmood.ui.diagnosticCode
@@ -66,8 +76,11 @@ fun SnipmoodApp(
 	onExport: () -> Unit,
 	onShare: (ExportArtifact) -> Unit,
 	editor: EditorActions = EditorActions(),
+	appearance: Appearance = Appearance.DARK,
+	onAppearance: (Appearance) -> Unit = {},
 ) {
-	SnipmoodTheme {
+	SnipmoodTheme(appearance) {
+		val appearanceControl: @Composable () -> Unit = { AppearanceMenu(appearance, onAppearance) }
 		val colors = MaterialTheme.colorScheme
 		Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
 			Box(
@@ -75,7 +88,7 @@ fun SnipmoodApp(
 				contentAlignment = Alignment.TopCenter,
 			) {
 				when {
-					firstRunVisible -> FirstRunScreen(onDone = onFirstRunDone)
+					firstRunVisible -> FirstRunScreen(onDone = onFirstRunDone, appearanceControl = appearanceControl)
 					state is HomeState.Open -> {
 						val exported = state.session as? SessionState.Exported
 						val exportView = state.exportView
@@ -87,12 +100,13 @@ fun SnipmoodApp(
 								onShare = { onShare(exported.artifact) },
 								onSave = editor.onSave,
 								onSaveAsFile = editor.onSaveAsFile,
+								appearanceControl = appearanceControl,
 							)
 						} else {
-							EditorScreen(state, editor, onClose, onExport)
+							EditorScreen(state, editor, onClose, onExport, appearanceControl)
 						}
 					}
-					else -> HomeScreen(state, onPickScreenshot, onResume, onShowFirstRun)
+					else -> HomeScreen(state, onPickScreenshot, onResume, onShowFirstRun, appearanceControl)
 				}
 			}
 		}
@@ -100,74 +114,109 @@ fun SnipmoodApp(
 }
 
 @Composable
-private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Unit, onPrivacy: () -> Unit) {
+private fun HomeScreen(
+	state: HomeState,
+	onPick: () -> Unit,
+	onResume: () -> Unit,
+	onPrivacy: () -> Unit,
+	appearanceControl: @Composable () -> Unit,
+) {
 	val busy = state == HomeState.Starting || state == HomeState.Importing
-	Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-		Column(
-			Modifier.widthIn(max = 432.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-			verticalArrangement = Arrangement.spacedBy(22.dp),
-		) {
+	val idle = state as? HomeState.Idle
+	val resumable = idle?.resumable != null
+	Column(
+		Modifier.widthIn(max = 760.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp),
+	) {
+		Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 			Text(
 				stringResource(R.string.app_name),
-				style = MaterialTheme.typography.displayMedium,
-				letterSpacing = (-1.8).sp,
-				fontWeight = FontWeight.Medium,
-				modifier = Modifier.semantics { heading() },
+				modifier = Modifier.weight(1f),
+				style = MaterialTheme.typography.titleMedium,
+				fontWeight = FontWeight.SemiBold,
 			)
-			if (state is HomeState.Idle && state.resumable != null) {
-				state.thumbnail?.let { thumbnail ->
+			appearanceControl()
+		}
+		HorizontalDivider()
+		Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+			Column(
+				Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 20.dp),
+				verticalArrangement = Arrangement.spacedBy(18.dp),
+			) {
+				Text(
+					stringResource(R.string.home_title),
+					style = MaterialTheme.typography.displayMedium,
+					fontFamily = FontFamily.Serif,
+					letterSpacing = (-1.2).sp,
+					modifier = Modifier.semantics { heading() },
+				)
+				idle?.thumbnail?.let { thumbnail ->
 					Image(
 						thumbnail.asImageBitmap(),
 						stringResource(R.string.continue_editing_thumbnail),
-						Modifier.heightIn(max = 128.dp).clip(MaterialTheme.shapes.small),
+						Modifier.heightIn(max = 112.dp).clip(MaterialTheme.shapes.small),
 					)
 				}
 				Button(
-					onClick = onResume,
-					modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-					shape = MaterialTheme.shapes.medium,
-				) {
-					Text(stringResource(R.string.continue_editing), textAlign = TextAlign.Center)
-				}
-				TextButton(onClick = onPick) { Text(stringResource(R.string.pick_screenshot)) }
-			} else {
-				Button(
-					onClick = onPick,
+					onClick = if (resumable) onResume else onPick,
 					enabled = !busy,
-					modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+					modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
 					shape = MaterialTheme.shapes.medium,
+					contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
 				) {
-					Text(stringResource(R.string.pick_screenshot), textAlign = TextAlign.Center)
+					Row(
+						Modifier.fillMaxWidth(),
+						horizontalArrangement = Arrangement.spacedBy(12.dp),
+						verticalAlignment = Alignment.CenterVertically,
+					) {
+						Text(
+							stringResource(if (resumable) R.string.continue_editing else R.string.pick_screenshot),
+							modifier = Modifier.weight(1f),
+						)
+						if (busy) {
+							CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+						} else {
+							val ink = LocalContentColor.current
+							Canvas(Modifier.size(18.dp)) {
+								val start = Offset(size.width * 0.18f, center.y)
+								val end = Offset(size.width * 0.8f, center.y)
+								val stroke = 1.5.dp.toPx()
+								drawLine(ink, start, end, stroke, StrokeCap.Round)
+								drawLine(ink, end, Offset(center.x, size.height * 0.22f), stroke, StrokeCap.Round)
+								drawLine(ink, end, Offset(center.x, size.height * 0.78f), stroke, StrokeCap.Round)
+							}
+						}
+					}
 				}
-			}
-			if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-			if (state is HomeState.Failed) {
-				Text(
-					stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
-					color = MaterialTheme.colorScheme.error,
-					style = MaterialTheme.typography.bodyMedium,
-				)
-			}
-			Column {
+				if (resumable) TextButton(onClick = onPick) { Text(stringResource(R.string.pick_screenshot)) }
+				if (state is HomeState.Failed) {
+					Text(
+						stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
+						color = MaterialTheme.colorScheme.error,
+						style = MaterialTheme.typography.bodyMedium,
+					)
+				}
 				Text(
 					stringResource(R.string.share_hint),
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 					style = MaterialTheme.typography.bodyMedium,
 				)
-				TextButton(
-					onClick = onPrivacy,
-					shape = RectangleShape,
-					contentPadding = PaddingValues(vertical = 8.dp),
-				) {
-					Text(stringResource(R.string.privacy_info))
-				}
 			}
+		}
+		HorizontalDivider()
+		TextButton(onClick = onPrivacy, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
+			Text(stringResource(R.string.privacy_info))
 		}
 	}
 }
 
 @Composable
-private fun EditorScreen(state: HomeState.Open, editor: EditorActions, onClose: () -> Unit, onExport: () -> Unit) {
+private fun EditorScreen(
+	state: HomeState.Open,
+	editor: EditorActions,
+	onClose: () -> Unit,
+	onExport: () -> Unit,
+	appearanceControl: @Composable () -> Unit,
+) {
 	val reviewing = state.detection != DetectionRun.NotRun
 	val pending = (state.detection as? DetectionRun.Completed)?.findings.orEmpty().filter { it.decision == UserDecision.Pending }
 	var findingIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -188,14 +237,16 @@ private fun EditorScreen(state: HomeState.Open, editor: EditorActions, onClose: 
 		) {
 			if (reviewing) {
 				Text(stringResource(R.string.smart_hide), style = MaterialTheme.typography.titleMedium)
+				appearanceControl()
 				TextButton(onClick = editor.onCloseDetection) {
 					Text(stringResource(if (state.detection is DetectionRun.Running) R.string.cancel_export else R.string.smart_hide_done))
 				}
 			} else {
 				TextButton(onClick = onClose) { Text(stringResource(R.string.close_screenshot)) }
 				if (!state.cropping && state.history != null) {
-					TextButton(onClick = scan) { Text(stringResource(R.string.smart_hide)) }
+					OutlinedButton(onClick = scan, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.smart_hide)) }
 				}
+				appearanceControl()
 				when (state.session) {
 					is SessionState.Exported -> Button(onClick = { editor.onShowExport(true) }, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.view_export)) }
 					is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
@@ -211,6 +262,12 @@ private fun EditorScreen(state: HomeState.Open, editor: EditorActions, onClose: 
 			return@Column
 		}
 		val document = history.current
+		state.exportFailure?.let { reason ->
+			Text(
+				stringResource(R.string.failure_with_code, stringResource(reason.messageRes()), reason.diagnosticCode()),
+				color = MaterialTheme.colorScheme.error,
+			)
+		}
 		Workspace(
 			modifier = Modifier.weight(1f).fillMaxWidth(),
 			preview = { viewport ->
@@ -223,7 +280,7 @@ private fun EditorScreen(state: HomeState.Open, editor: EditorActions, onClose: 
 					fill = state.fill,
 					description = stringResource(R.string.imported_screenshot),
 					onGesture = editor.onGesture,
-					modifier = viewport,
+					modifier = viewport.background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large),
 					coverActions = !state.cropping && !reviewing,
 					editingEnabled = !reviewing,
 					findings = pending,
@@ -233,17 +290,8 @@ private fun EditorScreen(state: HomeState.Open, editor: EditorActions, onClose: 
 			controls = { panel ->
 				if (reviewing) {
 					SmartHideReview(state.detection, pending, focusedIndex, { findingIndex = it }, scan, editor, panel)
-				} else Column(
-					panel.verticalScroll(rememberScrollState()),
-					verticalArrangement = Arrangement.spacedBy(4.dp),
-				) {
-					state.exportFailure?.let { reason ->
-						Text(
-							stringResource(R.string.failure_with_code, stringResource(reason.messageRes()), reason.diagnosticCode()),
-							color = MaterialTheme.colorScheme.error,
-						)
-					}
-					EditorToolbar(state, history, editor)
+				} else {
+					EditorToolbar(state, history, editor, panel)
 				}
 			},
 		)
