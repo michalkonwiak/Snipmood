@@ -64,7 +64,7 @@ Each row names a realistic failure or attack, the mitigation, how it is tested, 
 | Bitmaps | One source bitmap and one preview bitmap per session. Recycled references dropped on close. Large bitmaps never passed through `Bundle` or `Intent`. |
 | Decoding | `ImageDecoder`, software allocator, header check first. |
 | Export | PNG through `Bitmap.compress`. No EXIF writer. |
-| Exported components | Only the launcher activity and the share-receive activity are exported. |
+| Exported components | The launcher activity, the share-receive activity, and `androidx.profileinstaller.ProfileInstallReceiver`, which requires `android.permission.DUMP` (shell and system only). `tools/manifest_exported_components.txt` is the list the build checks. |
 
 ## Controls that tests check automatically
 
