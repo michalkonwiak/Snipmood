@@ -28,6 +28,20 @@ class DocumentCodecTest {
 	}
 
 	@Test
+	fun `accepted findings persist and a bulk acceptance undoes as one change`() {
+		val initial = EditHistory.of(full)
+		val commands = listOf("first", "second").map { id ->
+			EditCommand.AddRegion(
+				RegionId(id), full.redactions.first().rect, black, RegionOrigin.FromFinding(FindingId(id)),
+			)
+		}
+		val accepted = (initial.commit(commands) as HistoryOutcome.Changed).history
+		assertEquals(DocumentDecoding.Decoded(accepted.current), DocumentCodec.decode(DocumentCodec.encode(accepted.current)))
+		assertEquals(full.redactions + commands.map { RedactionRegion(it.id, it.rect, it.method, it.origin) }, accepted.current.redactions)
+		assertEquals(full.redactions, accepted.undo()?.current?.redactions)
+	}
+
+	@Test
 	fun `unknown schema version is a typed error`() {
 		val future = DocumentCodec.encode(full).replace("\"schemaVersion\":1", "\"schemaVersion\":2")
 		assertEquals(DocumentDecoding.UnknownSchemaVersion(2), DocumentCodec.decode(future))

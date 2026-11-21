@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
+import io.github.michalkonwiak.snipmood.core.DetectionFinding
+import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.EditCommand
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.Nudge
@@ -74,6 +76,9 @@ fun EditorCanvas(
 	dimOutsideSelection: Boolean = false,
 	coverActions: Boolean = !dimOutsideSelection,
 	template: Boolean = false,
+	editingEnabled: Boolean = true,
+	findings: List<DetectionFinding> = emptyList(),
+	focusedFinding: FindingId? = null,
 ) {
 	val frame = editorFrame(document, template)
 	val content = frame.size
@@ -135,13 +140,13 @@ fun EditorCanvas(
 			.onSizeChanged { size ->
 				if (size.width > 0 && size.height > 0) viewport = ViewportSize(size.width.toFloat(), size.height.toFloat())
 			}
-			.pointerInput(rules) {
+			.pointerInput(rules, template, editingEnabled) {
 				detectEditorGestures(
 					onTransform = { centroid, pan, zoom ->
 						transform = transform?.zoomedBy(zoom, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
 					},
 					onEditStart = { at ->
-						gesture = transform?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
+						gesture = transform?.takeIf { editingEnabled }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
 					},
 					onEditMove = { at -> gesture = gesture?.movedTo(ViewPoint(at.x, at.y)) },
 					onEditEnd = {
@@ -170,6 +175,13 @@ fun EditorCanvas(
 			drawImage(image, filterQuality = if (t.zoom > 2f) FilterQuality.None else FilterQuality.Low)
 		}
 		if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, it.rect) }
+		for (finding in findings) {
+			val visible = finding.rect.intersect(projection.mapping.crop) ?: continue
+			val (offset, size) = viewportRect(projection, visible)
+			val width = if (finding.id == focusedFinding) 4.dp.toPx() else 2.dp.toPx()
+			drawRect(Color.Black, offset, size, style = Stroke(width))
+			drawRect(Color.White, offset, size, style = Stroke(width / 2))
+		}
 		val g = gesture
 		val moving = (g as? Gesture.Move)?.region?.id ?: (g as? Gesture.Resize)?.region?.id
 		val live = g?.currentRect(projection)

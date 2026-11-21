@@ -97,13 +97,9 @@ Each `FailureReason` from [domain.md](../domain.md#session-lifecycle) has one me
 
 ## Smart Hide review (Post-MVP)
 
-Findings appear as outlined boxes, not filled ones, labelled by category. Each has accept and reject. "Accept all high-confidence" is allowed. A coverage line is always visible and uses one of three messages:
+Choose **Smart Hide** in the editor to check the screenshot on the device. The review shows outlined findings on the current crop and identifies the focused one by category. Use **Previous** and **Next** to move between findings. Accept a finding to add a solid cover in the selected cover color. Reject it to remove the suggestion. **Accept all high-confidence** adds the remaining high-confidence covers in one undo step.
 
-- "Checked for: emails, phone numbers, links. Found 3." (all evaluated)
-- "Couldn't check for faces on this image." (failed category)
-- "Not checked: names in messages." (not evaluated)
-
-The UI never says "safe", "clean", or "nothing sensitive".
+The review shows the counts of checked, failed, and unchecked categories. The panel also lists the categories in each group. If the whole check fails or times out, it reports the failure and offers a retry. **Finish review** returns to editing and discards unresolved suggestions. Only accepted covers can affect the export. The UI never describes the screenshot as safe or clean.
 
 ## Visual hierarchy
 

@@ -35,6 +35,7 @@ import io.github.michalkonwiak.snipmood.HomeState
 import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.GestureResult
+import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.Style
@@ -54,6 +55,11 @@ data class EditorActions(
 	val onCancelExport: () -> Unit = {},
 	val onSave: () -> Unit = {},
 	val onSaveAsFile: () -> Unit = {},
+	val onScan: () -> Unit = {},
+	val onCloseDetection: () -> Unit = {},
+	val onAcceptFinding: (FindingId) -> Unit = {},
+	val onRejectFinding: (FindingId) -> Unit = {},
+	val onAcceptHighConfidence: () -> Unit = {},
 )
 
 data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)
