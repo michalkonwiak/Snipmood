@@ -51,6 +51,13 @@ uv run --project tools check-docs                 # docs and plan consistency
 
 `./gradlew check` includes `:app:verifyReleaseManifest`. Python tools need `uv`.
 
+Gradle verifies every dependency against `gradle/verification-metadata.xml`. After you add or update a dependency, regenerate it:
+
+```sh
+./gradlew --write-verification-metadata sha256 --refresh-dependencies --no-configuration-cache \
+	check assembleRelease verifyRoborazziDebug :app:api36DebugAndroidTest
+```
+
 ## Picking the next task
 
 Follow the execution instructions in [plan.md](plan.md#execution-instructions). The progress summary at the end of [plan.md](plan.md#progress-summary) names the next executable task.
