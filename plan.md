@@ -389,7 +389,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M2-002: Geometry for crop, rotation, and outward rounding
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M2-001
 - Objective: Implement every conversion between source, preview, and output space with property tests.
@@ -403,7 +403,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threat 2.
 - Done when: project DoD.
 - References: [domain.md](domain.md#conversion-rules)
-- Evidence: pending
+- Evidence: `core/Geometry.kt` adds `PixelRect.scaledOutward`, `ViewTransform.toSourceRect`, `ContentMapping` (crop, then quarter-turn rotation, then placement, with an exact inverse), `FloatRect`, and `FloatRect.outwardPixels`. `GeometryTest` 6 of 6, with the property tests written first and run at 10,000 cases each. T-GEO-OUTWARD: every target pixel whose center lies in the source rect is covered, at random sizes and scales. T-GEO-ROTATE: hand-checked expected rects for R0, R90, R180, and R270 with a crop. The forward and inverse mappings agree. T-GEO-PROP-BOUNDS: rects from random gestures under random zoom stay inside the image. T-GEO-PROP-COVER: brute force over every output pixel shows that a pixel whose pre-image lies in the region and the crop is inside the mapped outward rect. Controls: nearest rounding in `scaledOutward` failed T-GEO-OUTWARD, and a wrong R90 formula failed three tests. `./gradlew :core:test` 42 of 42.
 
 ### SNIP-M2-003: Burn redactions in the render executor
 
@@ -974,10 +974,10 @@ Derived from task statuses above. Update it whenever a status changes.
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
-| M2 | 7 | 1 | 0 | 0 | 6 |
+| M2 | 7 | 2 | 0 | 0 | 5 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M2-002. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M2-003. Owner tasks ready in parallel: SNIP-M0-001.
