@@ -259,12 +259,12 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M1-002: Import entry points and source copy
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M1-001
 - Objective: Receive an image from the Photo Picker or `ACTION_SEND` and copy it into a new session directory.
 - Value: Users can bring a screenshot into the app (FR-IMP-1, FR-IMP-2, FR-IMP-3).
-- Scope: Home screen with "Pick a screenshot". `PickVisualMedia` with `ImageOnly`. A share-receive activity for `ACTION_SEND` with `image/*`. Session store: create `noBackupFilesDir/sessions/<id>/`, copy the stream with a byte counter that stops at `MAX_SOURCE_BYTES`, delete on failure. Map failures to `FailureReason`.
+- Scope: Home screen with "Pick a screenshot". `PickVisualMedia` with `ImageOnly`. An `ACTION_SEND` filter for `image/*` on `MainActivity`, which keeps a single exported activity. Session store: create `noBackupFilesDir/sessions/<id>/`, copy the stream with a byte counter that stops at `MAX_SOURCE_BYTES`, delete on failure. Map failures to `FailureReason`.
 - Out of scope: Decoding (SNIP-M1-003), sweep (SNIP-M1-004), `ACTION_SEND_MULTIPLE`.
 - Modules: `app`
 - Guidance: Read only `EXTRA_STREAM`. Do not call `takePersistableUriPermission`. Verify the URI grant lifetime claim in [docs/research-and-sources.md](docs/research-and-sources.md) and record the result.
@@ -273,7 +273,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threats 13 and 19. The copy goes to `noBackupFilesDir` only.
 - Done when: project DoD.
 - References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), [docs/requirements.md](docs/requirements.md#import)
-- Evidence: pending
+- Evidence: `SessionStore` (create, copy with a 50 MB limit through `source.partial`, delete, path-traversal guard), `importSource` (content URIs only, provider failures mapped to `FailureReason`), a `MainViewModel`, and a home screen with the Photo Picker. `MainActivity` has the `ACTION_SEND` `image/*` filter and reads only `EXTRA_STREAM`. JVM tests: `SessionStoreTest` 5 of 5 (byte-identical copy, 60 MB rejected with no directory left, exactly 50 MB accepted, a read failure removes the partial copy, `../` session id rejected) and `ImportSourceTest` 3 of 3 (content copy, `file://` refused, unknown provider is `ReadDenied`). The last test found a crash path: Robolectric threw `UnsupportedOperationException`, so provider `RuntimeException`s now map to `ReadDenied`. Managed device API 36: `ImportFlowTest` 2 of 2 (a share intent with an extra `EXTRA_TEXT`, and a stubbed picker result, each copy byte-identical into one session). On the `snip36` emulator, the real Photo Picker opened with "Snipmood will only have access to the photos you select". The selected 300 by 200 fixture was copied with a matching SHA-256 (`5f2aeace…`), and `dumpsys package` lists no media or storage permission. Gap: a real cross-app `ACTION_SEND` is not verified, because the shell cannot grant MediaStore URIs. It moves to the E2E suite (SNIP-M4-005). New dependency checksums regenerated. `./gradlew check assembleRelease verifyRoborazziDebug` passes with refreshed dependencies.
 
 ### SNIP-M1-003: Decode with limits
 
@@ -972,11 +972,11 @@ Derived from task statuses above. Update it whenever a status changes.
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
-| M1 | 7 | 1 | 0 | 0 | 6 |
+| M1 | 7 | 2 | 0 | 0 | 5 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M1-002. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M1-003. Owner tasks ready in parallel: SNIP-M0-001.

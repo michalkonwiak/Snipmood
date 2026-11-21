@@ -1,0 +1,64 @@
+package io.github.michalkonwiak.snipmood.session
+
+import io.github.michalkonwiak.snipmood.core.SessionId
+import io.github.michalkonwiak.snipmood.core.SourceLimits
+import java.io.File
+import java.io.InputStream
+
+sealed interface CopyResult {
+	data class Copied(val byteLength: Long) : CopyResult
+
+	data object TooLarge : CopyResult
+}
+
+class SessionStore(noBackupFilesDir: File, private val maxSourceBytes: Long = SourceLimits.MAX_SOURCE_BYTES) {
+	private val sessionsDir = File(noBackupFilesDir, "sessions")
+
+	fun create(): SessionId {
+		val id = SessionId.random()
+		check(sessionDir(id).mkdirs()) { "could not create session directory" }
+		return id
+	}
+
+	fun copySource(id: SessionId, input: InputStream): CopyResult {
+		val target = sourceFile(id)
+		val partial = File(sessionDir(id), "source.partial")
+		var copied = 0L
+		try {
+			partial.outputStream().use { output ->
+				val buffer = ByteArray(64 * 1024)
+				while (true) {
+					val read = input.read(buffer)
+					if (read < 0) break
+					copied += read
+					if (copied > maxSourceBytes) {
+						return CopyResult.TooLarge.also { delete(id) }
+					}
+					output.write(buffer, 0, read)
+				}
+			}
+			check(partial.renameTo(target)) { "could not finish source copy" }
+			return CopyResult.Copied(copied)
+		} catch (failure: Throwable) {
+			delete(id)
+			throw failure
+		}
+	}
+
+	fun sourceFile(id: SessionId): File = File(sessionDir(id), "source")
+
+	fun exists(id: SessionId): Boolean = sessionDir(id).isDirectory
+
+	fun delete(id: SessionId) {
+		sessionDir(id).deleteRecursively()
+	}
+
+	private fun sessionDir(id: SessionId): File {
+		require(id.value.matches(SESSION_ID_PATTERN)) { "invalid session id" }
+		return File(sessionsDir, id.value)
+	}
+
+	private companion object {
+		val SESSION_ID_PATTERN = Regex("[0-9a-f-]{36}")
+	}
+}

@@ -48,7 +48,7 @@ Each row names a realistic failure or attack, the mitigation, how it is tested, 
 | 16 | Screenshot contents exposed through debugging | Release builds are not debuggable. `SafeLog.debug` stripped. Debug builds never ship. | T-SEC-MANIFEST checks `debuggable` | A user with root access can read app-private data. |
 | 17 | Source retained after cancel | Cancel and close schedule deletion. Startup sweep. | T-SEC-RETENTION | Same as 6. |
 | 18 | Disclosure during user support | Bug report template asks for device, Android version, steps, and the app's diagnostic code. It tells users never to attach unredacted screenshots. The app has no "send logs" feature. | Review of issue templates in SNIP-M0-007 | Users attach screenshots anyway. Maintainers delete such attachments. |
-| 19 | Intent spoofing into the share-receive activity | The receiving activity accepts only `ACTION_SEND` with `image/*`, reads one stream, and ignores extras other than `EXTRA_STREAM`. | T-INT-IMPORT | None known. |
+| 19 | Intent spoofing into the share entry point | `MainActivity` acts on `ACTION_SEND` only with an `image/*` type, reads only `EXTRA_STREAM`, and accepts only `content://` URIs. A `file://` URI could point at the app's own private files, so it is refused. Any runtime exception from the provider maps to `ReadDenied`. | T-INT-IMPORT | None known. |
 | 20 | Supply-chain compromise of a dependency | Gradle dependency verification metadata (`verification-metadata.xml`), pinned versions, Dependabot or Renovate updates reviewed by a human, small dependency list. | CI verifies checksums | A compromised release that is pinned before discovery. |
 | 21 | The user believes the screenshot is now anonymous | First-run text, review copy, and store listing avoid absolute claims. See [legal-compliance.md](legal-compliance.md#claims-the-product-may-make). | Copy review in M6 | Users may still over-trust the tool. |
 
@@ -64,7 +64,7 @@ Each row names a realistic failure or attack, the mitigation, how it is tested, 
 | Bitmaps | One source bitmap and one preview bitmap per session. Recycled references dropped on close. Large bitmaps never passed through `Bundle` or `Intent`. |
 | Decoding | `ImageDecoder`, software allocator, header check first. |
 | Export | PNG through `Bitmap.compress`. No EXIF writer. |
-| Exported components | The launcher activity, the share-receive activity, and `androidx.profileinstaller.ProfileInstallReceiver`, which requires `android.permission.DUMP` (shell and system only). `tools/manifest_exported_components.txt` is the list the build checks. |
+| Exported components | `MainActivity`, which handles both the launcher and `ACTION_SEND`, and `androidx.profileinstaller.ProfileInstallReceiver`, which requires `android.permission.DUMP` (shell and system only). `tools/manifest_exported_components.txt` is the list the build checks. |
 
 ## Controls that tests check automatically
 

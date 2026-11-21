@@ -1,0 +1,108 @@
+package io.github.michalkonwiak.snipmood
+
+import android.app.Activity
+import android.app.Instrumentation.ActivityResult
+import android.content.ContentValues
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.intent.Intents
+import androidx.test.espresso.intent.Intents.intending
+import androidx.test.espresso.intent.matcher.IntentMatchers.isInternal
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
+import java.io.File
+import org.hamcrest.Matchers.not
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ImportFlowTest {
+	@get:Rule
+	val compose = createEmptyComposeRule()
+
+	private val context = InstrumentationRegistry.getInstrumentation().targetContext
+	private val sessionsDir = File(context.noBackupFilesDir, "sessions")
+	private val inserted = mutableListOf<Uri>()
+
+	@Before
+	fun clearSessions() {
+		sessionsDir.deleteRecursively()
+	}
+
+	@After
+	fun cleanUp() {
+		inserted.forEach { context.contentResolver.delete(it, null, null) }
+		sessionsDir.deleteRecursively()
+	}
+
+	@Test
+	fun sharedImageIsCopiedIntoOneSession() {
+		val (uri, bytes) = insertImage()
+		val share = Intent(Intent.ACTION_SEND)
+			.setClass(context, MainActivity::class.java)
+			.setType("image/png")
+			.putExtra(Intent.EXTRA_STREAM, uri)
+			.putExtra(Intent.EXTRA_TEXT, "ignored")
+			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		ActivityScenario.launch<MainActivity>(share).use {
+			waitForImport()
+			assertSingleSessionHolds(bytes)
+		}
+	}
+
+	@Test
+	fun pickedImageIsCopiedIntoOneSession() {
+		val (uri, bytes) = insertImage()
+		Intents.init()
+		try {
+			intending(not(isInternal())).respondWith(ActivityResult(Activity.RESULT_OK, Intent().setData(uri)))
+			ActivityScenario.launch(MainActivity::class.java).use {
+				compose.onNodeWithText("Pick a screenshot").performClick()
+				waitForImport()
+				assertSingleSessionHolds(bytes)
+			}
+		} finally {
+			Intents.release()
+		}
+	}
+
+	private fun waitForImport() {
+		compose.waitUntil(timeoutMillis = 10_000) {
+			compose.onAllNodesWithTextCount("Screenshot imported.") == 1
+		}
+	}
+
+	private fun assertSingleSessionHolds(bytes: ByteArray) {
+		val sessions = sessionsDir.listFiles().orEmpty()
+		assertEquals(1, sessions.size)
+		assertEquals(listOf("source"), sessions.single().list()!!.toList())
+		assertArrayEquals(bytes, File(sessions.single(), "source").readBytes())
+	}
+
+	private fun insertImage(): Pair<Uri, ByteArray> {
+		val bitmap = Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 120, 200)) }
+		val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+		val values = ContentValues().apply {
+			put(MediaStore.Images.Media.DISPLAY_NAME, "snipmood-import-test-${System.nanoTime()}.png")
+			put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+			put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SnipmoodTest")
+		}
+		val uri = context.contentResolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)!!
+		inserted += uri
+		context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+		return uri to bytes
+	}
+}
