@@ -81,7 +81,7 @@ class ImportFlowTest {
 
 	private fun waitForImport() {
 		compose.waitUntil(timeoutMillis = 10_000) {
-			compose.onAllNodesWithTextCount("Screenshot imported.") == 1
+			compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1
 		}
 	}
 
