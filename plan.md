@@ -295,7 +295,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M1-004: Session cleanup and startup sweep
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M1-002
 - Objective: Delete session data on close and cancel, and sweep stale data at every start.
@@ -309,7 +309,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threats 6 and 17.
 - Done when: project DoD.
 - References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md)
-- Evidence: pending
+- Evidence: `SessionStore.sweep(now)` keeps only the newest session whose `source` is non-empty and younger than 24 hours. It deletes everything else in `sessions/` and all of `cache/exports/`. `MainViewModel` runs it on `Dispatchers.IO` before the home screen leaves `Starting`, and a share that arrives earlier is queued. Close deletes the session at once, and a new import deletes the previous session, so at most one exists. Home offers "Continue editing" for the kept session. `SessionSweepTest` 5 of 5 (keeps only the newest complete session under a day old, removes old, partial, empty, invalid-name, and stray entries and exports, removes `source.partial` inside a kept session, is idempotent, empty state, and delete). Managed device API 36: `ImportFlowTest` 5 of 5, adding Close (the directory empties), Continue editing after the activity is recreated (same bytes reopen), and a second share replacing the open session. The instrumented cancel flow with a background transition (T-E2E-CANCEL) stays in SNIP-M4-005. Domain change: close deletes at once instead of scheduling, because no other app reads session files.
 
 ### SNIP-M1-005: Walking-skeleton export and share
 
@@ -972,11 +972,11 @@ Derived from task statuses above. Update it whenever a status changes.
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
-| M1 | 7 | 3 | 0 | 0 | 4 |
+| M1 | 7 | 4 | 0 | 0 | 3 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M1-004. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M1-005. Owner tasks ready in parallel: SNIP-M0-001.

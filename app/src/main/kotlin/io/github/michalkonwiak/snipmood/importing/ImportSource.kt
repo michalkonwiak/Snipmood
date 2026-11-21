@@ -51,21 +51,23 @@ sealed interface OpenResult {
 	data class Failed(val reason: FailureReason) : OpenResult
 }
 
-fun openSession(uri: Uri, resolver: ContentResolver, store: SessionStore, previewMaxSide: Int): OpenResult {
-	val copied = when (val result = importSource(uri, resolver, store)) {
-		is ImportResult.Copied -> result
-		is ImportResult.Failed -> return OpenResult.Failed(result.reason)
+fun openSession(uri: Uri, resolver: ContentResolver, store: SessionStore, previewMaxSide: Int): OpenResult =
+	when (val result = importSource(uri, resolver, store)) {
+		is ImportResult.Copied -> openStoredSession(result.sessionId, store, previewMaxSide)
+		is ImportResult.Failed -> OpenResult.Failed(result.reason)
 	}
-	val file = store.sourceFile(copied.sessionId)
+
+fun openStoredSession(id: SessionId, store: SessionStore, previewMaxSide: Int): OpenResult {
+	val file = store.sourceFile(id)
 	val ready = when (val inspection = SourceDecoder.inspect(file)) {
 		is SourceInspection.Ready -> inspection
-		is SourceInspection.Rejected -> return OpenResult.Failed(inspection.reason).also { store.delete(copied.sessionId) }
+		is SourceInspection.Rejected -> return OpenResult.Failed(inspection.reason).also { store.delete(id) }
 	}
 	val preview = when (val decoded = SourceDecoder.decode(file, previewMaxSide)) {
 		is DecodeResult.Decoded -> decoded.bitmap
-		is DecodeResult.Failed -> return OpenResult.Failed(decoded.reason).also { store.delete(copied.sessionId) }
+		is DecodeResult.Failed -> return OpenResult.Failed(decoded.reason).also { store.delete(id) }
 	}
-	val source = SourceImage(copied.sessionId, ready.size, ready.format, copied.byteLength)
-	val editing = SessionState.Importing(copied.sessionId).on(SessionEvent.ImportSucceeded(source))
+	val source = SourceImage(id, ready.size, ready.format, file.length())
+	val editing = SessionState.Importing(id).on(SessionEvent.ImportSucceeded(source))
 	return OpenResult.Opened((editing as Transition.Moved).state as SessionState.Editing, preview)
 }

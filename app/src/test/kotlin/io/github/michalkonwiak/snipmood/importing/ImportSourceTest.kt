@@ -37,21 +37,21 @@ class ImportSourceTest {
 		val uri = Uri.parse("content://fixtures/screenshot.png")
 		val bytes = ByteArray(4096) { it.toByte() }
 		shadowOf(resolver).registerInputStream(uri, ByteArrayInputStream(bytes))
-		val store = SessionStore(folder.root)
+		val store = SessionStore(folder.root, folder.root.resolve("cache"))
 		val result = importSource(uri, resolver, store) as ImportResult.Copied
 		assertArrayEquals(bytes, store.sourceFile(result.sessionId).readBytes())
 	}
 
 	@Test
 	fun fileUriIsRefusedWithoutCreatingASession() {
-		val result = importSource(Uri.parse("file:///data/data/io.github.michalkonwiak.snipmood/shared_prefs/x.xml"), resolver, SessionStore(folder.root))
+		val result = importSource(Uri.parse("file:///data/data/io.github.michalkonwiak.snipmood/shared_prefs/x.xml"), resolver, SessionStore(folder.root, folder.root.resolve("cache")))
 		assertEquals(ImportResult.Failed(FailureReason.ReadDenied), result)
 		assertTrue(sessions().isEmpty())
 	}
 
 	@Test
 	fun unreadableUriIsReadDeniedAndLeavesNothing() {
-		val result = importSource(Uri.parse("content://nobody/missing.png"), resolver, SessionStore(folder.root))
+		val result = importSource(Uri.parse("content://nobody/missing.png"), resolver, SessionStore(folder.root, folder.root.resolve("cache")))
 		assertEquals(ImportResult.Failed(FailureReason.ReadDenied), result)
 		assertTrue(sessions().isEmpty())
 	}
@@ -63,7 +63,7 @@ class ImportSourceTest {
 	fun validPngOpensAnEditingSessionWithABoundedPreview() {
 		val bitmap = Bitmap.createBitmap(300, 1200, Bitmap.Config.ARGB_8888)
 		val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-		val opened = openSession(share("tall.png", png), resolver, SessionStore(folder.root), previewMaxSide = 600) as OpenResult.Opened
+		val opened = openSession(share("tall.png", png), resolver, SessionStore(folder.root, folder.root.resolve("cache")), previewMaxSide = 600) as OpenResult.Opened
 		assertEquals(ImageSize(300, 1200), opened.editing.source.size)
 		assertEquals(SourceFormat.PNG, opened.editing.source.format)
 		assertEquals(0L, opened.editing.history.current.revision)
@@ -72,7 +72,7 @@ class ImportSourceTest {
 
 	@Test
 	fun undecodableBytesFailAndRemoveTheSession() {
-		val result = openSession(share("fake.png", "plain text pretending to be a png".toByteArray()), resolver, SessionStore(folder.root), 600)
+		val result = openSession(share("fake.png", "plain text pretending to be a png".toByteArray()), resolver, SessionStore(folder.root, folder.root.resolve("cache")), 600)
 		assertEquals(OpenResult.Failed(FailureReason.UnsupportedFormat), result)
 		assertTrue(sessions().isEmpty())
 	}
@@ -80,7 +80,7 @@ class ImportSourceTest {
 	@Test
 	fun oversizedHeaderFailsAndRemovesTheSession() {
 		val header = javaClass.classLoader!!.getResourceAsStream("huge-header.png")!!.readBytes()
-		val result = openSession(share("huge.png", header), resolver, SessionStore(folder.root), 600)
+		val result = openSession(share("huge.png", header), resolver, SessionStore(folder.root, folder.root.resolve("cache")), 600)
 		assertEquals(OpenResult.Failed(FailureReason.TooLarge), result)
 		assertTrue(sessions().isEmpty())
 	}
