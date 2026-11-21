@@ -80,6 +80,20 @@ class ExportTest {
 	}
 
 	@Test
+	fun cancellingAtAnyStepLeavesNoExportFile() {
+		val editing = open(encode(gradient(60, 40), Bitmap.CompressFormat.PNG))
+		val exporting = (editing.on(SessionEvent.ExportRequested) as Transition.Moved).state as SessionState.Exporting
+		val exportsDir = context.cacheDir.resolve("exports")
+		for (cancelAt in 1..3) {
+			var checks = 0
+			val result = exportSession(exporting, store) { ++checks >= cancelAt }
+			assertEquals("cancel at check $cancelAt", ExportResult.Cancelled, result)
+			assertTrue("files left after cancel at $cancelAt", exportsDir.walkTopDown().none { it.isFile })
+		}
+		assertTrue(exportSession(exporting, store) is ExportResult.Exported)
+	}
+
+	@Test
 	fun jpegExifAndPngTextNeverReachTheExport() {
 		val jpeg = withExifMarker(encode(gradient(40, 30), Bitmap.CompressFormat.JPEG))
 		assertTrue(String(jpeg, Charsets.ISO_8859_1).contains(marker))

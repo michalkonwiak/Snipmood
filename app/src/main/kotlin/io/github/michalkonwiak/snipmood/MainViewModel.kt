@@ -34,6 +34,8 @@ import io.github.michalkonwiak.snipmood.export.shareIntent
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.importing.OpenResult
+import io.github.michalkonwiak.snipmood.render.DecodeResult
+import io.github.michalkonwiak.snipmood.render.SourceDecoder
 import io.github.michalkonwiak.snipmood.importing.openSession
 import io.github.michalkonwiak.snipmood.importing.openStoredSession
 import io.github.michalkonwiak.snipmood.importing.resumeThumbnail
@@ -44,6 +46,8 @@ import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,6 +68,8 @@ sealed interface HomeState {
 		val selected: RegionId? = null,
 		val fill: OpaqueColor = OpaqueColor.Black,
 		val cropping: Boolean = false,
+		val exportView: Bitmap? = null,
+		val showingExport: Boolean = false,
 	) : HomeState {
 		fun displayed(document: EditDocument): EditDocument = if (cropping) document.copy(crop = null) else document
 
@@ -97,6 +103,7 @@ sealed interface HomeState {
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val store = SessionStore(application.noBackupFilesDir, application.cacheDir)
 	private val settings = AppSettings(application)
+	private var exportJob: Job? = null
 	private val captionTypeface: Typeface = ResourcesCompat.getFont(application, R.font.atkinson_hyperlegible_bold) ?: Typeface.DEFAULT
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
@@ -153,25 +160,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val exporting = (open.session.on(SessionEvent.ExportRequested) as? Transition.Moved)?.state as? SessionState.Exporting ?: return
 		mutableState.value = open.copy(session = exporting, exportFailure = null)
-		viewModelScope.launch {
-			val result = withContext(Dispatchers.Default) { exportSession(exporting, store, captionTypeface) }
-			val event = when (result) {
-				is ExportResult.Exported -> SessionEvent.ExportSucceeded(result.artifact)
-				is ExportResult.Failed -> SessionEvent.ExportFailed(result.reason)
+		val metrics = getApplication<Application>().resources.displayMetrics
+		val screenSide = maxOf(metrics.widthPixels, metrics.heightPixels)
+		exportJob = viewModelScope.launch {
+			val result = withContext(Dispatchers.Default) {
+				val outcome = exportSession(exporting, store, captionTypeface) { !isActive }
+				val view = (outcome as? ExportResult.Exported)?.let { exported ->
+					(SourceDecoder.decode(store.exportFile(exported.artifact), screenSide) as? DecodeResult.Decoded)?.bitmap
+				}
+				outcome to view
+			}
+			val (outcome, view) = result
+			val current = mutableState.value as? HomeState.Open ?: return@launch
+			if (current.session != exporting) return@launch
+			val event = when (outcome) {
+				is ExportResult.Exported -> SessionEvent.ExportSucceeded(outcome.artifact)
+				is ExportResult.Failed -> SessionEvent.ExportFailed(outcome.reason)
+				ExportResult.Cancelled -> SessionEvent.ExportCancelled
 			}
 			val next = (exporting.on(event) as Transition.Moved).state
 			mutableState.value = when (next) {
 				is SessionState.Failed -> {
 					SafeLog.warn(LogEvent.EXPORT_FAILED, next.reason.ordinal.toLong())
-					open.copy(session = next.resume!!, exportFailure = next.reason)
+					current.copy(session = next.resume!!, exportFailure = next.reason)
 				}
-				else -> {
+				is SessionState.Exported -> {
 					SafeLog.info(LogEvent.EXPORT_DONE)
-					open.copy(session = next, exportFailure = null)
+					current.copy(session = next, exportFailure = null, exportView = view, showingExport = view != null)
 				}
+				else -> current.copy(session = next)
 			}
 		}
 	}
+
+	fun cancelExport() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val exporting = open.session as? SessionState.Exporting ?: return
+		exportJob?.cancel()
+		val editing = (exporting.on(SessionEvent.ExportCancelled) as Transition.Moved).state
+		mutableState.value = open.copy(session = editing)
+		SafeLog.info(LogEvent.EXPORT_CANCELLED)
+	}
+
+	fun showExport(visible: Boolean) = updateOpen { open ->
+		open.copy(showingExport = visible && open.session is SessionState.Exported && open.exportView != null)
+	}
+
 
 	fun onGesture(result: GestureResult) {
 		val open = mutableState.value as? HomeState.Open ?: return
@@ -229,7 +263,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val editing = (open.session.on(SessionEvent.EditApplied(next)) as? Transition.Moved)?.state as? SessionState.Editing ?: return
 		val document = next.current
 		val selected = open.selected?.takeIf { id -> document.redactions.any { it.id == id } }
-		mutableState.value = open.copy(session = editing, exportFailure = null, selected = selected)
+		mutableState.value = open.copy(session = editing, exportFailure = null, selected = selected, exportView = null, showingExport = false)
 		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
 		val sessionId = editing.source.sessionId
 		SessionWrites.scope.launch { store.writeDocument(sessionId, DocumentCodec.encode(document)) }

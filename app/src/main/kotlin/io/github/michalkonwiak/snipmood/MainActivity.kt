@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
 					onResetCrop = viewModel::resetCrop,
 					onPreset = viewModel::selectPreset,
 					onStyle = viewModel::setStyle,
+					onShowExport = viewModel::showExport,
+					onCancelExport = viewModel::cancelExport,
 				),
 			)
 		}
