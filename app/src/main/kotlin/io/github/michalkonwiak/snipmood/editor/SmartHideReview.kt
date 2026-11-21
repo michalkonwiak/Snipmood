@@ -34,6 +34,7 @@ internal fun SmartHideReview(
 	onRetry: () -> Unit,
 	actions: EditorActions,
 	modifier: Modifier,
+	onIdentity: () -> Unit,
 ) {
 	Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
 		ReviewStatus(run)
@@ -82,6 +83,9 @@ internal fun SmartHideReview(
 					Categories(R.string.smart_hide_not_checked, run.coverage.notEvaluated)
 				}
 				else -> Unit
+			}
+			if (run is DetectionRun.Completed || run is DetectionRun.Failed) {
+				TextButton(onClick = onIdentity) { Text(stringResource(R.string.identity_title)) }
 			}
 		}
 	}

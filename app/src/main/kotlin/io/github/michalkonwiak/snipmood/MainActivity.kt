@@ -20,6 +20,7 @@ import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.michalkonwiak.snipmood.editor.EditorActions
+import io.github.michalkonwiak.snipmood.identity.IdentityActions
 import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
 import io.github.michalkonwiak.snipmood.settings.Appearance
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
 			val appearance = viewModel.appearance.collectAsStateWithLifecycle().value
 			LaunchedEffect(appearance) { applySystemBars(appearance) }
 			val firstRunVisible = viewModel.firstRunVisible.collectAsStateWithLifecycle().value
+			val identity = viewModel.identity.collectAsStateWithLifecycle().value
 			val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let(viewModel::import) }
 			val saveAsFile = rememberLauncherForActivityResult(CreateDocument("image/png")) { uri -> uri?.let(viewModel::saveToDocument) }
 			val askForFile = { saveAsFile.launch(galleryFileName(LocalDateTime.now())) }
@@ -44,6 +46,13 @@ class MainActivity : ComponentActivity() {
 				firstRunVisible = firstRunVisible,
 				appearance = appearance,
 				onAppearance = viewModel::setAppearance,
+				identity = identity,
+				identityActions = IdentityActions(
+					open = viewModel::showIdentity,
+					close = viewModel::closeIdentity,
+					save = viewModel::saveIdentity,
+					delete = viewModel::deleteIdentity,
+				),
 				onFirstRunDone = viewModel::dismissFirstRun,
 				onShowFirstRun = viewModel::showFirstRun,
 				state = state,

@@ -2,6 +2,9 @@ package io.github.michalkonwiak.snipmood.detect
 
 import android.content.Context
 import android.graphics.Bitmap
+import io.github.michalkonwiak.snipmood.core.DetectionConfidence
+import io.github.michalkonwiak.snipmood.core.IdentityMatcher
+import io.github.michalkonwiak.snipmood.core.PrivacyRule
 import io.github.michalkonwiak.snipmood.core.DetectionFailure
 import io.github.michalkonwiak.snipmood.core.DetectionFinding
 import io.github.michalkonwiak.snipmood.core.DetectionRun
@@ -27,21 +30,26 @@ public interface Detector {
 }
 
 /** OCR with the ADR-0005 models, then the deterministic matchers in `core`. */
-public class TextDetector(context: Context, phoneRegions: List<String>) : Detector {
+public class TextDetector(context: Context, phoneRegions: List<String>, rules: List<PrivacyRule> = emptyList()) : Detector {
 	private val assets = context.applicationContext.assets
 	private val phoneRegions = phoneRegions.toList()
+	private val rules = rules.toList()
 
 	override val ref: DetectorRef = REF
-	override val categories: Set<SensitiveCategory> = TEXT_CATEGORIES
+	override val categories: Set<SensitiveCategory> =
+		if (rules.isEmpty()) TEXT_CATEGORIES else TEXT_CATEGORIES + SensitiveCategory.MY_IDENTITY_MATCH
 
 	override fun detect(source: Bitmap): List<DetectionFinding> {
 		fun asset(name: String): ByteArray = assets.open(name).use { it.readBytes() }
 		val dictionary = PaddleTextRecognizer.dictionaryFromYaml(asset("rec-latin.yml").decodeToString())
 		return PaddleTextRecognizer.open(asset("det.onnx"), asset("rec-latin.onnx"), dictionary).use { recognizer ->
 			val bounds = ImageSize(source.width, source.height)
-			recognizer.recognize(source)
-				.flatMap { TextMatchers.find(it, bounds, phoneRegions) }
-				.map { DetectionFinding(FindingId.random(), it.category, it.box, it.confidence, ref) }
+			recognizer.recognize(source).flatMap { line ->
+				val identity = IdentityMatcher.find(line, bounds, rules)
+				val ordinary = TextMatchers.find(line, bounds, phoneRegions).filterNot { it.box in identity }
+				identity.map { DetectionFinding(FindingId.random(), SensitiveCategory.MY_IDENTITY_MATCH, it, DetectionConfidence.HIGH, ref) } +
+					ordinary.map { DetectionFinding(FindingId.random(), it.category, it.box, it.confidence, ref) }
+			}
 		}
 	}
 
@@ -71,7 +79,11 @@ public class SmartHide(
 	}
 
 	/** Blocks until every detector has finished or timed out. Call it off the main thread. */
-	public fun run(source: Bitmap): DetectionRun {
+	public fun run(source: Bitmap): DetectionRun = run(source, detectors)
+
+	public fun run(source: Bitmap, detector: Detector): DetectionRun = run(source, listOf(detector))
+
+	private fun run(source: Bitmap, detectors: List<Detector>): DetectionRun {
 		val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
 		val pending = detectors.map { detector -> detector to executor.submit<List<DetectionFinding>> { detector.detect(source) } }
 		return try {
