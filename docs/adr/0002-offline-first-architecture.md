@@ -19,7 +19,7 @@ Can the app omit the `INTERNET` permission, and what does that rule out?
 
 ## Decision
 
-The release build declares no `INTERNET` permission and no `ACCESS_NETWORK_STATE` permission. The full permission allowlist for the release manifest is empty at MVP. Photo Picker, `ACTION_SEND`, `ACTION_OPEN_DOCUMENT`, and `FileProvider` sharing need no runtime permission.
+The release build declares no `INTERNET` permission and no `ACCESS_NETWORK_STATE` permission. The permission allowlist for the release manifest holds one entry at MVP, `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. `androidx.core` declares this signature permission for the app itself and merges it into every AndroidX app. It grants nothing to other apps and has no network effect. Photo Picker, `ACTION_SEND`, `ACTION_OPEN_DOCUMENT`, and `FileProvider` sharing need no runtime permission.
 
 Enforcement:
 

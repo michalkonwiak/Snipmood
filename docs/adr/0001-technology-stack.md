@@ -58,6 +58,7 @@ Proposed platform levels, to confirm in SNIP-M0-002:
 
 - `minSdk` 28 (Android 9). `ImageDecoder` exists from API 28 and gives target-size decoding, header inspection before allocation, and HEIF support without extra libraries.
 - `targetSdk` 36. Google Play requires API 36 for new apps and updates from 31 August 2026 (checked 2026-11-21).
+- `compileSdk` 37.1. Compose BOM 2026.11.01 and `androidx.core` 1.19 refuse to build against a lower level (found in SNIP-M0-002). `compileSdk` only changes which APIs are visible at build time, so it does not change behavior on devices.
 
 ## Rationale
 
