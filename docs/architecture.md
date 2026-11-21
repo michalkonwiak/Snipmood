@@ -77,7 +77,7 @@ Validation happens where data enters the app: the URI copy, the image header, th
 
 ## Logging
 
-All logging goes through a `SafeLog` object in `app` that accepts only enum event codes and numeric fields such as durations and pixel counts. It has no `String` message parameter, so user content cannot be logged by accident. A lint rule bans direct `android.util.Log` calls outside `SafeLog` (SNIP-M0-004). Release builds strip `SafeLog.debug` calls with R8.
+All logging goes through a `SafeLog` object in `app` that accepts only enum event codes and numeric fields such as durations and pixel counts. It has no `String` message parameter, so user content cannot be logged by accident. The root Gradle task `checkNoRawLogging`, part of `./gradlew check`, fails on `android.util.Log`, `println`, `System.out`, `System.err`, or `printStackTrace` in any module source outside `SafeLog.kt`. Release builds strip `SafeLog.debug` calls with an R8 `-assumenosideeffects` rule in `app/proguard-rules.pro`.
 
 ## Native bridges
 
