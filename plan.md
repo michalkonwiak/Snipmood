@@ -650,7 +650,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M4-004: Memory measurement and limit validation
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P0
 - Depends on: SNIP-M4-002
 - Objective: Measure peak memory for export at typical size and at `MAX_SOURCE_PIXELS` on the reference and low-end devices.
@@ -664,7 +664,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threat 13.
 - Done when: project DoD.
 - References: [docs/performance.md](docs/performance.md#memory-budget)
-- Evidence: pending
+- Evidence: Blocked on the reference and low-end devices, which are not chosen yet (SNIP-M0-001). Emulator run done in the meantime: `EXPORT_DONE` now logs elapsed ms and output size, and `tools/device/measure_export.sh IMAGE` imports through the real picker, exports, and prints PSS plus the kernel RSS high-water mark (`VmHWM`, which cannot miss a short peak the way sampling can, because the export takes only about 200 ms). On the `snip36` emulator with the debug build: the 1080 by 2400 image peaks at 250 MB RSS (about 135 MB PSS) with a 179 ms export, and the 5000 by 5000 image (`MAX_SOURCE_PIXELS`) peaks at 419 to 423 MB RSS (about 308 MB PSS, and a sample read 309 MB) with a 183 to 216 ms export. No out-of-memory crash, and both are under target. Details are in docs/performance.md. To unblock: run `tools/device/measure_export.sh` with both images on the reference and low-end phones, using the benchmark build from SNIP-M6-002 if it exists by then.
 
 ### SNIP-M4-005: End-to-end suite
 
@@ -976,8 +976,8 @@ Derived from task statuses above. Update it whenever a status changes.
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
-| M4 | 6 | 3 | 0 | 0 | 3 |
+| M4 | 6 | 3 | 0 | 1 | 2 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M4-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M4-005. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
