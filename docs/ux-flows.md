@@ -103,9 +103,9 @@ The review shows the counts of checked, failed, and unchecked categories. The pa
 
 ## Visual hierarchy
 
-The appearance menu lets you choose **Light** or **Dark** from Home, the editor, Smart Hide, and the export preview. Snipmood remembers the choice on the device. Both themes use grayscale for the interface. Color swatches retain the colors they apply to the image.
+The appearance button switches directly between **Light** and **Dark** from Home, the editor, Smart Hide, and the export preview. Snipmood remembers the choice on the device. Both themes use grayscale for the interface. Color swatches retain the colors they apply to the image.
 
-Home gives import or resume the strongest contrast. In the editor, the image stays separate from the tools, and **Cover** and **Style** remain visible while their options scroll. Smart Hide and Export stay in the header.
+Home gives import or resume the strongest contrast. In the editor, the image stays separate from the tools, and **Cover** and **Style** remain visible while their options scroll. When Style has options below the visible area, **More style options** scrolls to them. Smart Hide and Export stay in the header.
 
 ## Accessibility
 

@@ -82,6 +82,7 @@ fun StylePanel(
 		Modifier.fillMaxWidth(),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
+		Text(stringResource(R.string.style_format), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 		FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 			for (option in Presets.all) {
 				FilterChip(
@@ -91,6 +92,7 @@ fun StylePanel(
 				)
 			}
 		}
+		Text(stringResource(R.string.style_background), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 		Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 			for (option in backgroundOptions) {
 				EditorSwatch(

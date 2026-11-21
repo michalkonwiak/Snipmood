@@ -48,7 +48,7 @@ class AppearanceFlowTest {
 	fun themePersistsAcrossLaunchesAndCanChangeDuringEditing() {
 		ActivityScenario.launch(MainActivity::class.java).use { scenario ->
 			waitForAppearance()
-			choose("Light")
+			toggleAppearance()
 			assertAppearance("Light")
 			scenario.onActivity { assertTrue(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars) }
 		}
@@ -62,7 +62,7 @@ class AppearanceFlowTest {
 			compose.waitUntil(15_000) { compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1 }
 			assertAppearance("Light")
 			compose.onNodeWithContentDescription("Imported screenshot").runCustomAction("Add cover")
-			choose("Dark")
+			toggleAppearance()
 			assertAppearance("Dark")
 			compose.onNodeWithText("Delete cover").assertIsDisplayed()
 			scenario.onActivity { assertFalse(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars) }
@@ -78,9 +78,8 @@ class AppearanceFlowTest {
 		compose.waitUntil(10_000) { compose.onAllNodesWithContentDescriptionCount("Appearance") == 1 }
 	}
 
-	private fun choose(name: String) {
+	private fun toggleAppearance() {
 		compose.onNodeWithContentDescription("Appearance").performClick()
-		compose.onNodeWithText(name).performClick()
 	}
 
 	private fun assertAppearance(name: String) {

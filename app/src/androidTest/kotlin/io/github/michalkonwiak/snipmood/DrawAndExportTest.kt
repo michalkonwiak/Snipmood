@@ -68,6 +68,10 @@ class DrawAndExportTest {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").assertIsDisplayed()
 			compose.onNodeWithText("Style").performClick()
+			val format = compose.onNodeWithText("Format")
+			val initialY = format.fetchSemanticsNode().positionInRoot.y
+			compose.onNodeWithText("More style options ↓").assertIsDisplayed().performClick()
+			compose.waitUntil(5_000) { format.fetchSemanticsNode().positionInRoot.y < initialY }
 			compose.onNodeWithText("Caption").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Style").assertIsDisplayed()
 			compose.onNodeWithText("Export").assertIsDisplayed()

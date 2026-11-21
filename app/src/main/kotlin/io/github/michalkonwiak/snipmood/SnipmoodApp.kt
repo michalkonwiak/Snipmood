@@ -6,12 +6,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
@@ -37,8 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -58,7 +63,7 @@ import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
 import io.github.michalkonwiak.snipmood.editor.SmartHideReview
 import io.github.michalkonwiak.snipmood.settings.Appearance
-import io.github.michalkonwiak.snipmood.ui.AppearanceMenu
+import io.github.michalkonwiak.snipmood.ui.AppearanceToggle
 import io.github.michalkonwiak.snipmood.ui.SnipmoodTheme
 import io.github.michalkonwiak.snipmood.ui.Workspace
 import io.github.michalkonwiak.snipmood.ui.diagnosticCode
@@ -80,7 +85,7 @@ fun SnipmoodApp(
 	onAppearance: (Appearance) -> Unit = {},
 ) {
 	SnipmoodTheme(appearance) {
-		val appearanceControl: @Composable () -> Unit = { AppearanceMenu(appearance, onAppearance) }
+		val appearanceControl: @Composable () -> Unit = { AppearanceToggle(appearance, onAppearance) }
 		val colors = MaterialTheme.colorScheme
 		Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
 			Box(
@@ -137,11 +142,13 @@ private fun HomeScreen(
 			appearanceControl()
 		}
 		HorizontalDivider()
-		Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+		BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+			val showIllustration = maxHeight >= 420.dp && LocalDensity.current.fontScale < 1.5f && !resumable
 			Column(
 				Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 20.dp),
 				verticalArrangement = Arrangement.spacedBy(18.dp),
 			) {
+				if (showIllustration) RedactionIllustration(Modifier.fillMaxWidth().height(124.dp))
 				Text(
 					stringResource(R.string.home_title),
 					style = MaterialTheme.typography.displayMedium,
@@ -206,6 +213,38 @@ private fun HomeScreen(
 		TextButton(onClick = onPrivacy, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
 			Text(stringResource(R.string.privacy_info))
 		}
+	}
+}
+
+@Composable
+private fun RedactionIllustration(modifier: Modifier) {
+	val colors = MaterialTheme.colorScheme
+	Canvas(modifier) {
+		val line = 1.dp.toPx()
+		val sheetStart = Offset(size.width * 0.11f, size.height * 0.12f)
+		val sheetSize = Size(size.width * 0.75f, size.height * 0.76f)
+		drawRect(colors.surfaceContainerLow, topLeft = sheetStart, size = sheetSize)
+		drawRect(colors.outlineVariant, topLeft = sheetStart, size = sheetSize, style = Stroke(line))
+
+		val inset = size.width * 0.08f
+		val startX = sheetStart.x + inset
+		val stripe = size.height * 0.085f
+		drawRect(colors.outlineVariant, Offset(startX, size.height * 0.32f), Size(size.width * 0.33f, stripe))
+		drawRect(colors.outlineVariant, Offset(startX, size.height * 0.68f), Size(size.width * 0.44f, stripe))
+		val maskTop = size.height * 0.46f
+		val maskRight = startX + size.width * 0.49f
+		val maskBottom = maskTop + size.height * 0.14f
+		drawRect(colors.onSurface, Offset(startX, maskTop), Size(maskRight - startX, maskBottom - maskTop))
+		val gap = 3.dp.toPx()
+		val arm = 8.dp.toPx()
+		for (horizontal in listOf(-1, 1)) for (vertical in listOf(-1, 1)) {
+			val x = if (horizontal < 0) startX - gap else maskRight + gap
+			val y = if (vertical < 0) maskTop - gap else maskBottom + gap
+			val corner = Offset(x, y)
+			drawLine(colors.onSurface, corner, Offset(x - horizontal * arm, y), line)
+			drawLine(colors.onSurface, corner, Offset(x, y - vertical * arm), line)
+		}
+		drawLine(colors.outlineVariant, Offset(maskRight + gap + 4.dp.toPx(), maskTop), Offset(size.width * 0.96f, maskTop), line)
 	}
 }
 

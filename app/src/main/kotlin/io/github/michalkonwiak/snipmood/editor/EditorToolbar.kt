@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -16,12 +17,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -98,8 +102,10 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 			}
 		}
 		key(panel, state.cropping) {
+			val scroll = rememberScrollState()
+			val scope = rememberCoroutineScope()
 			Column(
-				Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
+				Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(scroll),
 				verticalArrangement = Arrangement.spacedBy(4.dp),
 			) {
 				FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -115,6 +121,21 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 				} else when (panel) {
 					EditorPanel.COVER -> CoverPanel(state, actions)
 					EditorPanel.STYLE -> StylePanel(history.current.preset, history.current.style, actions.onPreset, actions.onStyle)
+				}
+			}
+			if (!state.cropping && panel == EditorPanel.STYLE && scroll.maxValue in 1 until Int.MAX_VALUE) {
+				HorizontalDivider()
+				val more = scroll.canScrollForward
+				TextButton(
+					modifier = Modifier.align(Alignment.End),
+					contentPadding = PaddingValues(horizontal = 12.dp),
+					onClick = {
+						scope.launch {
+							scroll.animateScrollTo(if (more) (scroll.value + scroll.viewportSize).coerceAtMost(scroll.maxValue) else 0)
+						}
+					},
+				) {
+					Text(stringResource(if (more) R.string.more_style_options else R.string.style_back_to_top))
 				}
 			}
 		}
