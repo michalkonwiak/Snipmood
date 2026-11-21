@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.Transition
+import io.github.michalkonwiak.snipmood.core.layout
 import io.github.michalkonwiak.snipmood.core.on
 import io.github.michalkonwiak.snipmood.importing.OpenResult
 import io.github.michalkonwiak.snipmood.importing.importSource
@@ -64,15 +65,18 @@ class ExportTest {
 	}
 
 	@Test
-	fun pngExportKeepsPixelsAndRecordsAMatchingArtifact() {
+	fun pngExportUsesThePresetCanvasAndRecordsAMatchingArtifact() {
 		val source = gradient(60, 40)
-		val (exported, bytes) = export(open(encode(source, Bitmap.CompressFormat.PNG)))
+		val editing = open(encode(source, Bitmap.CompressFormat.PNG))
+		val (exported, bytes) = export(editing)
 		val artifact = exported.artifact
 		assertEquals(0L, artifact.documentRevision)
 		assertTrue(artifact.fileName.matches(Regex("[0-9a-f-]{36}\\.png")))
 		assertEquals(sha256(bytes), artifact.sha256)
 		val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-		for (y in 0 until 40) for (x in 0 until 60) assertEquals("($x, $y)", source.getPixel(x, y), decoded.getPixel(x, y))
+		val canvas = layout(editing.history.current).canvas
+		assertEquals(canvas, artifact.size)
+		assertEquals(canvas, io.github.michalkonwiak.snipmood.core.ImageSize(decoded.width, decoded.height))
 	}
 
 	@Test

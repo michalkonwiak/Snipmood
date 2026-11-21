@@ -18,6 +18,10 @@ import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.michalkonwiak.snipmood.core.ContentMapping
+import io.github.michalkonwiak.snipmood.core.ImageSize
+import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.QuarterTurn
 import io.github.michalkonwiak.snipmood.settings.FirstRunStore
 import java.io.File
 import org.junit.After
@@ -58,12 +62,9 @@ class DrawAndExportTest {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
 			val output = export()
-			val black = blackBounds(output)!!
-			for (y in 0 until output.height) for (x in 0 until output.width) {
-				val inside = x >= black.left && x < black.right && y >= black.top && y < black.bottom
-				assertEquals("pixel ($x, $y)", if (inside) Color.BLACK else Color.WHITE, output.getPixel(x, y))
-			}
-			assertTrue("cover too small: $black", black.width() * black.height() > output.width * output.height / 50)
+			val placement = defaultPlacement(ImageSize(540, 1200))
+			val cover = assertSolidCover(output, placement)
+			assertTrue("cover too small: $cover", cover.width() > placement.width / 10)
 		}
 	}
 
@@ -75,13 +76,11 @@ class DrawAndExportTest {
 			}
 			compose.onNodeWithText("Rotate").performClick()
 			val output = export()
-			assertEquals(1200, output.width)
-			assertEquals(540, output.height)
-			val black = blackBounds(output)!!
-			for (y in 0 until output.height) for (x in 0 until output.width) {
-				val inside = x >= black.left && x < black.right && y >= black.top && y < black.bottom
-				assertEquals("pixel ($x, $y)", if (inside) Color.BLACK else Color.WHITE, output.getPixel(x, y))
-			}
+			assertEquals(1080, output.width)
+			assertEquals(1920, output.height)
+			val placement = defaultPlacement(ImageSize(540, 1200), QuarterTurn.R90)
+			assertTrue("rotated placement $placement", placement.width > placement.height)
+			assertSolidCover(output, placement)
 		}
 	}
 
@@ -96,9 +95,14 @@ class DrawAndExportTest {
 				compose.waitForIdle()
 			}
 			val output = export()
-			val black = blackBounds(output)!!
+			val source = ImageSize(540, 1200)
 			val step = 540 / 40
-			assertEquals(android.graphics.Rect(180, 550 - 5 * step, 360, 650 - 5 * step), black)
+			val expected = run {
+				ContentMapping(PixelRect.within(source, 0, 0, 540, 1200)!!, QuarterTurn.R0, defaultPlacement(source))
+					.toOutput(PixelRect.within(source, 180, 550 - 5 * step, 360, 650 - 5 * step)!!)
+			}
+			val cover = assertSolidCover(output, defaultPlacement(source))
+			assertTrue("cover $cover vs $expected", kotlin.math.abs(cover.left - expected.left) <= 2 && kotlin.math.abs(cover.top - expected.top) <= 2 && kotlin.math.abs(cover.right - expected.right) <= 2 && kotlin.math.abs(cover.bottom - expected.bottom) <= 2)
 		}
 	}
 
@@ -109,7 +113,7 @@ class DrawAndExportTest {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
 			compose.onNodeWithText("Undo").performClick()
-			assertEquals(null, blackBounds(export()))
+			assertEquals(null, blackBoundsIn(export(), innerArea(defaultPlacement(ImageSize(540, 1200)))))
 		}
 	}
 
@@ -141,15 +145,6 @@ class DrawAndExportTest {
 		return BitmapFactory.decodeFile(file.path)
 	}
 
-	private fun blackBounds(bitmap: Bitmap): android.graphics.Rect? {
-		var bounds: android.graphics.Rect? = null
-		for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
-			if (bitmap.getPixel(x, y) == Color.BLACK) {
-				bounds = (bounds ?: android.graphics.Rect(x, y, x + 1, y + 1)).apply { union(x, y) ; right = maxOf(right, x + 1); bottom = maxOf(bottom, y + 1) }
-			}
-		}
-		return bounds
-	}
 }
 
 fun SemanticsNodeInteraction.runCustomAction(label: String) {

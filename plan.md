@@ -519,7 +519,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M3-002: Template composition in the executor
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M3-001, SNIP-M2-003
 - Objective: Draw background, padding, rounded corners, and shadow around the redacted image.
@@ -533,7 +533,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threat 3.
 - Done when: project DoD.
 - References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md)
-- Evidence: pending
+- Evidence: `RenderPlan` now carries an optional `Composition` built from `layout`. Exports always compose. Previews can opt out (`Preview(size, template = false)`), which the editor uses for now. `RenderExecutor` fills covers on the working raster, then draws the background (solid, or a linear gradient at any angle), a shadow (`setShadowLayer` on the rounded placement), and the cropped, rotated content scaled into the placement through one matrix, clipped to a rounded rect with filtering. Tests: `RedactionLeakTest` adds a differential test. Over 40 random cases (all presets, crops, rotations, padding, radius, shadow, solid or gradient), two sources that differ only inside the covers, filled with different random noise, give byte-identical PNGs. Composing the unredacted `input` instead of `working` failed it. The exact-pixel crop and rotation tests run on the content path (`composition = null`). `RenderPlanTest` covers the export canvas and the preview canvas scaling. `ExportTest` checks that the artifact size equals the preset canvas. New goldens `TemplateStory`, `TemplateSquare`, and `TemplateChatCard` were rendered from a synthetic chat screenshot with a cover and reviewed by eye. The managed device passes 14 of 14 after the end-to-end checks moved into the placement area (`ExportChecks.kt`). Writing that helper found that its inner area ignored the rounded corners. The 8 gradient presets are UI choices and come with SNIP-M3-003.
 
 ### SNIP-M3-003: Template bar and style panel
 
@@ -975,9 +975,9 @@ Derived from task statuses above. Update it whenever a status changes.
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
-| M3 | 5 | 1 | 0 | 0 | 4 |
+| M3 | 5 | 2 | 0 | 0 | 3 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M3-002. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M3-003. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005.
