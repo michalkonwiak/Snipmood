@@ -241,7 +241,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M1-001: Session domain types and state machine
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M0-006
 - Objective: Implement the identifiers, geometry primitives, `FailureReason`, and `SessionState` transitions in `core`.
@@ -255,7 +255,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none directly.
 - Done when: project DoD.
 - References: [domain.md](domain.md#session-lifecycle)
-- Evidence: pending
+- Evidence: `core` has `SessionId`, `ImageSize`, `PixelRect.within`, `OpaqueColor`, `SourceFormat`, `SourceLimits`, `SourceImage`, `FailureReason`, `ExportArtifact`, the `EditDocument` and `EditHistory` stubs, and `SessionState.on(SessionEvent)`. `./gradlew check` BUILD SUCCESSFUL, with 14 `core` tests passing. T-STATE-SESSION checks all 63 state and event pairs against the documented table, plus the session-id, stale-revision, and non-increasing-revision rejections. Changing `ExportCancelled` to go to `Closed` failed it. T-GEO-RECT covers clamping, normalization, and empty rects, plus a 10,000-case property that every created rect is non-empty and inside the image. Domain change: `Failed` keeps the `Editing` state to resume, because the old `Failed(reason, source)` dropped the edit history. `SourceImage` and `ExportArtifact` carry no file references, so `core` stays free of Android types.
 
 ### SNIP-M1-002: Import entry points and source copy
 
@@ -972,7 +972,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
 | M0 | 9 | 6 | 0 | 0 | 3 |
-| M1 | 7 | 0 | 0 | 0 | 7 |
+| M1 | 7 | 1 | 0 | 0 | 6 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
