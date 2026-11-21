@@ -32,6 +32,9 @@ data class EditorActions(
 	val onRedo: () -> Unit = {},
 	val onDelete: () -> Unit = {},
 	val onFill: (OpaqueColor) -> Unit = {},
+	val onRotate: () -> Unit = {},
+	val onCropping: (Boolean) -> Unit = {},
+	val onResetCrop: () -> Unit = {},
 )
 
 data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)
@@ -50,9 +53,17 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 	Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 		TextButton(onClick = actions.onUndo, enabled = history.canUndo) { Text(stringResource(R.string.undo)) }
 		TextButton(onClick = actions.onRedo, enabled = history.canRedo) { Text(stringResource(R.string.redo)) }
-		if (state.selected != null) {
-			TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.delete_cover)) }
+		TextButton(onClick = actions.onRotate) { Text(stringResource(R.string.rotate)) }
+		TextButton(onClick = { actions.onCropping(!state.cropping) }) {
+			Text(stringResource(if (state.cropping) R.string.crop_done else R.string.crop))
 		}
+	}
+	if (state.cropping) {
+		TextButton(onClick = actions.onResetCrop, enabled = history.current.crop != null) { Text(stringResource(R.string.crop_reset)) }
+		return
+	}
+	if (state.selected != null) {
+		TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.delete_cover)) }
 	}
 	Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 		for (option in fillOptions) {

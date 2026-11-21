@@ -23,7 +23,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
+import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
 import io.github.michalkonwiak.snipmood.core.SessionState
+import io.github.michalkonwiak.snipmood.core.asCropEditing
 import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
@@ -70,10 +72,12 @@ fun SnipmoodApp(
 					HomeState.Importing -> CircularProgressIndicator()
 					is HomeState.Open -> {
 						val history = state.history
+						val document = (history ?: return@Column).current
 						EditorCanvas(
 							rendered = state.previews.rendered,
-							document = (history ?: return@Column).current,
-							selected = state.selected,
+							document = if (state.cropping) document.asCropEditing() else document,
+							selected = if (state.cropping) CROP_REGION_ID else state.selected,
+							dimOutsideSelection = state.cropping,
 							fill = state.fill,
 							description = stringResource(R.string.imported_screenshot),
 							onGesture = editor.onGesture,

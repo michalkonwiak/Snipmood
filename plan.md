@@ -461,7 +461,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M2-006: Crop and rotate
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M2-004
 - Objective: Let the user crop and rotate by quarter turns.
@@ -475,7 +475,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threat 2.
 - Done when: project DoD.
 - References: [domain.md](domain.md#croprect-mvp)
-- Evidence: pending
+- Evidence: `RenderPlan` gains `rotation`, with the crop in raster space, and the output size is the rotated crop size. `RenderExecutor` fills covers on the working raster, then crops and rotates with one `Matrix` (translate, quarter-turn rotate, translate) and no filtering. `ViewTransform` now works in content space. `EditorProjection` (in `Geometry.kt`) composes it with `contentMapping`, and every gesture uses the projection, so covers stay in source space at any rotation. Crop mode edits the crop as a pseudo-region through `asCropEditing` and `asCropCommand`, with the outside dimmed, plus Rotate, Crop/Done, and Reset crop in the toolbar. Tests: `RedactionLeakTest` adds T-SEC-LEAK with crop and rotation. In 80 random cases every output pixel maps back through `contentMapping` to exactly its source coordinate value or its topmost fill, and an off-by-one R90 translation failed it. `RenderPlanTest` covers crop and rotation sizes and the preview crop. `EditorGestureTest` 15 of 15 (adds a draw and a move on an R90 view checked against hand-computed source rects, and crop mode resize and redraw becoming `SetCrop`). Rotating four times returns to the start (`EditReducerTest`). `EditorCanvasTest` 7 of 7 (adds a swipe on a rotated canvas and a crop-corner drag). Managed device passes 13 of 13, adding a draw, Rotate, then export test: the PNG is 1200 by 540 and holds one solid black rectangle on white. On the `snip36` emulator: draw, Rotate, Crop, a corner drag, then Done showed the cropped, rotated image with the cover on the same content. The emulator check found that a drag starting at the screen edge on a crop handle triggered the system back gesture and closed the app. Excluding the whole canvas did not help, because Android honors at most 200 dp per edge. The canvas now excludes only the four handle squares of the selected rect, and the same drag then resized the crop.
 
 ### SNIP-M2-007: Accessible redaction controls
 
@@ -974,10 +974,10 @@ Derived from task statuses above. Update it whenever a status changes.
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
-| M2 | 7 | 5 | 0 | 0 | 2 |
+| M2 | 7 | 6 | 0 | 0 | 1 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M2-006. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M2-007. Owner tasks ready in parallel: SNIP-M0-001.

@@ -88,8 +88,8 @@ class GeometryTest {
 		val coordinate = Arb.int(-2000..4000).map { it.toFloat() }
 		checkAll(10_000, Arb.int(1..6000), Arb.int(1..6000), Arb.int(1_000..8_000), coordinate, coordinate, coordinate, coordinate) { w, h, zoom, x1, y1, x2, y2 ->
 			val size = ImageSize(w, h)
-			val transform = ViewTransform.fit(size, ViewportSize(1080f, 1900f)).zoomedBy(zoom / 1000f, ViewPoint(540f, 950f))
-			val rect = transform.toSourceRect(ViewPoint(x1, y1), ViewPoint(x2, y2)) ?: return@checkAll
+			val view = ViewTransform.fit(size, ViewportSize(1080f, 1900f)).zoomedBy(zoom / 1000f, ViewPoint(540f, 950f))
+			val rect = EditorProjection.of(view, size, null, QuarterTurn.R0).toSourceRect(ViewPoint(x1, y1), ViewPoint(x2, y2)) ?: return@checkAll
 			assertTrue(rect.left >= 0 && rect.top >= 0 && rect.right <= w && rect.bottom <= h && rect.width > 0 && rect.height > 0)
 		}
 	}

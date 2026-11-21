@@ -26,11 +26,11 @@ sealed interface GestureResult {
 
 data class GestureRules(val handleRadius: Float, val tapSlop: Float)
 
-fun beginGesture(document: EditDocument, selected: RegionId?, transform: ViewTransform, at: ViewPoint, rules: GestureRules): Gesture {
+fun beginGesture(document: EditDocument, selected: RegionId?, projection: EditorProjection, at: ViewPoint, rules: GestureRules): Gesture {
 	val region = document.redactions.firstOrNull { it.id == selected } ?: return Gesture.Draw(at, at)
-	val source = transform.toSource(at)
+	val source = projection.toSource(at)
 	if (region.rect.innerHalf().contains(source)) return Gesture.Move(region, at, at)
-	val corners = corners(region.rect).mapValues { (_, point) -> transform.toViewport(point) }
+	val corners = corners(region.rect).mapValues { (_, point) -> projection.toViewport(point) }
 	val handle = corners.entries
 		.filter { (_, point) -> abs(point.x - at.x) <= rules.handleRadius && abs(point.y - at.y) <= rules.handleRadius }
 		.minByOrNull { (_, point) -> abs(point.x - at.x) + abs(point.y - at.y) }
@@ -48,20 +48,22 @@ fun Gesture.movedTo(at: ViewPoint): Gesture = when (this) {
 fun Gesture.isTap(rules: GestureRules): Boolean =
 	abs(currentView.x - startView.x) < rules.tapSlop && abs(currentView.y - startView.y) < rules.tapSlop
 
-fun Gesture.currentRect(transform: ViewTransform): PixelRect? {
-	val size = transform.source
+fun Gesture.currentRect(projection: EditorProjection): PixelRect? {
+	val size = projection.sourceSize
 	return when (this) {
-		is Gesture.Draw -> transform.toSourceRect(startView, currentView)
+		is Gesture.Draw -> projection.toSourceRect(startView, currentView)
 		is Gesture.Move -> {
-			val dx = ((currentView.x - startView.x) / transform.scale).roundToInt()
-			val dy = ((currentView.y - startView.y) / transform.scale).roundToInt()
+			val from = projection.toSource(startView)
+			val to = projection.toSource(currentView)
+			val dx = (to.x - from.x).roundToInt()
+			val dy = (to.y - from.y).roundToInt()
 			val r = region.rect
 			val left = (r.left + dx).coerceIn(0, size.width - r.width)
 			val top = (r.top + dy).coerceIn(0, size.height - r.height)
 			PixelRect.within(size, left, top, left + r.width, top + r.height)
 		}
 		is Gesture.Resize -> {
-			val point = transform.toSource(currentView)
+			val point = projection.toSource(currentView)
 			val x = point.x.roundToInt()
 			val y = point.y.roundToInt()
 			val r = region.rect
@@ -77,16 +79,16 @@ fun Gesture.currentRect(transform: ViewTransform): PixelRect? {
 
 fun Gesture.finish(
 	document: EditDocument,
-	transform: ViewTransform,
+	projection: EditorProjection,
 	rules: GestureRules,
 	fill: OpaqueColor,
 	newId: () -> RegionId,
 ): GestureResult {
 	if (isTap(rules)) {
-		val point = transform.toSource(startView)
+		val point = projection.toSource(startView)
 		return GestureResult.Select(document.redactions.lastOrNull { it.rect.contains(point) }?.id)
 	}
-	val rect = currentRect(transform) ?: return GestureResult.Nothing
+	val rect = currentRect(projection) ?: return GestureResult.Nothing
 	return when (this) {
 		is Gesture.Draw -> GestureResult.Command(EditCommand.AddRegion(newId(), rect, RedactionMethod.SolidFill(fill)))
 		is Gesture.Move -> updated(region, rect)
@@ -110,3 +112,19 @@ private fun corners(rect: PixelRect): Map<Handle, ViewPoint> = mapOf(
 	Handle.BOTTOM_LEFT to ViewPoint(rect.left.toFloat(), rect.bottom.toFloat()),
 	Handle.BOTTOM_RIGHT to ViewPoint(rect.right.toFloat(), rect.bottom.toFloat()),
 )
+
+val CROP_REGION_ID: RegionId = RegionId("crop")
+
+fun EditDocument.asCropEditing(): EditDocument {
+	val full = PixelRect.within(sourceSize, 0, 0, sourceSize.width, sourceSize.height)!!
+	return copy(redactions = listOf(RedactionRegion(CROP_REGION_ID, crop ?: full, RedactionMethod.SolidFill(OpaqueColor.Black))), crop = null)
+}
+
+fun GestureResult.asCropCommand(): EditCommand? {
+	val command = (this as? GestureResult.Command)?.command ?: return null
+	return when (command) {
+		is EditCommand.AddRegion -> EditCommand.SetCrop(command.rect)
+		is EditCommand.UpdateRegion -> EditCommand.SetCrop(command.rect)
+		else -> null
+	}
+}

@@ -9,6 +9,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.michalkonwiak.snipmood.core.DocumentCodec
 import io.github.michalkonwiak.snipmood.core.EditCommand
+import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.QuarterTurn
+import io.github.michalkonwiak.snipmood.core.asCropCommand
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.GestureResult
@@ -56,7 +59,10 @@ sealed interface HomeState {
 		val exportFailure: FailureReason? = null,
 		val selected: RegionId? = null,
 		val fill: OpaqueColor = OpaqueColor.Black,
+		val cropping: Boolean = false,
 	) : HomeState {
+		fun displayed(document: EditDocument): EditDocument = if (cropping) document.copy(crop = null) else document
+
 		val history: EditHistory?
 			get() = when (session) {
 				is SessionState.Editing -> session.history
@@ -163,6 +169,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun onGesture(result: GestureResult) {
+		val open = mutableState.value as? HomeState.Open ?: return
+		if (open.cropping) {
+			result.asCropCommand()?.let { command -> edit { it.commit(command).changedOrNull() } }
+			return
+		}
 		when (result) {
 			is GestureResult.Command -> edit { it.commit(result.command).changedOrNull() }
 			is GestureResult.Select -> updateOpen { it.copy(selected = result.regionId) }
@@ -181,6 +192,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun selectFill(color: OpaqueColor) = updateOpen { it.copy(fill = color) }
 
+	fun rotate() = edit { it.commit(EditCommand.Rotate(QuarterTurn.R90)).changedOrNull() }
+
+	fun resetCrop() = edit { it.commit(EditCommand.SetCrop(null)).changedOrNull() }
+
+	fun setCropping(cropping: Boolean) {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val document = open.history?.current ?: return
+		if (open.cropping == cropping) return
+		val next = open.copy(cropping = cropping, selected = null)
+		mutableState.value = next
+		rerender(next.displayed(document), document.revision)
+	}
+
 	private fun updateOpen(change: (HomeState.Open) -> HomeState.Open) {
 		val open = mutableState.value as? HomeState.Open ?: return
 		mutableState.value = change(open)
@@ -197,10 +221,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
 		val sessionId = editing.source.sessionId
 		SessionWrites.scope.launch { store.writeDocument(sessionId, DocumentCodec.encode(document)) }
+		rerender(open.displayed(document), document.revision)
+	}
+
+	private fun rerender(displayed: EditDocument, revision: Long) {
+		val base = (mutableState.value as? HomeState.Open)?.previews ?: return
 		viewModelScope.launch {
-			val previews = withContext(Dispatchers.Default) { open.previews.rerender(document) }
+			val previews = withContext(Dispatchers.Default) { base.rerender(displayed) }
 			val current = mutableState.value as? HomeState.Open ?: return@launch
-			if (current.history?.current?.revision == document.revision) mutableState.value = current.copy(previews = previews)
+			val document = current.history?.current ?: return@launch
+			if (document.revision == revision && current.displayed(document) == displayed) mutableState.value = current.copy(previews = previews)
 		}
 	}
 
