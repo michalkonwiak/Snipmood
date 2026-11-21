@@ -1019,6 +1019,24 @@ A task is `DONE` only when all of these hold:
 - References: [docs/ux-flows.md](docs/ux-flows.md#accessibility)
 - Evidence: Codex, implementation commit `81ac885`. `./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest :app:recordRoborazziDebug` and `./gradlew --offline check assembleRelease verifyRoborazziDebug` passed. Reviewed four Roborazzi snapshots and checked that the background pixel at (1, 1) is black in each. `adb shell am instrument -w` with the cutout overlay and 200% font scaling passed all four `FirstRunTest` cases and `DrawAndExportTest#styleAndExportControlsRemainReachable` at 320 dp. The two layout regressions passed again in landscape. Verified the debug APK signature and permissions. In `tools`, `uv run --offline --locked` passed `pytest`, `mypy`, `ruff check .`, and `ruff format --check .`. The docs checker passed. The full suite passed all 26 tests on API 36 with `adb shell am instrument -w io.github.michalkonwiak.snipmood.test/androidx.test.runner.AndroidJUnitRunner`.
 
+### SNIP-M6-010: Adaptive monochrome themes
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M6-009, SNIP-M5-005
+- Objective: Give users a persistent choice of light or dark and improve the import and editor hierarchy.
+- Value: Users can discover the next action and keep their place while editing at any window size.
+- Scope: Appearance control, navigation chrome, home hierarchy, and adaptive tool navigation.
+- Out of scope: New editing features and image-rendering changes.
+- Modules: `app`
+- Guidance: Keep both themes grayscale and retain a distinct background around the preview.
+- Acceptance criteria: Both appearances survive a restart. Appearance can change during an edit. Primary actions and tools remain reachable at 320 dp with a cutout and 200% text.
+- Tests: Compose, Roborazzi, and API 36 instrumentation.
+- Security and privacy: Synthetic fixtures only. No new permissions.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#visual-hierarchy)
+- Evidence: Codex, commits `bc1ae67` and `d766a32`. The appearance button switches between grayscale palettes in one tap and updates the system bar icons. `AppearanceFlowTest` verifies both settings after a fresh activity launch and preserves the selected cover during a switch. `DrawAndExportTest#styleAndExportControlsRemainReachable` verifies that More style options scrolls the panel and that the Style tab stays visible. The focused API 36 suite passed at 320 dp with 200% text and a simulated notch and again in short landscape at 200% text. Roborazzi captures both Home and editor palettes, including a 680 by 320 dp check that tools sit beside the preview. `./gradlew --offline check assembleRelease verifyRoborazziDebug` and `./gradlew --offline :app:assembleDebugAndroidTest :app:lintDebug` passed. Verified debug APK signature and permissions. Docs, 27 Python tests, mypy, and Ruff passed. The full suite passed 30 of 30 on API 36 via `adb shell am instrument -w io.github.michalkonwiak.snipmood.test/androidx.test.runner.AndroidJUnitRunner`.
+
 ---
 
 ## Risks and blockers
@@ -1043,6 +1061,8 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | Adopt a black interface with white primary actions after review of the adaptive layout. | SNIP-M6-009 |
 | 2026-11-21 | Text detection ships with the first detection module. The QR decoder is tracked as SNIP-M5-008 and stays unevaluated until installed. | SNIP-M5-004 |
 
+| 2026-11-21 | Keep the interface monochrome and let the user choose light or dark without leaving the current edit. | SNIP-M6-010 |
+
 ## Progress summary
 
 Derived from task statuses above. Update it whenever a status changes.
@@ -1055,6 +1075,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 8 | 5 | 0 | 0 | 3 |
-| M6 | 9 | 2 | 0 | 0 | 7 |
+| M6 | 10 | 3 | 0 | 0 | 7 |
 
 Next executable task: SNIP-M5-006. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
