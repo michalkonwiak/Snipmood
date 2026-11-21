@@ -37,6 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RedactionLeakTest {
+	private val seed = TestSeed.value
 	private val fills = listOf(0xFFFE00FE.toInt(), 0xFFFD10FD.toInt(), 0xFFFC20FC.toInt()).map(::OpaqueColor)
 
 	private fun coordinateImage(size: ImageSize): Bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).apply {
@@ -63,7 +64,7 @@ class RedactionLeakTest {
 
 	@Test
 	fun exportReplacesEveryRedactedPixelAndKeepsEveryOtherPixel() {
-		val random = Random(20261121)
+		val random = Random(seed + 1)
 		repeat(60) { case ->
 			val size = ImageSize(random.nextInt(1, 300), random.nextInt(1, 300))
 			val document = randomDocument(random, size)
@@ -75,20 +76,20 @@ class RedactionLeakTest {
 				val i = y * size.width + x
 				val top = document.redactions.lastOrNull { x >= it.rect.left && x < it.rect.right && y >= it.rect.top && y < it.rect.bottom }
 				if (top == null) {
-					assertEquals("case $case pixel ($x, $y) changed", original[i], output[i])
+					assertEquals("seed $seed case $case pixel ($x, $y) changed", original[i], output[i])
 				} else {
-					assertEquals("case $case pixel ($x, $y) leaked", (top.method as RedactionMethod.SolidFill).color.argb, output[i])
+					assertEquals("seed $seed case $case pixel ($x, $y) leaked", (top.method as RedactionMethod.SolidFill).color.argb, output[i])
 					secret += original[i]
 				}
 			}
-			assertFalse("case $case: a secret pixel value appears in the output", output.any { it in secret })
-			assertArrayEquals("case $case: input bitmap was modified", original, pixels(source))
+			assertFalse("seed $seed case $case: a secret pixel value appears in the output", output.any { it in secret })
+			assertArrayEquals("seed $seed case $case: input bitmap was modified", original, pixels(source))
 		}
 	}
 
 	@Test
 	fun previewReplacesEveryPixelOfTheOutwardScaledRedaction() {
-		val random = Random(7)
+		val random = Random(seed + 2)
 		repeat(60) { case ->
 			val size = ImageSize(random.nextInt(2, 400), random.nextInt(2, 400))
 			val preview = ImageSize(random.nextInt(1, size.width + 1), random.nextInt(1, size.height + 1))
@@ -101,7 +102,7 @@ class RedactionLeakTest {
 					val top = document.redactions.last { r ->
 						r.rect.scaledOutward(size, preview).let { x >= it.left && x < it.right && y >= it.top && y < it.bottom }
 					}
-					assertEquals("case $case preview pixel ($x, $y)", (top.method as RedactionMethod.SolidFill).color.argb, output[y * preview.width + x])
+					assertEquals("seed $seed case $case preview pixel ($x, $y)", (top.method as RedactionMethod.SolidFill).color.argb, output[y * preview.width + x])
 				}
 			}
 		}
@@ -109,7 +110,7 @@ class RedactionLeakTest {
 
 	@Test
 	fun cropAndRotationMapEveryOutputPixelToItsSourcePixelOrItsCover() {
-		val random = Random(91)
+		val random = Random(seed + 3)
 		repeat(80) { case ->
 			val size = ImageSize(random.nextInt(16, 260), random.nextInt(16, 260))
 			val crop = PixelRect.within(size, random.nextInt(size.width - 15), random.nextInt(size.height - 15), size.width, size.height)
@@ -118,7 +119,7 @@ class RedactionLeakTest {
 			val document = randomDocument(random, size).copy(crop = crop, rotation = rotation)
 			val source = coordinateImage(size)
 			val output = roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source))
-			assertEquals("case $case size", contentSize(size, crop, rotation), ImageSize(output.width, output.height))
+			assertEquals("seed $seed case $case size", contentSize(size, crop, rotation), ImageSize(output.width, output.height))
 			val mapping = contentMapping(size, crop, rotation)
 			val pixels = pixels(output)
 			for (y in 0 until output.height) for (x in 0 until output.width) {
@@ -127,14 +128,14 @@ class RedactionLeakTest {
 				val sy = pre.y.toInt()
 				val top = document.redactions.lastOrNull { sx >= it.rect.left && sx < it.rect.right && sy >= it.rect.top && sy < it.rect.bottom }
 				val expected = top?.let { (it.method as RedactionMethod.SolidFill).color.argb } ?: (0xFF000000.toInt() or (sy * 4096 + sx))
-				assertEquals("case $case $rotation crop $crop output ($x, $y) from ($sx, $sy)", expected, pixels[y * output.width + x])
+				assertEquals("seed $seed case $case $rotation crop $crop output ($x, $y) from ($sx, $sy)", expected, pixels[y * output.width + x])
 			}
 		}
 	}
 
 	@Test
 	fun coveredPixelsCannotInfluenceAnyTemplateOutputPixel() {
-		val random = Random(4242)
+		val random = Random(seed + 4)
 		repeat(40) { case ->
 			val size = ImageSize(random.nextInt(16, 220), random.nextInt(16, 220))
 			val crop = if (random.nextBoolean()) null else PixelRect.within(size, random.nextInt(size.width / 2), random.nextInt(size.height / 2), size.width, size.height)
@@ -150,14 +151,14 @@ class RedactionLeakTest {
 					caption = null,
 				),
 			)
-			val noiseA = Random(case)
-			val noiseB = Random(case + 10_000)
+			val noiseA = Random(seed + case)
+			val noiseB = Random(seed + case + 10_000)
 			val a = coordinateImage(size).withNoiseInside(document, noiseA)
 			val b = coordinateImage(size).withNoiseInside(document, noiseB)
 			val plan = planRender(document, RenderTarget.Export)
 			val pngA = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, a), it) }.toByteArray()
 			val pngB = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, b), it) }.toByteArray()
-			assertArrayEquals("case $case: covered pixels changed the export", pngA, pngB)
+			assertArrayEquals("seed $seed case $case: covered pixels changed the export", pngA, pngB)
 		}
 	}
 
@@ -189,7 +190,7 @@ class RedactionLeakTest {
 	@Test
 	fun identicalInputsRenderIdenticalPngBytes() {
 		val size = ImageSize(240, 180)
-		val document = randomDocument(Random(3), size)
+		val document = randomDocument(Random(seed + 5), size)
 		val source = coordinateImage(size)
 		fun png() = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source), it) }.toByteArray()
 		assertArrayEquals(png(), png())

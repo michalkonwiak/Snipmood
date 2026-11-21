@@ -65,6 +65,8 @@ These run in `render` and `app`, with Robolectric native graphics or as instrume
 | T-SEC-MANIFEST | Parse the merged release manifest. No `uses-permission` outside the allowlist. `debuggable` false. Exported components equal `tools/manifest_exported_components.txt`. Implemented as `./gradlew :app:verifyReleaseManifest`, which also runs the static part of T-SEC-BACKUP. |
 | T-SEC-BACKUP | Manifest has `allowBackup="false"`, and both backup rules files exclude every domain. Manual `adb shell bmgr backupnow` check in SNIP-M6-001. |
 
+Randomized render tests take their seed from the Gradle property `snipmood.seed`. Pull requests use the fixed default. The nightly CI run passes `-Psnipmood.seed=random`, and each test includes the seed in every failure message, so `./gradlew :render:testDebugUnitTest -Psnipmood.seed=<seed>` reproduces a failure. T-SEC-LEAK has three forms: an exact pixel check on the content path (crop, rotation, overlapping covers), a differential check over full templates (sources that differ only under covers must give byte-identical PNGs), and a preview check.
+
 ### Integration tests (instrumented)
 
 | Id | What it checks |
