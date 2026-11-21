@@ -30,3 +30,7 @@ dependencies {
 	testImplementation(libs.junit4)
 	testImplementation(libs.robolectric)
 }
+
+tasks.withType<Test>().configureEach {
+	systemProperty("snipmood.seed", providers.gradleProperty("snipmood.seed").getOrElse(""))
+}

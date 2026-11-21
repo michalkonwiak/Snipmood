@@ -614,7 +614,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M4-002: Complete security regression suite
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M3-002, SNIP-M2-006
 - Objective: Run the leak, determinism, and preview-match tests across random presets, crops, rotations, and regions.
@@ -628,7 +628,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threats 2, 3, and 4.
 - Done when: project DoD.
 - References: [docs/testing-strategy.md](docs/testing-strategy.md#render-and-security-regression-tests)
-- Evidence: pending
+- Evidence: Randomized render tests now take their seed from `-Psnipmood.seed` (`TestSeed`, default 20261121, `random` for a fresh seed, included in every failure message). The nightly CI run uses `random`. New `RenderConsistencyTest`. T-RENDER-PREVIEW-MATCH: 25 random documents (all presets, crops, rotations, padding, 1 to 3 covers). The template preview from a downscaled base matches the downscaled export with a mean channel difference under 12 of 255, and every preview pixel whose source point lies more than 1.5 raster pixels inside a cover and the crop equals the fill exactly. T-RENDER-DETERMINISM: 10 random template renders give byte-identical PNGs when repeated. Cross-run stability of templates is covered by the Roborazzi goldens. Existing T-SEC-LEAK coverage: exact pixel mapping with crop and rotation (80 cases), byte-identical differential over templates (40 cases), export and preview fills. `./gradlew :render:testDebugUnitTest`: 17 of 17 in about 14 s of test time (27 s including build). That is well under the 5-minute target. Three extra runs with random seeds (7002435868721831848, -543744917066554119, -1645016407940889917) all passed.
 
 ### SNIP-M4-003: Save to device and export file lifecycle
 
@@ -976,8 +976,8 @@ Derived from task statuses above. Update it whenever a status changes.
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
-| M4 | 6 | 1 | 0 | 0 | 5 |
+| M4 | 6 | 2 | 0 | 0 | 4 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M4-002. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M4-003. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
