@@ -45,10 +45,11 @@ The build needs JDK 21 and an Android SDK with platform `android-37.1`. Set `JAV
 ./gradlew check                # unit tests, lint, raw-logging scan, manifest checks
 ./gradlew verifyRoborazziDebug # compare screenshots with goldens
 ./gradlew :app:api36DebugAndroidTest  # instrumented tests on a managed emulator
-python3 tools/check_docs.py    # docs and plan consistency
+uv run --project tools check-docs                 # docs and plan consistency
+(cd tools && uv run pytest && uv run mypy && uv run ruff check . && uv run ruff format --check .)
 ```
 
-Later M0 tasks add `./gradlew check`, `./gradlew :app:verifyReleaseManifest`, and `uv run pytest` in `tools/`. Update this section when they exist.
+`./gradlew check` includes `:app:verifyReleaseManifest`. Python tools need `uv`.
 
 ## Picking the next task
 

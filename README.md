@@ -47,7 +47,7 @@ Kotlin and Jetpack Compose on Android 9 and later, with a pure Kotlin domain mod
 The license is not chosen yet (SNIP-M0-001), so contributions cannot be accepted yet. To check the docs:
 
 ```sh
-python3 tools/check_docs.py
+uv run --project tools check-docs
 ```
 
 ## License

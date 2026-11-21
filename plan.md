@@ -201,12 +201,12 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-008: Python tools project and docs checker
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M0-002
 - Objective: Set up `tools/` as a typed Python project and move the docs checker into it.
 - Value: Fixture generation, evaluation, and doc checks share one toolchain.
-- Scope: `tools/pyproject.toml` managed by `uv`, Python 3.12 or later, ruff, mypy in strict mode, pytest, Hypothesis. Move `tools/check_docs.py` into the project as a script entry point with tests. Add `tools/synth/coordinate_fixture.py`, which writes a PNG where each pixel's color encodes its coordinates (needed by T-SEC-LEAK).
+- Scope: `tools/pyproject.toml` managed by `uv`, Python 3.12 or later, ruff, mypy in strict mode, pytest, Hypothesis. Move `tools/check_docs.py` into the project as a script entry point with tests. Add a coordinate fixture generator, which writes a PNG where each pixel's color encodes its coordinates (needed by T-SEC-LEAK).
 - Out of scope: Detection datasets (M5).
 - Modules: `tools/`, `fixtures/`
 - Guidance: Keep the docs checker on the standard library.
@@ -215,7 +215,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Fixtures are synthetic only.
 - Done when: project DoD.
 - References: [docs/open-source.md](docs/open-source.md#test-fixture-policy)
-- Evidence: pending
+- Evidence: `tools/` is a `uv` project (`pyproject.toml`, `uv.lock`) with the `check-docs` and `coordinate-fixture` entry points in `snipmood_tools`. The checker now takes a root and finds it from the current directory. In `tools/`: `uv run pytest` 14 passed, `uv run mypy` (strict) no issues, `uv run ruff check .` and `ruff format --check .` clean. From the repo root, `uv run --project tools check-docs` reports 0 problems. Checker tests copy the repo and plant a broken link, a bad anchor, unknown task and test ids, a stale progress row, a DONE task without evidence, and an em dash, and each one is reported. Hypothesis properties show the fixture's colors round-trip to their coordinates and are unique up to 4096 by 4096, and decoded PNGs up to 64 by 64 contain only unique pixels.
 
 ### SNIP-M0-009: CI baseline
 
@@ -971,7 +971,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 5 | 0 | 0 | 4 |
+| M0 | 9 | 6 | 0 | 0 | 3 |
 | M1 | 7 | 0 | 0 | 0 | 7 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
@@ -979,4 +979,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M0-008. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M0-009. Owner tasks ready in parallel: SNIP-M0-001.

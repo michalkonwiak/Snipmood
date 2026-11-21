@@ -112,7 +112,7 @@ Each row runs portrait and landscape, and the app goes to the background and ret
 
 ## CI gates
 
-On every pull request: ktlint or Spotless, Android lint (including the custom `SafeLog` rule), `core` unit and property tests, Robolectric render and security tests, Roborazzi verify, the merged-manifest check, the Python checks for `tools/`, and the docs checker (`tools/check_docs.py`). Instrumented tests on Gradle Managed Devices run on pull requests that touch `app` or `render`, and nightly on `main`.
+On every pull request: ktlint or Spotless, Android lint, the `checkNoRawLogging` scan, `core` unit and property tests, Robolectric render and security tests, Roborazzi verify, the merged-manifest check, the Python checks for `tools/`, and the docs checker (`uv run --project tools check-docs`). Instrumented tests on Gradle Managed Devices run on pull requests that touch `app` or `render`, and nightly on `main`.
 
 ## Reporting results
 
