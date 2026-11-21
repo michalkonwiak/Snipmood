@@ -1,0 +1,72 @@
+package io.github.michalkonwiak.snipmood.core
+
+import com.google.i18n.phonenumbers.PhoneNumberUtil
+
+enum class SensitiveCategory { EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, FACE, AVATAR, MY_IDENTITY_MATCH }
+
+enum class DetectionConfidence { HIGH, MEDIUM, LOW }
+
+data class RecognizedWord(val text: String, val box: PixelRect)
+
+data class RecognizedLine(val words: List<RecognizedWord>) {
+	val text: String = words.joinToString(" ") { it.text }
+
+	private val starts: IntArray = IntArray(words.size).also { starts ->
+		var offset = 0
+		words.forEachIndexed { index, word ->
+			starts[index] = offset
+			offset += word.text.length + 1
+		}
+	}
+
+	fun boxOf(start: Int, end: Int, bounds: ImageSize): PixelRect? {
+		val covered = words.indices.filter { index ->
+			val wordStart = starts[index]
+			val wordEnd = wordStart + words[index].text.length
+			wordStart < end && start < wordEnd
+		}
+		if (covered.isEmpty()) return null
+		val boxes = covered.map { words[it].box }
+		return PixelRect.within(bounds, boxes.minOf { it.left }, boxes.minOf { it.top }, boxes.maxOf { it.right }, boxes.maxOf { it.bottom })
+	}
+}
+
+data class TextMatch(val category: SensitiveCategory, val text: String, val box: PixelRect, val confidence: DetectionConfidence)
+
+object TextMatchers {
+	private val phoneUtil: PhoneNumberUtil = PhoneNumberUtil.getInstance()
+
+	private val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}""")
+	private val invite = Regex(
+		"""(?:https?://)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com/invite|t\.me|telegram\.me|chat\.whatsapp\.com|wa\.me|signal\.group|m\.me|join\.skype\.com|zoom\.us/j)/[\w\-+#.?=/%]+""",
+		RegexOption.IGNORE_CASE,
+	)
+	private val schemeUrl = Regex("""(?:https?://|www\.)[^\s]+""", RegexOption.IGNORE_CASE)
+	private val bareUrl = Regex("""\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|pl|io|gg|me|co|app|dev|eu|de|uk|tv|ly|link)(?:/[^\s]*)?\b""", RegexOption.IGNORE_CASE)
+	private val handle = Regex("""(?<![\w@.])@[A-Za-z0-9_.]{2,30}""")
+	private val trailing = charArrayOf('.', ',', '!', '?', ')', ';', ':')
+
+	fun find(line: RecognizedLine, bounds: ImageSize, defaultRegion: String = "PL"): List<TextMatch> {
+		val text = line.text
+		val spans = mutableListOf<Pair<IntRange, Pair<SensitiveCategory, DetectionConfidence>>>()
+		fun claim(start: Int, end: Int, category: SensitiveCategory, confidence: DetectionConfidence) {
+			var stop = end
+			while (stop > start && text[stop - 1] in trailing) stop--
+			if (stop <= start) return
+			val range = start until stop
+			if (spans.none { (taken, _) -> taken.first <= range.last && range.first <= taken.last }) spans += range to (category to confidence)
+		}
+		email.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.EMAIL, DetectionConfidence.HIGH) }
+		invite.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.INVITE_LINK, DetectionConfidence.HIGH) }
+		schemeUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.HIGH) }
+		bareUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.MEDIUM) }
+		for (match in phoneUtil.findNumbers(text, defaultRegion, PhoneNumberUtil.Leniency.POSSIBLE, Long.MAX_VALUE)) {
+			val confidence = if (phoneUtil.isValidNumber(match.number())) DetectionConfidence.HIGH else DetectionConfidence.MEDIUM
+			claim(match.start(), match.end(), SensitiveCategory.PHONE, confidence)
+		}
+		handle.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.HANDLE, DetectionConfidence.HIGH) }
+		return spans.sortedBy { it.first.first }.mapNotNull { (range, kind) ->
+			line.boxOf(range.first, range.last + 1, bounds)?.let { TextMatch(kind.first, text.substring(range), it, kind.second) }
+		}
+	}
+}
