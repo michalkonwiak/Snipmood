@@ -24,6 +24,7 @@ import io.github.michalkonwiak.snipmood.importing.openStoredSession
 import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
 import io.github.michalkonwiak.snipmood.session.SessionStore
+import io.github.michalkonwiak.snipmood.settings.FirstRunStore
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,13 +63,17 @@ sealed interface HomeState {
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val store = SessionStore(application.noBackupFilesDir, application.cacheDir)
+	private val firstRunStore = FirstRunStore(application)
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
+	private val mutableFirstRunVisible = MutableStateFlow(false)
+	val firstRunVisible: StateFlow<Boolean> = mutableFirstRunVisible.asStateFlow()
 	private var pendingImport: Uri? = null
 
 	init {
 		viewModelScope.launch {
-			val kept = withContext(Dispatchers.IO) { store.sweep(Instant.now()) }
+			val (kept, firstRunSeen) = withContext(Dispatchers.IO) { store.sweep(Instant.now()) to firstRunStore.isSeen() }
+			mutableFirstRunVisible.value = !firstRunSeen
 			SafeLog.info(LogEvent.SWEEP_DONE, if (kept == null) 0 else 1)
 			mutableState.value = HomeState.Idle(resumable = kept)
 			pendingImport?.let { pendingImport = null; import(it) }
@@ -87,6 +92,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			is HomeState.Failed -> Unit
 		}
 		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide) }
+	}
+
+	fun showFirstRun() {
+		mutableFirstRunVisible.value = true
+	}
+
+	fun dismissFirstRun() {
+		mutableFirstRunVisible.value = false
+		viewModelScope.launch(Dispatchers.IO) { firstRunStore.markSeen() }
 	}
 
 	fun resume() {

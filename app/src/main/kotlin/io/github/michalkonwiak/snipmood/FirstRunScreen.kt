@@ -1,0 +1,40 @@
+package io.github.michalkonwiak.snipmood
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+private val firstRunPoints = listOf(
+	R.string.first_run_local,
+	R.string.first_run_cover,
+	R.string.first_run_check,
+	R.string.first_run_consent,
+)
+
+@Composable
+fun FirstRunScreen(onDone: () -> Unit) {
+	Column(
+		modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+		verticalArrangement = Arrangement.spacedBy(20.dp),
+	) {
+		Text(
+			stringResource(R.string.first_run_title),
+			style = MaterialTheme.typography.headlineSmall,
+			modifier = Modifier.semantics { heading() },
+		)
+		firstRunPoints.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
+		Button(onClick = onDone) { Text(stringResource(R.string.first_run_done)) }
+	}
+}

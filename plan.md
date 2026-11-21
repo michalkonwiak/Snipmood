@@ -349,12 +349,12 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M1-007: First-run screen
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M1-002
 - Objective: Show the first-run explanation once and make it reopenable.
 - Value: Users learn the four key facts without a legal wall (FR-FR-1, FR-FR-2, FR-FR-3).
-- Scope: First-run screen with the text in [docs/ux-flows.md](docs/ux-flows.md#first-run). `DataStore` flag. Settings entry to reopen. Shared image opens directly after first run.
+- Scope: First-run screen with the text in [docs/ux-flows.md](docs/ux-flows.md#first-run). `SharedPreferences` flag. Settings entry to reopen. Shared image opens directly after first run.
 - Out of scope: Settings beyond this entry.
 - Modules: `app`
 - Guidance: Keep strings in resources so they can be translated.
@@ -363,7 +363,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Copy must follow [docs/legal-compliance.md](docs/legal-compliance.md#claims-the-product-must-not-make).
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md#first-run)
-- Evidence: pending
+- Evidence: `FirstRunScreen` shows the four statements from docs/ux-flows.md and "Got it". `FirstRunStore` keeps the flag in `SharedPreferences`, read on `Dispatchers.IO` together with the startup sweep. Home has a "How Snipmood handles your screenshots" button to reopen it. A share that arrives on first launch imports while the screen is visible, and the image is shown after "Got it". Managed device API 36: `FirstRunTest` 3 of 3 (shown on first launch only, shared image opens right after first run, reopen from home), and the suite passes 9 of 9. Roborazzi golden `FirstRun.png` recorded and reviewed. The text is 47 words. Deviation: `SharedPreferences` instead of `DataStore` (decision log).
 
 ---
 
@@ -542,7 +542,7 @@ A task is `DONE` only when all of these hold:
 - Depends on: SNIP-M3-002, SNIP-M2-004
 - Objective: Let users pick a preset and adjust style from the editor.
 - Value: The two-tap creative flow works.
-- Scope: Template bar, background picker, padding and radius sliders, shadow toggle. Last used preset remembered in `DataStore`.
+- Scope: Template bar, background picker, padding and radius sliders, shadow toggle. Last used preset remembered in `SharedPreferences`.
 - Out of scope: Custom gradients.
 - Modules: `app`
 - Guidance: Each change is one `SelectPreset` or `SetStyle` command. Slider drags commit on release.
@@ -964,6 +964,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | Walking-skeleton export moved into M1 so export security tests run from the first exportable build. | This file, M1 |
 | 2026-11-21 | Provisional application id `io.github.michalkonwiak.snipmood`, based on the owner's GitHub account. SNIP-M0-001 confirms or replaces it. | SNIP-M0-002 |
 | 2026-11-21 | `compileSdk` 37.1, because current AndroidX libraries require it. `targetSdk` stays 36. | [ADR-0001](docs/adr/0001-technology-stack.md) |
+| 2026-11-21 | App settings use platform `SharedPreferences` instead of `DataStore`. One boolean and one preset id do not justify a new dependency. | [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), SNIP-M1-007 |
 
 ## Progress summary
 
@@ -972,11 +973,11 @@ Derived from task statuses above. Update it whenever a status changes.
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
-| M1 | 7 | 6 | 0 | 0 | 1 |
+| M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M1-007. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M2-001. Owner tasks ready in parallel: SNIP-M0-001.

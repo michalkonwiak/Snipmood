@@ -32,13 +32,19 @@ class SnipmoodAppScreenshotTest {
 		}
 		val source = SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(1080, 2400), SourceFormat.PNG, 1000)
 		val state = HomeState.Open(SessionState.Editing(source, EditHistory.start(source)), preview)
-		compose.setContent { SnipmoodApp(state, onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
+		compose.setContent { SnipmoodApp(false, {}, {}, state, onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
 		compose.onRoot().captureRoboImage("src/test/snapshots/OpenScreenshot.png")
 	}
 
 	@Test
+	fun firstRun() {
+		compose.setContent { SnipmoodApp(true, {}, {}, HomeState.Idle(resumable = null), {}, {}, {}, {}, {}) }
+		compose.onRoot().captureRoboImage("src/test/snapshots/FirstRun.png")
+	}
+
+	@Test
 	fun appNameScreen() {
-		compose.setContent { SnipmoodApp(HomeState.Idle(resumable = null), onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
+		compose.setContent { SnipmoodApp(false, {}, {}, HomeState.Idle(resumable = null), onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
 		compose.onRoot().captureRoboImage("src/test/snapshots/SnipmoodApp.png")
 	}
 }
