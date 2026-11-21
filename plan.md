@@ -780,21 +780,21 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M5-005: Smart Hide review UI
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M5-004
 - Objective: Show findings for accept or reject, with the coverage line.
 - Value: Users hide more with less effort, without false reassurance (risk R-2).
 - Scope: Finding overlays, accept and reject, accept all high-confidence, coverage messages.
 - Out of scope: My Identity.
-- Modules: `app`
+- Modules: `app`, `core`
 - Guidance: Accepting sends `AddRegion` with `FromFinding`.
 - Acceptance criteria: Rejected findings never change the export. Copy never says "safe".
 - Tests: Compose UI tests, T-SEC-LEAK with accepted findings.
 - Security and privacy: INV-4.
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md#smart-hide-review-post-mvp)
-- Evidence: pending
+- Evidence: Codex, implementation commit `271f6fa`. The editor scans the local source, projects outlined suggestions through the current crop and rotation, and reports checked, failed, and unchecked categories. Acceptance goes through `AddRegion` with `RegionOrigin.FromFinding`. Bulk acceptance is one undo step. Rejected and unresolved suggestions stay in memory. `./gradlew --offline :app:recordRoborazziDebug :core:test` passed. Compose covers focus navigation, individual acceptance, partial coverage, and retry after timeout. `SmartHideFlowTest` passed on API 36 with networking disabled, then again at 320 dp with a simulated cutout and 200% text. Its exported PNG comparison preserves the rejected email and unaccepted link pixel for pixel, verifies the accepted text is opaque, and checks that the accepted finding ID survives in the document. Docs, 27 Python tests, mypy, and Ruff passed. `./gradlew --offline check assembleRelease verifyRoborazziDebug` passed. The API 36 suite passed all 29 tests via `adb shell am instrument -w io.github.michalkonwiak.snipmood.test/androidx.test.runner.AndroidJUnitRunner` with Wi-Fi and mobile data disabled.
 
 ### SNIP-M5-006: My Identity rules
 
@@ -1054,7 +1054,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
-| M5 | 8 | 4 | 0 | 0 | 4 |
+| M5 | 8 | 5 | 0 | 0 | 3 |
 | M6 | 9 | 2 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M5-005. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M5-006. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
