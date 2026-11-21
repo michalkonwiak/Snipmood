@@ -6,6 +6,7 @@ import android.graphics.Rect
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.FloatRect
 import io.github.michalkonwiak.snipmood.core.ImageSize
+import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SourceFormat
@@ -16,11 +17,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import org.junit.Assert.assertEquals
 
-fun defaultPlacement(source: ImageSize, rotation: QuarterTurn = QuarterTurn.R0): FloatRect =
-	defaultLayout(source, rotation).placement
-
-private fun defaultLayout(source: ImageSize, rotation: QuarterTurn) =
-	layout(EditDocument.empty(SourceImage(SessionId("expected"), source, SourceFormat.PNG, 1)).copy(rotation = rotation))
+fun defaultPlacement(source: ImageSize, rotation: QuarterTurn = QuarterTurn.R0, preset: PresetId = PresetId.STORY_9_16): FloatRect =
+	layout(EditDocument.empty(SourceImage(SessionId("expected"), source, SourceFormat.PNG, 1)).copy(rotation = rotation, preset = preset)).placement
 
 fun innerArea(placement: FloatRect): Rect {
 	val inset = 4 + ceil(placement.width * Style.Default.cornerRadiusFraction).toInt()

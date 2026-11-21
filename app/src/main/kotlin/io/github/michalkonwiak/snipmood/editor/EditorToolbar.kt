@@ -10,7 +10,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +31,8 @@ import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.GestureResult
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
+import io.github.michalkonwiak.snipmood.core.PresetId
+import io.github.michalkonwiak.snipmood.core.Style
 
 data class EditorActions(
 	val onGesture: (GestureResult) -> Unit = {},
@@ -35,6 +43,8 @@ data class EditorActions(
 	val onRotate: () -> Unit = {},
 	val onCropping: (Boolean) -> Unit = {},
 	val onResetCrop: () -> Unit = {},
+	val onPreset: (PresetId) -> Unit = {},
+	val onStyle: (Style) -> Unit = {},
 )
 
 data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)
@@ -62,6 +72,21 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 		TextButton(onClick = actions.onResetCrop, enabled = history.current.crop != null) { Text(stringResource(R.string.crop_reset)) }
 		return
 	}
+	var panel by rememberSaveable { mutableStateOf(EditorPanel.COVER) }
+	PrimaryTabRow(selectedTabIndex = panel.ordinal) {
+		Tab(selected = panel == EditorPanel.COVER, onClick = { panel = EditorPanel.COVER }, text = { Text(stringResource(R.string.panel_cover)) })
+		Tab(selected = panel == EditorPanel.STYLE, onClick = { panel = EditorPanel.STYLE }, text = { Text(stringResource(R.string.panel_style)) })
+	}
+	when (panel) {
+		EditorPanel.COVER -> CoverPanel(state, actions)
+		EditorPanel.STYLE -> StylePanel(history.current.preset, history.current.style, actions.onPreset, actions.onStyle)
+	}
+}
+
+enum class EditorPanel { COVER, STYLE }
+
+@Composable
+private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
 	if (state.selected != null) {
 		TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.delete_cover)) }
 	}

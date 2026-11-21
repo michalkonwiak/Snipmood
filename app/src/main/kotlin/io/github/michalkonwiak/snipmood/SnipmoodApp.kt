@@ -52,8 +52,8 @@ fun SnipmoodApp(
 				return@Surface
 			}
 			Column(
-				modifier = Modifier.fillMaxSize().padding(24.dp),
-				verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+				modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
 				horizontalAlignment = Alignment.CenterHorizontally,
 			) {
 				Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
@@ -78,6 +78,7 @@ fun SnipmoodApp(
 							document = if (state.cropping) document.asCropEditing() else document,
 							selected = if (state.cropping) CROP_REGION_ID else state.selected,
 							dimOutsideSelection = state.cropping,
+							template = !state.cropping,
 							fill = state.fill,
 							description = stringResource(R.string.imported_screenshot),
 							onGesture = editor.onGesture,
@@ -103,11 +104,11 @@ fun SnipmoodApp(
 						}
 					}
 				}
-				Button(onClick = onPickScreenshot, enabled = state != HomeState.Importing && state != HomeState.Starting) {
-					Text(stringResource(R.string.pick_screenshot))
-				}
-				Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
 				if (state !is HomeState.Open) {
+					Button(onClick = onPickScreenshot, enabled = state != HomeState.Importing && state != HomeState.Starting) {
+						Text(stringResource(R.string.pick_screenshot))
+					}
+					Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
 					TextButton(onClick = onShowFirstRun) { Text(stringResource(R.string.privacy_info)) }
 				}
 			}

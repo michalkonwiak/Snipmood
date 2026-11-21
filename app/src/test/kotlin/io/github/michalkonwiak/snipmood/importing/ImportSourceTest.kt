@@ -4,7 +4,12 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import android.graphics.Bitmap
+import io.github.michalkonwiak.snipmood.core.ContentMapping
 import io.github.michalkonwiak.snipmood.core.DocumentCodec
+import io.github.michalkonwiak.snipmood.core.QuarterTurn
+import io.github.michalkonwiak.snipmood.core.RenderTarget
+import io.github.michalkonwiak.snipmood.core.ViewPoint
+import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.FailureReason
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
@@ -76,7 +81,7 @@ class ImportSourceTest {
 		assertEquals(ImageSize(300, 1200), opened.editing.source.size)
 		assertEquals(SourceFormat.PNG, opened.editing.source.format)
 		assertEquals(0L, opened.editing.history.current.revision)
-		assertEquals(ImageSize(150, 600), ImageSize(opened.previews.rendered.width, opened.previews.rendered.height))
+		assertEquals(ImageSize(150, 600), ImageSize(opened.previews.base.width, opened.previews.base.height))
 	}
 
 	@Test
@@ -140,8 +145,15 @@ class ImportSourceTest {
 		val id = pngSession(store, size.width, size.height)
 		store.writeDocument(id, DocumentCodec.encode(savedDocument(id, size, PixelRect.within(size, 0, 0, 400, 400)!!)))
 		val thumbnail = resumeThumbnail(id, store, maxSide = 200)!!
-		assertEquals(ImageSize(100, 200), ImageSize(thumbnail.width, thumbnail.height))
-		for (y in 0 until 100) for (x in 0 until 100) assertEquals("($x, $y)", android.graphics.Color.BLACK, thumbnail.getPixel(x, y))
-		assertEquals(android.graphics.Color.WHITE, thumbnail.getPixel(50, 150))
+		val document = savedDocument(id, size, PixelRect.within(size, 0, 0, 400, 400)!!)
+		val composition = planRender(document, RenderTarget.Preview(ImageSize(100, 200))).composition!!
+		assertEquals(composition.canvas, ImageSize(thumbnail.width, thumbnail.height))
+		val mapping = ContentMapping(PixelRect.within(size, 0, 0, 400, 800)!!, QuarterTurn.R0, composition.placement)
+		for ((sx, sy) in listOf(100f to 100f, 200f to 200f, 300f to 300f)) {
+			val p = mapping.toOutput(ViewPoint(sx, sy))
+			assertEquals("cover at ($sx, $sy)", android.graphics.Color.BLACK, thumbnail.getPixel(p.x.toInt(), p.y.toInt()))
+		}
+		val outside = mapping.toOutput(ViewPoint(200f, 600f))
+		assertEquals(android.graphics.Color.WHITE, thumbnail.getPixel(outside.x.toInt(), outside.y.toInt()))
 	}
 }

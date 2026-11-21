@@ -46,7 +46,7 @@ import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.centeredCoverRect
 import io.github.michalkonwiak.snipmood.core.nudged
 import io.github.michalkonwiak.snipmood.core.EditorProjection
-import io.github.michalkonwiak.snipmood.core.contentSize
+import io.github.michalkonwiak.snipmood.core.editorFrame
 import io.github.michalkonwiak.snipmood.core.Gesture
 import io.github.michalkonwiak.snipmood.core.GestureResult
 import io.github.michalkonwiak.snipmood.core.GestureRules
@@ -73,8 +73,10 @@ fun EditorCanvas(
 	modifier: Modifier = Modifier,
 	dimOutsideSelection: Boolean = false,
 	coverActions: Boolean = !dimOutsideSelection,
+	template: Boolean = false,
 ) {
-	val content = contentSize(document.sourceSize, document.crop, document.rotation)
+	val frame = editorFrame(document, template)
+	val content = frame.size
 	val image = remember(rendered) { rendered.asImageBitmap() }
 	val density = LocalDensity.current
 	val rules = remember(density) { with(density) { GestureRules(handleRadius = 24.dp.toPx(), tapSlop = 8.dp.toPx()) } }
@@ -87,7 +89,7 @@ fun EditorCanvas(
 	val currentOnGesture by rememberUpdatedState(onGesture)
 	val handleZones: List<Rect> = transform?.let { t ->
 		val region = document.redactions.firstOrNull { it.id == selected } ?: return@let emptyList()
-		val projection = projectionOf(t, document)
+		val projection = projectionOf(t, document, template)
 		val r = region.rect
 		listOf(r.left to r.top, r.right to r.top, r.left to r.bottom, r.right to r.bottom).map { (x, y) ->
 			val corner = projection.toViewport(ViewPoint(x.toFloat(), y.toFloat()))
@@ -139,7 +141,7 @@ fun EditorCanvas(
 						transform = transform?.zoomedBy(zoom, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
 					},
 					onEditStart = { at ->
-						gesture = transform?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument), ViewPoint(at.x, at.y), rules) }
+						gesture = transform?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
 					},
 					onEditMove = { at -> gesture = gesture?.movedTo(ViewPoint(at.x, at.y)) },
 					onEditEnd = {
@@ -147,7 +149,7 @@ fun EditorCanvas(
 						val t = transform
 						gesture = null
 						if (g != null && t != null) {
-							currentOnGesture(g.finish(currentDocument, projectionOf(t, currentDocument), rules, currentFill) { RegionId.random() })
+							currentOnGesture(g.finish(currentDocument, projectionOf(t, currentDocument, template), rules, currentFill) { RegionId.random() })
 						}
 					},
 					onEditCancel = { gesture = null },
@@ -160,7 +162,7 @@ fun EditorCanvas(
 			},
 	) {
 		val t = transform ?: return@Canvas
-		val projection = projectionOf(t, document)
+		val projection = projectionOf(t, document, template)
 		withTransform({
 			translate(t.offsetX, t.offsetY)
 			scale(t.scale * content.width / rendered.width, t.scale * content.height / rendered.height, pivot = Offset.Zero)
@@ -189,8 +191,8 @@ private fun Nudge.label(): Int = when (this) {
 private fun Modifier.handleGestureExclusion(index: Int, zones: () -> List<Rect>): Modifier =
 	systemGestureExclusion { zones().getOrElse(index) { Rect.Zero } }
 
-private fun projectionOf(transform: ViewTransform, document: EditDocument): EditorProjection =
-	EditorProjection.of(transform, document.sourceSize, document.crop, document.rotation)
+private fun projectionOf(transform: ViewTransform, document: EditDocument, template: Boolean): EditorProjection =
+	EditorProjection.of(transform, document, editorFrame(document, template))
 
 private fun DrawScope.viewportRect(projection: EditorProjection, rect: PixelRect): Pair<Offset, Size> {
 	val a = projection.toViewport(ViewPoint(rect.left.toFloat(), rect.top.toFloat()))
