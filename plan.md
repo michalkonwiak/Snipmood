@@ -219,7 +219,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-009: CI baseline
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M0-003, SNIP-M0-004, SNIP-M0-005, SNIP-M0-006, SNIP-M0-008
 - Objective: Run every existing gate on each pull request.
@@ -233,7 +233,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Supply-chain control for threat 20.
 - Done when: project DoD.
 - References: [docs/testing-strategy.md](docs/testing-strategy.md#ci-gates)
-- Evidence: pending
+- Evidence: `.github/workflows/ci.yml` runs Gradle `check assembleRelease verifyRoborazziDebug`, the Python tests, types, lint, and the docs checker, and managed-device tests when Android code changes, nightly, or on demand. Actions are pinned by commit SHA. `gradle/verification-metadata.xml` holds SHA-256 checksums. Locally, a tampered `junit` checksum failed with "Dependency verification failed". PR #7 passed all four jobs: https://github.com/michalkonwiak/Snipmood/actions/runs/44903974621. Probe PR #8 (adds `INTERNET`) failed Gradle checks with "permission not in allowlist: android.permission.INTERNET": https://github.com/michalkonwiak/Snipmood/actions/runs/44903980041. Probe PR #9 (adds `Log.d`) failed with "Logging outside SafeLog": https://github.com/michalkonwiak/Snipmood/actions/runs/44903986501. Both probes were closed without merge. When a change adds a dependency, regenerate the checksums with `./gradlew --write-verification-metadata sha256 --refresh-dependencies --no-configuration-cache check assembleRelease verifyRoborazziDebug :app:api36DebugAndroidTest`.
 
 ---
 
@@ -971,7 +971,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 6 | 0 | 0 | 3 |
+| M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 1 | 0 | 0 | 6 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
@@ -979,4 +979,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M0-009. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M1-002. Owner tasks ready in parallel: SNIP-M0-001.
