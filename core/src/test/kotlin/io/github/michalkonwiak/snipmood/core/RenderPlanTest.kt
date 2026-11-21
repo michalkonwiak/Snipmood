@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class RenderPlanTest {
-	private val document = EditDocument(ImageSize(1080, 2400), SourceFormat.PNG, revision = 0)
+	private val document = EditDocument.empty(SourceImage(SessionId("s"), ImageSize(1080, 2400), SourceFormat.PNG, byteLength = 1))
 
 	@Test
 	fun `export of an empty document keeps the source size`() {

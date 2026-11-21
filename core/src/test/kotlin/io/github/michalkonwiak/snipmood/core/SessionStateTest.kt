@@ -8,7 +8,7 @@ class SessionStateTest {
 	private val id = SessionId("session-a")
 	private val source = SourceImage(id, ImageSize(1080, 2400), SourceFormat.PNG, byteLength = 1_000_000)
 	private val editing = SessionState.Editing(source, EditHistory.start(source))
-	private val editedHistory = EditHistory(editing.history.current.copy(revision = 1))
+	private val editedHistory = (editing.history.commit(EditCommand.Rotate(QuarterTurn.R90)) as HistoryOutcome.Changed).history
 	private val edited = editing.copy(history = editedHistory)
 	private val artifact = ExportArtifact(id, documentRevision = 0, ImageSize(1080, 1920), sha256 = "00", fileName = "a.png")
 	private val exporting = SessionState.Exporting(editing)

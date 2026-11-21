@@ -12,25 +12,6 @@ data class SourceImage(
 	}
 }
 
-data class EditDocument(
-	val sourceSize: ImageSize,
-	val sourceFormat: SourceFormat,
-	val revision: Long,
-) {
-	companion object {
-		fun empty(source: SourceImage): EditDocument = EditDocument(source.size, source.format, revision = 0)
-	}
-}
-
-data class EditHistory(val current: EditDocument) {
-	fun accepts(next: EditHistory): Boolean =
-		next.current.sourceSize == current.sourceSize && next.current.revision > current.revision
-
-	companion object {
-		fun start(source: SourceImage): EditHistory = EditHistory(EditDocument.empty(source))
-	}
-}
-
 data class ExportArtifact(
 	val sessionId: SessionId,
 	val documentRevision: Long,
