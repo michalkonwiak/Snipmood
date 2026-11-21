@@ -56,6 +56,16 @@ class SessionStore(
 
 	fun sourceFile(id: SessionId): File = File(sessionDir(id), "source")
 
+	fun writeDocument(id: SessionId, json: String) {
+		val dir = sessionDir(id)
+		if (!dir.isDirectory) return
+		val temp = File(dir, "document.json.tmp")
+		temp.writeText(json)
+		check(temp.renameTo(File(dir, "document.json"))) { "could not replace the document" }
+	}
+
+	fun readDocument(id: SessionId): String? = File(sessionDir(id), "document.json").takeIf { it.isFile }?.readText()
+
 	fun newExportFile(id: SessionId): File {
 		val dir = File(exportsDir, sessionDir(id).name).apply { mkdirs() }
 		return File(dir, "${UUID.randomUUID()}.png")
@@ -82,7 +92,10 @@ class SessionStore(
 			.maxByOrNull { (_, source) -> source.lastModified() }
 			?.first
 		sessionsDir.listFiles().orEmpty().filter { it != keep }.forEach { it.deleteRecursively() }
-		keep?.let { File(it, "source.partial").delete() }
+		keep?.let {
+			File(it, "source.partial").delete()
+			File(it, "document.json.tmp").delete()
+		}
 		return keep?.let { SessionId(it.name) }
 	}
 

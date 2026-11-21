@@ -3,9 +3,11 @@ package io.github.michalkonwiak.snipmood
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.michalkonwiak.snipmood.core.DocumentCodec
 import io.github.michalkonwiak.snipmood.core.EditCommand
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
@@ -27,9 +29,11 @@ import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.importing.OpenResult
 import io.github.michalkonwiak.snipmood.importing.openSession
 import io.github.michalkonwiak.snipmood.importing.openStoredSession
+import io.github.michalkonwiak.snipmood.importing.resumeThumbnail
 import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
 import io.github.michalkonwiak.snipmood.session.SessionStore
+import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.FirstRunStore
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +46,7 @@ import kotlinx.coroutines.withContext
 sealed interface HomeState {
 	data object Starting : HomeState
 
-	data class Idle(val resumable: SessionId?) : HomeState
+	data class Idle(val resumable: SessionId?, val thumbnail: Bitmap? = null) : HomeState
 
 	data object Importing : HomeState
 
@@ -93,8 +97,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		viewModelScope.launch {
 			val (kept, firstRunSeen) = withContext(Dispatchers.IO) { store.sweep(Instant.now()) to firstRunStore.isSeen() }
 			mutableFirstRunVisible.value = !firstRunSeen
+			val thumbnail = kept?.let { id -> withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE) } }
 			SafeLog.info(LogEvent.SWEEP_DONE, if (kept == null) 0 else 1)
-			mutableState.value = HomeState.Idle(resumable = kept)
+			mutableState.value = HomeState.Idle(resumable = kept, thumbnail = thumbnail)
 			pendingImport?.let { pendingImport = null; import(it) }
 		}
 	}
@@ -190,6 +195,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val selected = open.selected?.takeIf { id -> document.redactions.any { it.id == id } }
 		mutableState.value = open.copy(session = editing, exportFailure = null, selected = selected)
 		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
+		val sessionId = editing.source.sessionId
+		SessionWrites.scope.launch { store.writeDocument(sessionId, DocumentCodec.encode(document)) }
 		viewModelScope.launch {
 			val previews = withContext(Dispatchers.Default) { open.previews.rerender(document) }
 			val current = mutableState.value as? HomeState.Open ?: return@launch
@@ -222,6 +229,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	private fun deleteInBackground(id: SessionId) {
-		viewModelScope.launch(Dispatchers.IO) { store.delete(id) }
+		SessionWrites.scope.launch { store.delete(id) }
 	}
 }
+
+private const val THUMBNAIL_SIDE = 480
