@@ -63,13 +63,14 @@ Responsibility. Describes the imported image and where its private copy lives. I
 | `size` | `ImageSize` | Source space, after orientation. |
 | `format` | `SourceFormat` enum: `PNG`, `JPEG`, `WEBP`, `HEIF` | Detected from the file header, not from the MIME type the sender claims. |
 | `byteLength` | `Long` | At most `MAX_SOURCE_BYTES`, proposed 50 MB. |
-| `storage` | `PrivateFileRef` | Path under `noBackupFilesDir/sessions/<sessionId>/source`. Android adapter type. |
+
+The private copy is always at `noBackupFilesDir/sessions/<sessionId>/source`. The session store in `app` derives the path from `sessionId`, so `SourceImage` carries no file reference and `core` stays free of Android types.
 
 Ownership. The session store creates it on import and deletes the private file when the session ends.
 
 Lifetime. From a successful import until the session is discarded, exported and closed, or removed by the stale-session sweep.
 
-Invalid states. A `SourceImage` without a readable private file is not representable after import. If the file disappears (for example, the user clears app data), the session moves to `Failed(SourceLost)`.
+Invalid states. A `SourceImage` without a readable private file is not representable after import. If the file disappears (for example, the user clears app data), the session moves to `Failed(SourceLost, resume = null)`.
 
 Security. The original content URI is not stored. The copy exists so that editing survives process death after the share grant expires. See [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md).
 
@@ -157,7 +158,7 @@ Invariants.
 - `revision` never decreases within a session, including across undo. Undo creates a new revision whose content equals an earlier one.
 - The document is immutable. Changes go through `EditCommand`.
 
-Serialization. JSON through `kotlinx.serialization`, written to the session directory after each committed command for process-death recovery. Unknown `schemaVersion` values fail decoding with a typed error, and the session moves to `Failed(DocumentUnreadable)`. The document is never written to logs, crash reports, the clipboard, or shared files.
+Serialization. JSON through `kotlinx.serialization`, written to the session directory after each committed command for process-death recovery. Unknown `schemaVersion` values fail decoding with a typed error, and the session moves to `Failed(DocumentUnreadable, resume = null)`. The document is never written to logs, crash reports, the clipboard, or shared files.
 
 ### EditCommand and EditHistory (MVP)
 
@@ -232,7 +233,7 @@ Metadata policy is not a field. The encoder always writes none. A field would su
 | `documentRevision` | `Long` | The `EditDocument.revision` it was rendered from. |
 | `size` | `ImageSize` | Output space. |
 | `sha256` | `String` | Hash of the encoded file, used by tests and to detect tampering between render and share. |
-| `file` | `PrivateFileRef` | `cacheDir/exports/<sessionId>/<random>.png`. Android adapter type. |
+| `fileName` | `String` | Random name of the file in `cacheDir/exports/<sessionId>/`. The session store in `app` resolves the full path. |
 
 Invariants.
 
@@ -248,14 +249,18 @@ Lifetime. Created by a successful export. Shared through `FileProvider` with a r
 
 ```kotlin
 sealed interface SessionState {
-	data class Importing(val request: ImportRequest) : SessionState
+	data class Importing(val sessionId: SessionId) : SessionState
 	data class Editing(val source: SourceImage, val history: EditHistory) : SessionState
-	data class Exporting(val source: SourceImage, val history: EditHistory, val revision: Long) : SessionState
-	data class Exported(val source: SourceImage, val history: EditHistory, val artifact: ExportArtifact) : SessionState
-	data class Failed(val reason: FailureReason, val source: SourceImage?) : SessionState
+	data class Exporting(val editing: Editing) : SessionState
+	data class Exported(val editing: Editing, val artifact: ExportArtifact) : SessionState
+	data class Failed(val reason: FailureReason, val resume: Editing?) : SessionState
 	data object Closed : SessionState
 }
+
+fun SessionState.on(event: SessionEvent): Transition // Moved(next) or Rejected(from, event)
 ```
+
+`Exporting`, `Exported`, and `Failed` hold the `Editing` state they came from, so returning to the editor keeps the full history. `Failed.resume` is `null` only when there is nothing to return to (import failures). Events are `ImportSucceeded`, `ImportFailed`, `EditApplied`, `ExportRequested`, `ExportSucceeded`, `ExportFailed`, `ExportCancelled`, `Dismiss`, and `Close`. `EditApplied` is accepted only if the new history is for the same source and has a higher revision. `ExportSucceeded` is accepted only for the same session and the revision being exported.
 
 ```text
              import ok                 export requested
@@ -273,11 +278,12 @@ Importing ─────────────▶ Editing ──────�
 | From | Event | To | Side effects |
 |---|---|---|---|
 | `Importing` | Copy, header check, and decode succeed | `Editing` | Source copied to the session directory. Empty document at revision 0. |
-| `Importing` | Any import failure | `Failed(reason, null)` | Partial copy deleted. |
+| `Importing` | Any import failure | `Failed(reason, resume = null)` | Partial copy deleted. |
 | `Editing` | Command applied | `Editing` | Document saved. Revision increases. |
 | `Editing` | Export requested | `Exporting` | Render runs off the main thread. |
 | `Exporting` | Render and encode succeed | `Exported` | Artifact file written and hashed. |
-| `Exporting` | Failure, including low memory | `Failed(reason, source)` | Partial output deleted. The user can return to `Editing`. |
+| `Exporting` | Failure, including low memory | `Failed(reason, resume = editing)` | Partial output deleted. `Dismiss` returns to `Editing`. |
+| `Failed` | Dismiss | `resume`, or `Closed` if `resume` is `null` | |
 | `Exporting` | User cancels | `Editing` | Render job cancelled. Partial output deleted. |
 | `Exported` | Command applied | `Editing` | Artifact marked stale and scheduled for deletion. |
 | `Exported` | Share or save | `Exported` | Uses `artifact` only. |
@@ -298,7 +304,7 @@ There is no separate `Review` state in MVP. The export preview is part of `Editi
 
 - When the app goes to the background, the session keeps its state. The source bitmap may be released and decoded again on return.
 - On `onTrimMemory` at `TRIM_MEMORY_BACKGROUND` or higher, the editor releases the full-resolution bitmap and keeps only the preview.
-- An `OutOfMemoryError` during export moves to `Failed(OutOfMemory, source)` with a retry option. It never falls back to a lower resolution silently.
+- An `OutOfMemoryError` during export moves to `Failed(OutOfMemory, resume = editing)` with a retry option. It never falls back to a lower resolution silently.
 
 ## Smart Hide concepts (Post-MVP)
 
