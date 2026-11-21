@@ -1,0 +1,226 @@
+"""Generate synthetic chat screenshots with labeled sensitive regions.
+
+Every identifier is fake by construction: emails use example domains, phone numbers come from
+ranges reserved for fiction, and links and invite codes contain the word "example". No real
+person's data can appear, so the images may be committed, shared, and used in public CI.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+FONT_PATH = REPO_ROOT / "app" / "src" / "main" / "res" / "font" / "atkinson_hyperlegible_bold.ttf"
+
+CATEGORIES = ("EMAIL", "PHONE", "URL", "INVITE_LINK", "HANDLE", "AVATAR", "DISPLAY_NAME")
+EXAMPLE_DOMAINS = ("example.com", "example.org", "example.net")
+
+SYLLABLES = ("ka", "lo", "mi", "ra", "zu", "te", "no", "wi", "sa", "pe", "do", "ly", "ne", "ko", "ma")
+WORDS = (
+    "hej",
+    "co",
+    "tam",
+    "jutro",
+    "o",
+    "ktorej",
+    "widzimy",
+    "sie",
+    "ok",
+    "super",
+    "pisz",
+    "na",
+    "ten",
+    "link",
+    "numer",
+    "dzieki",
+    "haha",
+    "serio",
+    "gramy",
+    "dzis",
+    "wieczorem",
+    "mam",
+    "nowy",
+    "mail",
+    "see",
+    "you",
+    "later",
+    "check",
+    "this",
+    "out",
+    "lol",
+    "nice",
+    "game",
+    "tonight",
+)
+
+
+@dataclass(frozen=True)
+class Label:
+    category: str
+    box: tuple[int, int, int, int]
+    text: str | None = None
+
+
+@dataclass(frozen=True)
+class Line:
+    box: tuple[int, int, int, int]
+    text: str
+
+
+@dataclass
+class Sample:
+    name: str
+    width: int
+    height: int
+    dark: bool
+    labels: list[Label] = field(default_factory=list)
+    lines: list[Line] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Theme:
+    background: tuple[int, int, int]
+    header: tuple[int, int, int]
+    text: tuple[int, int, int]
+    incoming: tuple[int, int, int]
+    outgoing: tuple[int, int, int]
+    outgoing_text: tuple[int, int, int]
+
+
+LIGHT = Theme((245, 245, 248), (255, 255, 255), (20, 20, 24), (225, 225, 232), (70, 110, 240), (255, 255, 255))
+DARK = Theme((18, 18, 22), (30, 30, 36), (235, 235, 240), (44, 44, 52), (60, 90, 210), (255, 255, 255))
+
+
+def fake_name(rnd: random.Random) -> str:
+    return "".join(rnd.choice(SYLLABLES) for _ in range(rnd.randint(2, 3))).capitalize()
+
+
+def fake_identifier(category: str, rnd: random.Random) -> str:
+    name = fake_name(rnd).lower()
+    if category == "EMAIL":
+        return f"{name}.{rnd.randint(1, 99)}@{rnd.choice(EXAMPLE_DOMAINS)}"
+    if category == "PHONE":
+        return rnd.choice(
+            (
+                f"+44 7700 900{rnd.randint(0, 999):03d}",
+                f"07700 900{rnd.randint(0, 999):03d}",
+                f"+1 555-01{rnd.randint(0, 99):02d}",
+            )
+        )
+    if category == "URL":
+        return rnd.choice(
+            (f"https://{rnd.choice(EXAMPLE_DOMAINS)}/{name}", f"www.{rnd.choice(EXAMPLE_DOMAINS)}/{name}")
+        )
+    if category == "INVITE_LINK":
+        code = "".join(rnd.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(4))
+        return rnd.choice((f"discord.gg/example{code}", f"t.me/example_{name}"))
+    if category == "HANDLE":
+        return f"@{name}{rnd.randint(1, 999)}"
+    raise ValueError(f"no text identifier for {category}")
+
+
+TEXT_CATEGORIES = ("EMAIL", "PHONE", "URL", "INVITE_LINK", "HANDLE")
+
+
+def generate(seed: int, width: int = 1080, height: int = 2400) -> tuple[Image.Image, Sample]:
+    rnd = random.Random(seed)
+    dark = rnd.random() < 0.5
+    theme = DARK if dark else LIGHT
+    scale = width / 1080
+    font = ImageFont.truetype(str(FONT_PATH), int(40 * scale))
+    small = ImageFont.truetype(str(FONT_PATH), int(30 * scale))
+    image = Image.new("RGB", (width, height), theme.background)
+    draw = ImageDraw.Draw(image)
+    sample = Sample(name=f"chat-{seed:06d}.png", width=width, height=height, dark=dark)
+
+    status_height = int(70 * scale)
+    draw.text(
+        (int(40 * scale), int(18 * scale)),
+        f"{rnd.randint(0, 23):02d}:{rnd.randint(0, 59):02d}",
+        font=small,
+        fill=theme.text,
+    )
+    for i in range(3):
+        x = width - int((60 + 50 * i) * scale)
+        draw.rectangle((x, int(24 * scale), x + int(30 * scale), int(48 * scale)), fill=theme.text)
+
+    header_top = status_height
+    header_bottom = header_top + int(140 * scale)
+    draw.rectangle((0, header_top, width, header_bottom), fill=theme.header)
+    avatar = (int(40 * scale), header_top + int(25 * scale), int(130 * scale), header_top + int(115 * scale))
+    draw.ellipse(avatar, fill=tuple(rnd.randint(60, 220) for _ in range(3)))
+    sample.labels.append(Label("AVATAR", avatar))
+    display_name = f"{fake_name(rnd)} {fake_name(rnd)}"
+    name_xy = (int(160 * scale), header_top + int(45 * scale))
+    name_box = draw.textbbox(name_xy, display_name, font=font)
+    draw.text(name_xy, display_name, font=font, fill=theme.text)
+    sample.labels.append(Label("DISPLAY_NAME", _box(name_box), display_name))
+    sample.lines.append(Line(_box(name_box), display_name))
+
+    y = header_bottom + int(40 * scale)
+    margin = int(40 * scale)
+    pad = int(28 * scale)
+    max_text = int(width * 0.68)
+    while y < height - int(220 * scale):
+        mine = rnd.random() < 0.5
+        category = rnd.choice(TEXT_CATEGORIES) if rnd.random() < 0.45 else None
+        words = [rnd.choice(WORDS) for _ in range(rnd.randint(2, 6))]
+        token = fake_identifier(category, rnd) if category else None
+        if token:
+            words.insert(rnd.randint(0, len(words)), token)
+        while len(words) > 1 and draw.textlength(" ".join(words), font=font) > max_text:
+            removable = [i for i, w in enumerate(words) if w != token]
+            words.pop(rnd.choice(removable))
+        text = " ".join(words)
+        text_width = int(draw.textlength(text, font=font))
+        bubble_width = text_width + 2 * pad
+        bubble_height = int(font.size * 1.25) + 2 * pad
+        left = width - margin - bubble_width if mine else margin
+        bubble = (left, y, left + bubble_width, y + bubble_height)
+        draw.rounded_rectangle(bubble, radius=int(36 * scale), fill=theme.outgoing if mine else theme.incoming)
+        origin = (left + pad, y + pad)
+        color = theme.outgoing_text if mine else theme.text
+        draw.text(origin, text, font=font, fill=color)
+        sample.lines.append(Line(_box(draw.textbbox(origin, text, font=font)), text))
+        if token:
+            start = text.index(token)
+            prefix_width = draw.textlength(text[:start], font=font)
+            token_box = draw.textbbox((origin[0] + prefix_width, origin[1]), token, font=font)
+            sample.labels.append(Label(category or "", _box(token_box), token))
+        y += bubble_height + int(rnd.randint(18, 40) * scale)
+    return image, sample
+
+
+def _box(box: tuple[float, float, float, float]) -> tuple[int, int, int, int]:
+    left, top, right, bottom = box
+    return int(left), int(top), int(right) + 1, int(bottom) + 1
+
+
+def write_dataset(out: Path, count: int, seed: int) -> Path:
+    images = out / "images"
+    images.mkdir(parents=True, exist_ok=True)
+    manifest = []
+    for index in range(count):
+        image, sample = generate(seed + index)
+        image.save(images / sample.name, optimize=False)
+        manifest.append(asdict(sample))
+    labels = out / "labels.json"
+    labels.write_text(json.dumps({"generator": "snipmood-synth/1", "seed": seed, "samples": manifest}, indent=1))
+    return labels
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate labeled synthetic chat screenshots.")
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--count", type=int, default=100)
+    parser.add_argument("--seed", type=int, default=1)
+    args = parser.parse_args(argv)
+    labels = write_dataset(args.out, args.count, args.seed)
+    print(f"wrote {args.count} images and {labels}")
+    return 0

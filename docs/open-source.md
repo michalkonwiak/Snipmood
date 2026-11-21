@@ -45,7 +45,7 @@ Model weights, fonts, gradients, and decorative images follow the dependency rul
 ## Test fixture policy
 
 - Only synthetic images and text in the repo.
-- Generators live in `tools/synth`, so fixtures can be rebuilt and reviewed.
+- Generators live in `tools/src/snipmood_tools` (`snipmood-synth`, `coordinate-fixture`), so fixtures can be rebuilt and reviewed.
 - Fake identifiers only. Use `example.com`, `example.org`, and reserved or clearly invalid phone ranges.
 - No real faces unless generated and licensed for redistribution.
 - A pull request that adds a fixture states how it was generated.
