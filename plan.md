@@ -80,7 +80,7 @@ A task is `DONE` only when all of these hold:
 - Depends on: none
 - Objective: Decide the project license and the Android application id.
 - Value: Contributions can be accepted. The package name is fixed before code depends on it.
-- Scope: Choose between Apache-2.0 and GPL-3.0 using [docs/open-source.md](docs/open-source.md#license). Choose an application id (for example, a reverse domain the owner controls). Confirm or reject [ADR-0001](docs/adr/0001-technology-stack.md).
+- Scope: Choose between Apache-2.0 and GPL-3.0 using [docs/open-source.md](docs/open-source.md#license). Confirm or replace the provisional application id `io.github.michalkonwiak.snipmood`. Name the physical reference device for [docs/performance.md](docs/performance.md#reference-device). Confirm or reject [ADR-0001](docs/adr/0001-technology-stack.md).
 - Out of scope: Writing code.
 - Modules: none
 - Guidance: The license choice depends on whether ML Kit stays an option for M5.
@@ -93,12 +93,12 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-002: Gradle project skeleton
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: none (uses a placeholder application id `dev.snipmood.placeholder` until SNIP-M0-001 is done)
 - Objective: Create a buildable Android project with the three modules and an empty Compose screen.
 - Value: Every later task has a place to put code and a build to run.
-- Scope: `git init` if the directory is not a repository. Gradle wrapper, `settings.gradle.kts`, version catalog `gradle/libs.versions.toml`, modules `core` (Kotlin JVM), `render` (Android library), and `app` (Android application with one Compose activity showing the text "Snipmood"). `minSdk` 28, `targetSdk` 36, `compileSdk` 36. Kotlin and AGP versions current and stable at the time of the task. `.gitignore`. Choose the reference device and record it in [docs/performance.md](docs/performance.md#reference-device).
+- Scope: `git init` if the directory is not a repository. Gradle wrapper, `settings.gradle.kts`, version catalog `gradle/libs.versions.toml`, modules `core` (Kotlin JVM), `render` (Android library), and `app` (Android application with one Compose activity showing the text "Snipmood"). `minSdk` 28, `targetSdk` 36, `compileSdk` 37.1 (see [ADR-0001](docs/adr/0001-technology-stack.md)). Kotlin and AGP versions current and stable at the time of the task. `.gitignore`. Choose the reference device and record it in [docs/performance.md](docs/performance.md#reference-device).
 - Out of scope: Features, CI, tests beyond one smoke test per module.
 - Modules: root, `core`, `render`, `app`
 - Guidance: Use the Kotlin Gradle DSL. Keep the build logic in the module build files. A convention plugin is not needed for three modules.
@@ -107,7 +107,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: The generated manifest has no `uses-permission` entries. Remove any the template adds.
 - Done when: project DoD.
 - References: [ADR-0001](docs/adr/0001-technology-stack.md), [docs/architecture.md](docs/architecture.md#repository-layout-target-after-m0)
-- Evidence: pending
+- Evidence: `./gradlew assembleDebug :core:test` with JDK 21.0.13 and AGP 9.5.2: BUILD SUCCESSFUL, `ImageSizeTest` 2 of 2 passed. Debug APK installed and launched on emulators `snip28` (API 28, `default` image) and `snip36` (API 36, `google_apis` image). `am start -W` reported the resumed `MainActivity` and the screenshots show "Snipmood". Deviations: the merged manifest holds one permission, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` from `androidx.core` (see [ADR-0002](docs/adr/0002-offline-first-architecture.md)). `compileSdk` is 37.1, not 36. The application id is `io.github.michalkonwiak.snipmood` (provisional, see the decision log). The reference device is not chosen, because it must be a physical phone the owner has. That choice moves to SNIP-M0-001.
 
 ### SNIP-M0-003: Enforce module boundaries
 
@@ -962,6 +962,8 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | Session copy in `noBackupFilesDir`, 24-hour sweep, no project history. | [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md) |
 | 2026-11-21 | Smart Hide runtime chosen by measurement in M5 (proposed). | [ADR-0005](docs/adr/0005-local-ai-strategy.md) |
 | 2026-11-21 | Walking-skeleton export moved into M1 so export security tests run from the first exportable build. | This file, M1 |
+| 2026-11-21 | Provisional application id `io.github.michalkonwiak.snipmood`, based on the owner's GitHub account. SNIP-M0-001 confirms or replaces it. | SNIP-M0-002 |
+| 2026-11-21 | `compileSdk` 37.1, because current AndroidX libraries require it. `targetSdk` stays 36. | [ADR-0001](docs/adr/0001-technology-stack.md) |
 
 ## Progress summary
 
@@ -969,7 +971,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 0 | 0 | 0 | 9 |
+| M0 | 9 | 1 | 0 | 0 | 8 |
 | M1 | 7 | 0 | 0 | 0 | 7 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
@@ -977,4 +979,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M0-002 (SNIP-M0-001 is an owner task and runs in parallel).
+Next executable task: SNIP-M0-003 (SNIP-M0-001 is an owner task and runs in parallel).

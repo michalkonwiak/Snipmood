@@ -37,13 +37,15 @@ If two documents disagree, the canonical file wins, and you fix the other one in
 
 ## Commands
 
-The Android project does not exist yet. SNIP-M0-002 creates it. Until then, the only check is the docs checker:
+The build needs JDK 21 and an Android SDK with platform `android-37.1`. Set `JAVA_HOME` and `ANDROID_HOME`, or put `sdk.dir` in `local.properties`, which git ignores.
 
 ```sh
-python3 tools/check_docs.py
+./gradlew assembleDebug        # build the app
+./gradlew :core:test           # domain unit tests
+python3 tools/check_docs.py    # docs and plan consistency
 ```
 
-After M0, the expected commands are `./gradlew check`, `./gradlew :app:checkReleaseManifest`, and `uv run pytest` in `tools/`. Update this section when they exist.
+Later M0 tasks add `./gradlew check`, `./gradlew :app:checkReleaseManifest`, and `uv run pytest` in `tools/`. Update this section when they exist.
 
 ## Picking the next task
 
