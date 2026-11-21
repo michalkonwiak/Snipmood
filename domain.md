@@ -36,6 +36,8 @@ The decoder applies EXIF orientation once, so encoded space never leaks past the
 - A rect converted from source space into any smaller or equal raster space rounds **outward**: floor for left and top, ceil for right and bottom. Outward rounding guarantees that every source pixel inside a redaction is covered in the target raster.
 - A rect converted from viewport space into source space (user input) rounds to the nearest pixel and is then clamped to the image bounds.
 
+The functions in `core/Geometry.kt` implement these rules. `PixelRect.scaledOutward(scale, target)` maps source space into a raster at scale 1 or below. `ViewTransform.toSourceRect(a, b)` turns two viewport points from a gesture into a source rect. `ContentMapping(crop, rotation, placement)` maps source space through crop and quarter-turn rotation into a placement rect in output space and back, and `FloatRect.outwardPixels(bounds)` turns a mapped rect into covering output pixels.
+
 ## Core types
 
 Types are written in Kotlin-like notation. `core` is a pure Kotlin JVM module, so every type below is testable without Android unless marked otherwise.
