@@ -10,6 +10,7 @@ class MainActivity : ComponentActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		SafeLog.info(LogEvent.APP_STARTED)
+		android.util.Log.d("probe", "probe")
 		setContent { SnipmoodApp() }
 	}
 }
