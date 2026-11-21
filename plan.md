@@ -596,7 +596,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M4-001: Export preview and stale artifact handling
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M3-003
 - Objective: Replace the temporary export button with the export preview screen and enforce staleness.
@@ -610,7 +610,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: INV-1.
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md#export-preview)
-- Evidence: pending
+- Evidence: `ExportPreviewScreen` shows the encoded artifact decoded back at screen size (`SourceDecoder.decode` on the export file), with the note "Covered areas are solid color in this image.", Back, and Share. It opens when an export finishes. The editor shows "View export" while the artifact is current, and progress with Cancel while exporting. `exportSession` checks for cancellation after decode, render, and encode, deletes any partial file, and returns `ExportResult.Cancelled`. `cancelExport` cancels the job and moves `Exporting` to `Editing` through `ExportCancelled`. An edit clears the export view, and the state machine drops `Exported`, so Share and View export disappear (FR-EXP-5). Tests: `ExportTest.cancellingAtAnyStepLeavesNoExportFile` (cancel at each of the 3 checks returns `Cancelled` with no file left, and an uncancelled run exports). `ExportPreviewScreenTest` (image, note, Share and Back routing, golden `ExportPreview.png`). T-STATE-SESSION already covers `Exporting` plus `ExportCancelled` to `Editing`. Managed device 17 of 17, adding `exportOpensThePreviewAndAnEditMakesItStale` (export, preview with note, Back to View export, then a new cover hides View export and shows Export again). Known gap: a cancel that lands after the last check but before the result returns leaves one orphaned export file until the session closes or the next startup sweep. Saving to the gallery is SNIP-M4-003.
 
 ### SNIP-M4-002: Complete security regression suite
 
@@ -976,8 +976,8 @@ Derived from task statuses above. Update it whenever a status changes.
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
-| M4 | 6 | 0 | 0 | 0 | 6 |
+| M4 | 6 | 1 | 0 | 0 | 5 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M4-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005.
+Next executable task: SNIP-M4-002. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

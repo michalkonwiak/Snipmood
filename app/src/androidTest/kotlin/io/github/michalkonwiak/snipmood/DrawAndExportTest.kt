@@ -158,6 +158,23 @@ class DrawAndExportTest {
 	}
 
 	@Test
+	fun exportOpensThePreviewAndAnEditMakesItStale() {
+		openWhiteScreenshot {
+			export()
+			compose.onNodeWithText("Covered areas are solid color in this image.").assertExists()
+			compose.onNodeWithContentDescription("Exported image").assertExists()
+			compose.onNodeWithText("Back").performClick()
+			compose.onNodeWithText("View export").assertExists()
+			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
+				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
+			}
+			compose.waitForIdle()
+			assertEquals(0, compose.onAllNodesWithTextCount("View export"))
+			assertEquals(1, compose.onAllNodesWithTextCount("Export"))
+		}
+	}
+
+	@Test
 	fun undoneCoverIsNotInTheExport() {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {

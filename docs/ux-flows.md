@@ -58,7 +58,7 @@ One button, "Got it".
 
 ## Export preview
 
-Shows the actual export at fit-to-screen size, rendered by the export pipeline. If the user goes back and edits, Save and Share stay disabled until a new export finishes (FR-EXP-5). A small note under the image says "Covered areas are solid color in this image."
+Opens automatically when an export finishes. It shows the exported PNG itself, decoded back at screen size, so it is the artifact and not a separate render. Back returns to the editor, where "View export" reopens it while the export is current. During export, the editor shows progress and a Cancel button. If the user goes back and edits, Save and Share stay disabled until a new export finishes (FR-EXP-5). A small note under the image says "Covered areas are solid color in this image."
 
 ## Loading states
 

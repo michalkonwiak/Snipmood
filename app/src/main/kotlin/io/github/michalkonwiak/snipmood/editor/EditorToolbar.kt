@@ -45,6 +45,8 @@ data class EditorActions(
 	val onResetCrop: () -> Unit = {},
 	val onPreset: (PresetId) -> Unit = {},
 	val onStyle: (Style) -> Unit = {},
+	val onShowExport: (Boolean) -> Unit = {},
+	val onCancelExport: () -> Unit = {},
 )
 
 data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)

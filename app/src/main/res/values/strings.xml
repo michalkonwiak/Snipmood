@@ -73,4 +73,10 @@
 	<string name="background_grape">Grape gradient</string>
 	<string name="style_caption">Caption</string>
 	<string name="style_caption_count">%1$d/%2$d</string>
+	<string name="export_preview_title">Ready to share</string>
+	<string name="export_preview_image">Exported image</string>
+	<string name="export_preview_note">Covered areas are solid color in this image.</string>
+	<string name="back_to_editing">Back</string>
+	<string name="view_export">View export</string>
+	<string name="cancel_export">Cancel</string>
 </resources>

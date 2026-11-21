@@ -25,19 +25,29 @@ sealed interface ExportResult {
 	data class Exported(val artifact: ExportArtifact) : ExportResult
 
 	data class Failed(val reason: FailureReason) : ExportResult
+
+	data object Cancelled : ExportResult
 }
 
-fun exportSession(exporting: SessionState.Exporting, store: SessionStore, captionTypeface: Typeface = Typeface.DEFAULT): ExportResult {
+fun exportSession(
+	exporting: SessionState.Exporting,
+	store: SessionStore,
+	captionTypeface: Typeface = Typeface.DEFAULT,
+	isCancelled: () -> Boolean = { false },
+): ExportResult {
 	val source = exporting.editing.source
 	val input = when (val decoded = SourceDecoder.decode(store.sourceFile(source.sessionId))) {
 		is DecodeResult.Decoded -> decoded.bitmap
 		is DecodeResult.Failed -> return ExportResult.Failed(decoded.reason)
 	}
+	if (isCancelled()) return ExportResult.Cancelled
 	val file = store.newExportFile(source.sessionId)
 	return try {
 		val plan = planRender(exporting.editing.history.current, RenderTarget.Export)
 		val output = RenderExecutor.execute(plan, input, captionTypeface)
+		if (isCancelled()) return ExportResult.Cancelled.also { file.delete() }
 		file.outputStream().use { PngEncoder.encode(output, it) }
+		if (isCancelled()) return ExportResult.Cancelled.also { file.delete() }
 		ExportResult.Exported(
 			ExportArtifact(source.sessionId, exporting.revision, ImageSize(output.width, output.height), sha256(file), file.name),
 		)

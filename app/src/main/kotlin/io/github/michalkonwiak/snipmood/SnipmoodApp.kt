@@ -51,6 +51,12 @@ fun SnipmoodApp(
 				FirstRunScreen(onDone = onFirstRunDone)
 				return@Surface
 			}
+			val exportedSession = (state as? HomeState.Open)?.session as? SessionState.Exported
+			val exportView = (state as? HomeState.Open)?.exportView
+			if (state is HomeState.Open && state.showingExport && exportedSession != null && exportView != null) {
+				ExportPreviewScreen(exportView, onBack = { editor.onShowExport(false) }, onShare = { onShare(exportedSession.artifact) })
+				return@Surface
+			}
 			Column(
 				modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
 				verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
@@ -97,9 +103,12 @@ fun SnipmoodApp(
 					}
 					Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 						OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close_screenshot)) }
-						when (val session = state.session) {
-							is SessionState.Exported -> Button(onClick = { onShare(session.artifact) }) { Text(stringResource(R.string.share)) }
-							is SessionState.Exporting -> CircularProgressIndicator()
+						when (state.session) {
+							is SessionState.Exported -> Button(onClick = { editor.onShowExport(true) }) { Text(stringResource(R.string.view_export)) }
+							is SessionState.Exporting -> {
+								CircularProgressIndicator()
+								TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
+							}
 							else -> Button(onClick = onExport) { Text(stringResource(R.string.export)) }
 						}
 					}
