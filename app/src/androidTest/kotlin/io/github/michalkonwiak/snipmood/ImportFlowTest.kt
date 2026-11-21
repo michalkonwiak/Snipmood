@@ -21,6 +21,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import org.hamcrest.Matchers.not
 import io.github.michalkonwiak.snipmood.settings.AppSettings
+import androidx.test.filters.SdkSuppress
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -51,8 +52,9 @@ class ImportFlowTest {
 	}
 
 	@Test
-	fun sharedImageIsCopiedIntoOneSession() {
-		val (uri, bytes) = insertImage()
+	@SdkSuppress(minSdkVersion = 29)
+	fun sharedMediaStoreImageIsCopiedIntoOneSession() {
+		val (uri, bytes) = insertMediaStoreImage()
 		val share = Intent(Intent.ACTION_SEND)
 			.setClass(context, MainActivity::class.java)
 			.setType("image/png")
@@ -135,7 +137,14 @@ class ImportFlowTest {
 		assertArrayEquals(bytes, File(sessions.single(), "source").readBytes())
 	}
 
+	private var fixtureCount = 0
+
 	private fun insertImage(): Pair<Uri, ByteArray> {
+		val name = if (fixtureCount++ % 2 == 0) "white-32x24.png" else "green-32x24.png"
+		return FixtureProvider.uri(name) to FixtureProvider.fixturePng(name)
+	}
+
+	private fun insertMediaStoreImage(): Pair<Uri, ByteArray> {
 		val bitmap = Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 120, 40 * inserted.size)) }
 		val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
 		val values = ContentValues().apply {

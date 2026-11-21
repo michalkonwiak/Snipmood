@@ -1,12 +1,9 @@
 package io.github.michalkonwiak.snipmood
 
-import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.net.Uri
-import android.provider.MediaStore
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -50,7 +47,6 @@ class DrawAndExportTest {
 
 	private val context = InstrumentationRegistry.getInstrumentation().targetContext
 	private val exportsDir = File(context.cacheDir, "exports")
-	private val inserted = mutableListOf<Uri>()
 
 	@Before
 	fun setUp() {
@@ -62,7 +58,6 @@ class DrawAndExportTest {
 
 	@After
 	fun cleanUp() {
-		inserted.forEach { context.contentResolver.delete(it, null, null) }
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
 	}
@@ -186,22 +181,12 @@ class DrawAndExportTest {
 	}
 
 	private fun openWhiteScreenshot(body: () -> Unit) {
-		val bitmap = Bitmap.createBitmap(540, 1200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
-		val values = ContentValues().apply {
-			put(MediaStore.Images.Media.DISPLAY_NAME, "snipmood-draw-${System.nanoTime()}.png")
-			put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-			put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SnipmoodTest")
-		}
-		val uri = context.contentResolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)!!
-		inserted += uri
-		context.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 		val share = Intent(Intent.ACTION_SEND)
 			.setClass(context, MainActivity::class.java)
 			.setType("image/png")
-			.putExtra(Intent.EXTRA_STREAM, uri)
-			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("white-540x1200.png"))
 		ActivityScenario.launch<MainActivity>(share).use {
-			compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1 }
+			compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1 }
 			body()
 		}
 	}

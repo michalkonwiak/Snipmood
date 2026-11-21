@@ -44,6 +44,32 @@ android {
 					systemImageSource = "google"
 					testedAbi = "x86_64"
 				}
+				create("api34") {
+					device = "Pixel 5"
+					apiLevel = 34
+					systemImageSource = "aosp-atd"
+					testedAbi = "x86_64"
+				}
+				create("api31") {
+					device = "Pixel 5"
+					apiLevel = 31
+					systemImageSource = "aosp-atd"
+					testedAbi = "x86_64"
+				}
+				create("api28") {
+					device = "Pixel 5"
+					apiLevel = 28
+					systemImageSource = "aosp"
+					testedAbi = "x86_64"
+				}
+			}
+			groups {
+				create("matrix") {
+					targetDevices.add(localDevices["api28"])
+					targetDevices.add(localDevices["api31"])
+					targetDevices.add(localDevices["api34"])
+					targetDevices.add(localDevices["api36"])
+				}
 			}
 		}
 	}

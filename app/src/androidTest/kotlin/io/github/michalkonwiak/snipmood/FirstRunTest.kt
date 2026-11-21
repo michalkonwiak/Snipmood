@@ -1,11 +1,8 @@
 package io.github.michalkonwiak.snipmood
 
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
-import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -27,7 +24,6 @@ class FirstRunTest {
 	val compose = createEmptyComposeRule()
 
 	private val context = InstrumentationRegistry.getInstrumentation().targetContext
-	private val inserted = mutableListOf<Uri>()
 
 	@Before
 	fun resetFirstRun() {
@@ -37,7 +33,6 @@ class FirstRunTest {
 
 	@After
 	fun cleanUp() {
-		inserted.forEach { context.contentResolver.delete(it, null, null) }
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 	}
 
@@ -84,16 +79,5 @@ class FirstRunTest {
 		compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithTextCount(text) == 1 }
 	}
 
-	private fun insertImage(): Uri {
-		val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
-		val values = ContentValues().apply {
-			put(MediaStore.Images.Media.DISPLAY_NAME, "snipmood-first-run-${System.nanoTime()}.png")
-			put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-			put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SnipmoodTest")
-		}
-		val uri = context.contentResolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)!!
-		inserted += uri
-		context.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-		return uri
-	}
+	private fun insertImage(): Uri = FixtureProvider.uri("green-16x16.png")
 }

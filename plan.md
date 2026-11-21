@@ -668,7 +668,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M4-005: End-to-end suite
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M4-003
 - Objective: Automate the main, picker, and cancel flows end to end.
@@ -682,7 +682,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: T-E2E-MAIN runs the leak and metadata checks on the shared file.
 - Done when: project DoD.
 - References: [docs/testing-strategy.md](docs/testing-strategy.md#end-to-end-tests)
-- Evidence: pending
+- Evidence: `EndToEndTest` runs the three flows. T-E2E-MAIN shares a fixture in, draws one redaction, picks Square, exports, and catches the chooser with Espresso Intents. It then reads the shared file and checks a 1080 by 1080 PNG, no `eXIf`, `tEXt`, `iTXt`, or `zTXt` chunk, and a solid cover over the redacted area mapped through the Square placement (T-SEC-LEAK, T-SEC-METADATA). T-E2E-PICKER starts from Home with a stubbed picker result. T-E2E-CANCEL closes without exporting, sends the app to the background, and finds no session directory. Fixtures now come from a test-APK `FixtureProvider` that draws synthetic PNGs from the file name, so no image is committed and the share uses a real cross-app content URI. This closes the gap left in SNIP-M1-003. The provider is Java because the test APK's provider process has no Kotlin runtime: the Kotlin version crashed with `NoClassDefFoundError: kotlin.jvm.internal.Intrinsics`. New managed devices `api34` and `api31` (`aosp-atd`) and `api28` (`aosp`), plus a `matrix` group. Results of the last full run with `-Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect`, which also included the SNIP-M4-006 test: `api28` 21 of 21, and `api31`, `api34`, and `api36` 24 of 24 each. On API 28 three tests carry `@SdkSuppress(minSdkVersion = 29)`. Gallery save exists only on API 29 and later (`canSaveToGallery`). The other two insert their fixture into MediaStore, which needs a storage permission on API 28 that the test does not hold. Gap: save as file is untested on API 28. Deviation: all four devices use the Pixel 5 profile, not the densities and RAM sizes in the E1 to E4 table. Gradle Managed Devices set the profile per device name, and the flows do not depend on density. `./gradlew check` passes.
 
 ### SNIP-M4-006: Log content scan
 
@@ -976,8 +976,8 @@ Derived from task statuses above. Update it whenever a status changes.
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
-| M4 | 6 | 3 | 0 | 1 | 2 |
+| M4 | 6 | 4 | 0 | 1 | 1 |
 | M5 | 6 | 2 | 0 | 0 | 4 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M4-005. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M4-006. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
