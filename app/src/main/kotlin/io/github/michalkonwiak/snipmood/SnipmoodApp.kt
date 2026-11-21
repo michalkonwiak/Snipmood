@@ -21,7 +21,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.SessionState
-import io.github.michalkonwiak.snipmood.editor.ZoomableImage
+import io.github.michalkonwiak.snipmood.editor.EditorActions
+import io.github.michalkonwiak.snipmood.editor.EditorCanvas
+import io.github.michalkonwiak.snipmood.editor.EditorToolbar
 import io.github.michalkonwiak.snipmood.ui.diagnosticCode
 import io.github.michalkonwiak.snipmood.ui.messageRes
 
@@ -36,6 +38,7 @@ fun SnipmoodApp(
 	onClose: () -> Unit,
 	onExport: () -> Unit,
 	onShare: (ExportArtifact) -> Unit,
+	editor: EditorActions = EditorActions(),
 ) {
 	MaterialTheme {
 		Surface(Modifier.fillMaxSize()) {
@@ -55,12 +58,19 @@ fun SnipmoodApp(
 						OutlinedButton(onClick = onResume) { Text(stringResource(R.string.continue_editing)) }
 					}
 					HomeState.Importing -> CircularProgressIndicator()
-					is HomeState.Open -> ZoomableImage(
-						preview = state.previews.rendered,
-						sourceSize = state.sourceSize,
-						description = stringResource(R.string.imported_screenshot),
-						modifier = Modifier.weight(1f).fillMaxWidth(),
-					)
+					is HomeState.Open -> {
+						val history = state.history
+						EditorCanvas(
+							rendered = state.previews.rendered,
+							document = (history ?: return@Column).current,
+							selected = state.selected,
+							fill = state.fill,
+							description = stringResource(R.string.imported_screenshot),
+							onGesture = editor.onGesture,
+							modifier = Modifier.weight(1f).fillMaxWidth(),
+						)
+						EditorToolbar(state, history, editor)
+					}
 					is HomeState.Failed -> Text(
 						stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
 						textAlign = TextAlign.Center,
