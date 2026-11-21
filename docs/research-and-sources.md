@@ -1,0 +1,50 @@
+# Research and sources
+
+This document records which external facts the other documents rely on, where each came from, and which still need checking. "Checked" means a web search on the date shown returned this information from the listed source. The summaries were read through search results, not by reading each page in full, so re-read the page before relying on exact wording.
+
+## Checked on 2026-11-21
+
+| Claim | Source | Used in |
+|---|---|---|
+| The Photo Picker is backported through Google Play services to Android 4.4 and later. AndroidX `PickVisualMedia` falls back to `ACTION_OPEN_DOCUMENT` when the picker is unavailable. `isPhotoPickerAvailable()` reports availability. | [Android Developers, Photo picker](https://developer.android.com/training/data-storage/shared/photo-picker), [Android Developers Blog, Photo picker everywhere (2023)](https://android-developers.googleblog.com/2023/04/photo-picker-everywhere.html) | FR-IMP-1, A-7 |
+| New apps and updates on Google Play (phone) must target API 36 from 31 August 2026. | [Play Console Help, target API level](https://support.google.com/googleplay/android-developer/answer/11926878), [Android Developers, target SDK](https://developer.android.com/google/play/requirements/target-sdk) | ADR-0001, legal-compliance |
+| Capacitor 8 is the active major version, released 8 December 2025. Capacitor 7 support ends 8 December 2026. | [Capacitor support policy](https://capacitorjs.com/docs/main/reference/support-policy) | ADR-0001 (alternative A) |
+| Apps targeting API 31 or later use `android:dataExtractionRules` with separate `cloud-backup` and `device-transfer` sections. On Android 12 and later, `allowBackup="false"` does not stop device-to-device transfer. A `fullBackupContent` file is still needed for Android 11 and earlier. | [Android Developers, Auto Backup](https://developer.android.com/identity/data/autobackup), [Android Developers, backup best practices](https://developer.android.com/privacy-and-security/risks/backup-best-practices) | ADR-0004, privacy-security threat 7 |
+| OWASP MASVS v2.1 has eight control groups, including MASVS-STORAGE and MASVS-PRIVACY. MASVS-PRIVACY is being reworked. | [OWASP MASVS releases](https://github.com/OWASP/owasp-masvs/releases), [OWASP Developer Guide, MAS requirements](https://devguide.owasp.org/03-requirements/06-mas) | privacy-security |
+| ML Kit processes image input on the device and does not send inputs or outputs to Google. ML Kit sends usage and performance metrics, device information, API configuration, and error codes to Google. Developers must disclose this in the Play Data safety form. | [ML Kit Terms and Privacy](https://developers.google.com/ml-kit/terms), [ML Kit Android data disclosure](https://developers.google.com/ml-kit/android-data-disclosure) | ADR-0002, ADR-0005 |
+| ML Kit Text Recognition v2 offers bundled and unbundled installation paths. | [ML Kit Text Recognition v2](https://developers.google.com/ml-kit/vision/text-recognition/v2), [ML Kit installation paths](https://developers.google.com/ml-kit/tips/installation-paths) | ADR-0005 |
+| Tesseract and Tess4J are Apache-2.0. Tesseract4Android is reported as Apache-2.0. PaddleOCR is Apache-2.0. | [Tess4J](https://tess4j.sourceforge.net/), [Tesseract4Android](https://github.com/Akylas/Tesseract4Android), [PP-OCRv5 mobile rec ONNX model card](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx) | ADR-0005, open-source |
+
+## Not found or inconclusive
+
+| Question | Result | Next step |
+|---|---|---|
+| Can a Capacitor 8 production build run without the `INTERNET` permission? | No official answer found. Forum reports suggest yes for bundled assets. | Moot after ADR-0001. Re-check only if the stack decision is revisited. |
+| Capacitor 8 `minSdk` | Third-party source says 24. Not confirmed officially. | Same as above. |
+| Size of ML Kit bundled text recognition model | Search summary was unclear. | Measure with `bundletool` in SNIP-M5-002 if ML Kit is evaluated. |
+
+## Claims from prior knowledge that need checking
+
+These were written from general knowledge, not from a source checked during this pass. Each one is used somewhere in the docs. Verify it in the task that first depends on it.
+
+| Claim | Verify in |
+|---|---|
+| `ImageDecoder` is available from API 28, supports `OnHeaderDecodedListener`, target size, software allocation, and HEIF. | SNIP-M1-003 |
+| An `ACTION_SEND` URI grant lasts while the receiving activity is alive, which is why the source must be copied. | SNIP-M1-002 |
+| `Bitmap.compress(PNG)` writes no EXIF and no text chunks. | SNIP-M1-005 (T-SEC-METADATA proves it) |
+| Saving to `MediaStore` on API 29 and later needs no permission. | SNIP-M4-003 |
+| Robolectric `@GraphicsMode(NATIVE)` supports `Bitmap`, `Canvas`, `ImageDecoder`, and `Bitmap.compress` on Linux CI. | SNIP-M0-006 |
+| Roborazzi and Kotest property testing are Apache-2.0 and work with the chosen AGP and Kotlin versions. | SNIP-M0-006 |
+| ZXing and libphonenumber are Apache-2.0. | SNIP-M5-003 |
+| MediaPipe face detection runs offline with Apache-2.0 code and models. | SNIP-M5-002 |
+| Poland's age of digital consent under Article 8 GDPR. | SNIP-M6-005 (legal review) |
+| Article 81 of the Polish Copyright Act, Articles 23 and 24 of the Civil Code, and Article 49 of the Constitution apply as described in [legal-compliance.md](legal-compliance.md). | SNIP-M6-005 (legal review) |
+| Google Play requires a privacy policy URL for every app. | SNIP-M6-006 |
+
+## Dependency network review
+
+Record every dependency that contains network code or merges a network permission into the manifest, and how the app handles it. The list is empty because there are no dependencies yet.
+
+| Dependency | Version | Network behavior | Handling | Checked |
+|---|---|---|---|---|
+| (none yet) | | | | |

@@ -1,0 +1,980 @@
+# Snipmood implementation plan
+
+This file is the canonical source of truth for implementation progress. A task's status here is its real status. Rules for working on tasks are in [AGENTS.md](AGENTS.md).
+
+## Project overview
+
+Snipmood is an Android app that turns screenshots into styled Story, square, and chat-card images and lets the user cover sensitive areas with solid redactions before sharing. It runs fully offline, has no backend, and declares no network permission. The engineering goals are that redactions are provably burned into exported pixels, that the source image never leaves the app, and that every privacy claim has an automated test.
+
+Stack: Kotlin and Jetpack Compose, modules `core`, `render`, and `app` ([ADR-0001](docs/adr/0001-technology-stack.md)). Domain model: [domain.md](domain.md). Requirements: [docs/requirements.md](docs/requirements.md).
+
+## Global non-negotiable requirements
+
+Every task must keep these true. A task that cannot must stop and be marked `BLOCKED` with the reason.
+
+1. No `INTERNET` or other network permission in any build ([ADR-0002](docs/adr/0002-offline-first-architecture.md)).
+2. No screenshot content, edit document, caption, or detection text leaves the device, appears in logs, or reaches the clipboard (INV-9).
+3. Share and save accept only a current `ExportArtifact` (INV-1, INV-5).
+4. Redactions are stored in source space and burned in before any scaling (INV-2, INV-3, [ADR-0003](docs/adr/0003-image-processing-pipeline.md)).
+5. Source files and exports follow the lifecycle in [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md) (INV-6).
+6. `core` has no Android dependency.
+7. No new dependency without the checklist in [docs/open-source.md](docs/open-source.md#dependency-rule).
+8. No UI copy or documentation claims anonymity, guaranteed privacy, or complete detection ([docs/legal-compliance.md](docs/legal-compliance.md#claims-the-product-must-not-make)).
+
+## Status model
+
+| Status | Meaning |
+|---|---|
+| `TODO` | Not started. Ready when every dependency is `DONE`. |
+| `IN_PROGRESS` | One agent or person is working on it. Name them in the evidence field. |
+| `BLOCKED` | Cannot continue. The evidence field says why and what unblocks it. |
+| `DONE` | Acceptance criteria met, required tests pass, evidence recorded. |
+
+Priority is `P0` (MVP blocker), `P1` (MVP if time allows), or `P2` (Post-MVP).
+
+## Architectural dependencies
+
+```text
+M0 foundation ─▶ M1 import and walking-skeleton export ─▶ M2 masking ─▶ M3 templates ─▶ M4 export hardening ─▶ M6 beta
+                                                                                                 │
+                                                                                                 └─▶ M5 Smart Hide (Post-MVP, may ship after beta)
+```
+
+- The Gradle skeleton (SNIP-M0-002) comes before every code task.
+- Test infrastructure (SNIP-M0-006) comes before any render or security test.
+- A minimal secure export path exists in M1 (SNIP-M1-005), so that metadata, share, and provider tests run from the first image the app can export. Every later milestone keeps them green.
+- M6 does not depend on M5. The MVP release must not need Smart Hide.
+
+## Execution instructions
+
+1. **Select.** Pick the first task in file order whose status is `TODO` and whose dependencies are all `DONE`. Skip tasks marked as owner tasks unless you are the owner.
+2. **Check dependencies.** Confirm each dependency is `DONE` and its evidence is present. If evidence is missing, stop and report it.
+3. **Read.** Read the documents in the task's references and the existing code in the affected modules.
+4. **Set status.** Change the status to `IN_PROGRESS` and name yourself in the evidence field.
+5. **Implement the smallest change** that meets the acceptance criteria. Stay inside the scope.
+6. **Run checks.** Run the required tests and the CI gates that exist at that point. Record exact commands and results.
+7. **Update the plan.** Set `DONE` with evidence, or `BLOCKED` with the reason. Add a decision log entry if you changed the plan. Update the progress summary.
+8. **Report and stop.** Report what changed, the evidence, and anything the next task needs to know. Do not start the next task.
+
+## Definition of Done (project-wide)
+
+A task is `DONE` only when all of these hold:
+
+- Every acceptance criterion is met and demonstrated.
+- The required tests exist, run in CI or locally with a recorded command, and pass.
+- All CI gates that exist at that commit pass.
+- No new lint warnings in changed files.
+- No dependency was added without the dependency checklist.
+- Docs that describe changed behavior are updated in the same change, including [domain.md](domain.md) if a domain type changed.
+- The evidence field records commit, commands, and results. "Tests pass" without a command is not evidence.
+
+---
+
+## M0: Engineering foundation
+
+### SNIP-M0-001: Owner decisions for license and application id
+
+- Status: TODO
+- Priority: P0
+- Owner task: yes (project owner)
+- Depends on: none
+- Objective: Decide the project license and the Android application id.
+- Value: Contributions can be accepted. The package name is fixed before code depends on it.
+- Scope: Choose between Apache-2.0 and GPL-3.0 using [docs/open-source.md](docs/open-source.md#license). Choose an application id (for example, a reverse domain the owner controls). Confirm or reject [ADR-0001](docs/adr/0001-technology-stack.md).
+- Out of scope: Writing code.
+- Modules: none
+- Guidance: The license choice depends on whether ML Kit stays an option for M5.
+- Acceptance criteria: The decisions are recorded in the decision log of this file. `LICENSE` is added with the verbatim official text.
+- Tests: none
+- Security and privacy: none
+- Done when: project DoD, plus the decision log entry exists.
+- References: [docs/open-source.md](docs/open-source.md), [ADR-0001](docs/adr/0001-technology-stack.md)
+- Evidence: pending
+
+### SNIP-M0-002: Gradle project skeleton
+
+- Status: TODO
+- Priority: P0
+- Depends on: none (uses a placeholder application id `dev.snipmood.placeholder` until SNIP-M0-001 is done)
+- Objective: Create a buildable Android project with the three modules and an empty Compose screen.
+- Value: Every later task has a place to put code and a build to run.
+- Scope: `git init` if the directory is not a repository. Gradle wrapper, `settings.gradle.kts`, version catalog `gradle/libs.versions.toml`, modules `core` (Kotlin JVM), `render` (Android library), and `app` (Android application with one Compose activity showing the text "Snipmood"). `minSdk` 28, `targetSdk` 36, `compileSdk` 36. Kotlin and AGP versions current and stable at the time of the task. `.gitignore`. Choose the reference device and record it in [docs/performance.md](docs/performance.md#reference-device).
+- Out of scope: Features, CI, tests beyond one smoke test per module.
+- Modules: root, `core`, `render`, `app`
+- Guidance: Use the Kotlin Gradle DSL. Keep the build logic in the module build files. A convention plugin is not needed for three modules.
+- Acceptance criteria: `./gradlew assembleDebug` succeeds. The app installs and shows "Snipmood" on an API 28 and an API 36 emulator. `./gradlew :core:test` runs one passing test.
+- Tests: one smoke unit test in `core`.
+- Security and privacy: The generated manifest has no `uses-permission` entries. Remove any the template adds.
+- Done when: project DoD.
+- References: [ADR-0001](docs/adr/0001-technology-stack.md), [docs/architecture.md](docs/architecture.md#repository-layout-target-after-m0)
+- Evidence: pending
+
+### SNIP-M0-003: Enforce module boundaries
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M0-002
+- Objective: Make the build fail when `core` gains an Android dependency or when `app` imports `render` internals.
+- Value: The domain stays testable on the JVM. The single-renderer rule cannot erode.
+- Scope: `core` is a plain Kotlin JVM module, so Android APIs cannot compile there. Add a Gradle check that fails if `core` declares any `androidx` or Android dependency. Mark `render` classes `internal` except `decode`, `execute`, and the encoder.
+- Out of scope: Architecture test frameworks.
+- Modules: `core`, `render`, build scripts
+- Guidance: Prefer the compiler over a test. A JVM module already cannot see `android.*`.
+- Acceptance criteria: Adding `implementation("androidx.core:core-ktx:...")` to `core` fails the build with a clear message. Importing an `internal` `render` class from `app` fails compilation.
+- Tests: Record both failure cases in the evidence, then revert them.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [docs/architecture.md](docs/architecture.md#rules)
+- Evidence: pending
+
+### SNIP-M0-004: SafeLog and the log lint rule
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M0-002
+- Objective: Provide the only logging API and ban direct `android.util.Log`.
+- Value: User content cannot reach `logcat` by accident (INV-9).
+- Scope: `SafeLog` in `app` with an `enum class LogEvent` and numeric fields only. An Android lint check (custom lint module or a `lint.xml` plus a simple detector) that flags `android.util.Log` and `println` outside `SafeLog`. R8 rule that strips `SafeLog.debug` in release.
+- Out of scope: Crash reporting.
+- Modules: `app`, a `lint-rules` module if a custom detector is needed
+- Guidance: If a custom lint detector costs more than a small module, use a Gradle task that greps sources for `android.util.Log` and fails. Record the choice.
+- Acceptance criteria: A test file that calls `Log.d` fails `./gradlew lint` or the grep task. `SafeLog` has no `String` message parameter.
+- Tests: Lint or grep task test with a positive and a negative sample.
+- Security and privacy: Implements threat 8 in [docs/privacy-security.md](docs/privacy-security.md#threat-model).
+- Done when: project DoD.
+- References: [docs/architecture.md](docs/architecture.md#logging)
+- Evidence: pending
+
+### SNIP-M0-005: Manifest security baseline and permission check
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M0-002
+- Objective: Lock down the manifest and fail the build on any unexpected permission.
+- Value: The "no internet access" claim becomes a build-time fact (INV-10).
+- Scope: `allowBackup="false"`. `dataExtractionRules` XML excluding all domains for `cloud-backup` and `device-transfer`. `fullBackupContent` XML excluding all. Empty `tools/manifest_permissions_allowlist.txt`. A Gradle task that reads the merged release manifest and fails if any `uses-permission` is not in the allowlist, if `debuggable` is true, or if exported components differ from an expected list.
+- Out of scope: `FileProvider` (SNIP-M1-005).
+- Modules: `app`, build scripts, `tools/`
+- Guidance: Hook the task into `check`. Parse the merged manifest from the `process<Variant>Manifest` output.
+- Acceptance criteria: `./gradlew :app:checkReleaseManifest` passes on the clean project. Adding `<uses-permission android:name="android.permission.INTERNET"/>` makes it fail.
+- Tests: T-SEC-MANIFEST, T-SEC-BACKUP (static part).
+- Security and privacy: Implements threats 7, 14, 15, and 16.
+- Done when: project DoD.
+- References: [ADR-0002](docs/adr/0002-offline-first-architecture.md), [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md)
+- Evidence: pending
+
+### SNIP-M0-006: Test infrastructure spike
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M0-002
+- Objective: Prove which test tools work for each layer before tests depend on them.
+- Value: Resolves assumption A-4. Render and security tests have a known home.
+- Scope: JUnit 5 and Kotest property in `core`. Robolectric with `@GraphicsMode(NATIVE)` in `render`: decode a PNG with `ImageDecoder`, fill a rect on a `Canvas`, `Bitmap.compress` to PNG, decode the result, and compare pixels. Roborazzi capture of one Compose screen. One instrumented test on a Gradle Managed Device.
+- Out of scope: Real feature tests.
+- Modules: `core`, `render`, `app`
+- Guidance: If Robolectric native graphics cannot run `ImageDecoder`, record which APIs fail and move those tests to instrumented tests. Update [docs/testing-strategy.md](docs/testing-strategy.md#tools) either way.
+- Acceptance criteria: Each tool has one passing sample test, or a recorded reason it does not work. Testing strategy updated to match.
+- Tests: the samples above.
+- Security and privacy: none
+- Done when: project DoD, plus assumption A-4 updated in [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md).
+- References: [docs/testing-strategy.md](docs/testing-strategy.md)
+- Evidence: pending
+
+### SNIP-M0-007: Open-source repository files
+
+- Status: TODO
+- Priority: P1
+- Depends on: SNIP-M0-001
+- Objective: Add the contribution, conduct, security, and notice files and the GitHub templates.
+- Value: Contributors and security researchers know how to take part.
+- Scope: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, issue templates, PR template with the dependency and privacy checklists, Gradle license report plugin with an allowlist.
+- Out of scope: Release process.
+- Modules: root, `.github/`
+- Guidance: Copy the Contributor Covenant and the license verbatim from official sources.
+- Acceptance criteria: Files exist with project-specific content. The bug template warns against attaching unredacted screenshots. The license report task fails on a disallowed license.
+- Tests: Run the license report task. Record output.
+- Security and privacy: Implements threat 18.
+- Done when: project DoD.
+- References: [docs/open-source.md](docs/open-source.md)
+- Evidence: pending
+
+### SNIP-M0-008: Python tools project and docs checker
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M0-002
+- Objective: Set up `tools/` as a typed Python project and move the docs checker into it.
+- Value: Fixture generation, evaluation, and doc checks share one toolchain.
+- Scope: `tools/pyproject.toml` managed by `uv`, Python 3.12 or later, ruff, mypy in strict mode, pytest, Hypothesis. Move `tools/check_docs.py` into the project as a script entry point with tests. Add `tools/synth/coordinate_fixture.py`, which writes a PNG where each pixel's color encodes its coordinates (needed by T-SEC-LEAK).
+- Out of scope: Detection datasets (M5).
+- Modules: `tools/`, `fixtures/`
+- Guidance: Keep the docs checker on the standard library.
+- Acceptance criteria: `uv run pytest`, `uv run mypy .`, and `uv run ruff check .` pass in `tools/`. `uv run check-docs` passes on the repo. The coordinate fixture has no two equal pixels for sizes up to 4096 by 4096.
+- Tests: pytest for the checker and the fixture generator, with a Hypothesis property for pixel uniqueness.
+- Security and privacy: Fixtures are synthetic only.
+- Done when: project DoD.
+- References: [docs/open-source.md](docs/open-source.md#test-fixture-policy)
+- Evidence: pending
+
+### SNIP-M0-009: CI baseline
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M0-003, SNIP-M0-004, SNIP-M0-005, SNIP-M0-006, SNIP-M0-008
+- Objective: Run every existing gate on each pull request.
+- Value: Regressions are caught before merge.
+- Scope: GitHub Actions workflow: build, `core` tests, Robolectric tests, lint and the log check, manifest check, Python checks, docs checker. Gradle dependency verification metadata. Gradle Managed Device job for instrumented tests on changes to `app` or `render`, and nightly.
+- Out of scope: Release signing.
+- Modules: `.github/workflows/`, `gradle/`
+- Guidance: Pin action versions by commit SHA.
+- Acceptance criteria: A pull request that adds the `INTERNET` permission fails CI. A pull request that adds `Log.d` fails CI. A clean pull request passes.
+- Tests: Record the run URLs for the failing and passing pull requests.
+- Security and privacy: Supply-chain control for threat 20.
+- Done when: project DoD.
+- References: [docs/testing-strategy.md](docs/testing-strategy.md#ci-gates)
+- Evidence: pending
+
+---
+
+## M1: Import and walking-skeleton export
+
+### SNIP-M1-001: Session domain types and state machine
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M0-006
+- Objective: Implement the identifiers, geometry primitives, `FailureReason`, and `SessionState` transitions in `core`.
+- Value: Every later task builds on typed states instead of flags.
+- Scope: `SessionId`, `ImageSize`, `PixelRect` with `within`, `OpaqueColor`, `SourceFormat`, `FailureReason`, `SessionState`, and a transition function that rejects illegal transitions. `EditHistory` and `EditDocument` are stubs with an empty document only.
+- Out of scope: Commands and history (SNIP-M2-001).
+- Modules: `core`
+- Guidance: Follow [domain.md](domain.md) names exactly. Use sealed interfaces and exhaustive `when`.
+- Acceptance criteria: Every transition in the session table is implemented. Illegal transitions return an error value.
+- Tests: T-GEO-RECT, T-STATE-SESSION.
+- Security and privacy: none directly.
+- Done when: project DoD.
+- References: [domain.md](domain.md#session-lifecycle)
+- Evidence: pending
+
+### SNIP-M1-002: Import entry points and source copy
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M1-001
+- Objective: Receive an image from the Photo Picker or `ACTION_SEND` and copy it into a new session directory.
+- Value: Users can bring a screenshot into the app (FR-IMP-1, FR-IMP-2, FR-IMP-3).
+- Scope: Home screen with "Pick a screenshot". `PickVisualMedia` with `ImageOnly`. A share-receive activity for `ACTION_SEND` with `image/*`. Session store: create `noBackupFilesDir/sessions/<id>/`, copy the stream with a byte counter that stops at `MAX_SOURCE_BYTES`, delete on failure. Map failures to `FailureReason`.
+- Out of scope: Decoding (SNIP-M1-003), sweep (SNIP-M1-004), `ACTION_SEND_MULTIPLE`.
+- Modules: `app`
+- Guidance: Read only `EXTRA_STREAM`. Do not call `takePersistableUriPermission`. Verify the URI grant lifetime claim in [docs/research-and-sources.md](docs/research-and-sources.md) and record the result.
+- Acceptance criteria: Sharing a PNG from the Files app or a test app creates exactly one session directory with a byte-identical copy. A 60 MB file fails with `TooLarge` and leaves no directory. No permission dialog appears.
+- Tests: T-INT-IMPORT.
+- Security and privacy: Threats 13 and 19. The copy goes to `noBackupFilesDir` only.
+- Done when: project DoD.
+- References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), [docs/requirements.md](docs/requirements.md#import)
+- Evidence: pending
+
+### SNIP-M1-003: Decode with limits
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M1-002
+- Objective: Turn the session copy into a source bitmap and a preview bitmap, safely.
+- Value: The editor gets correct, oriented pixels. Hostile or huge files fail cleanly (FR-IMP-4, FR-IMP-5).
+- Scope: `render.decode` using `ImageDecoder`: header check for format, animation, and size before allocation, software allocator, `ARGB_8888`, orientation applied. Preview decode bounded by screen size. Typed failures. `SourceImage` created on success.
+- Out of scope: Downsampled import of oversized images.
+- Modules: `render`, `app`
+- Guidance: Detect format from magic bytes, not from the MIME type. Verify the `ImageDecoder` claims in [docs/research-and-sources.md](docs/research-and-sources.md).
+- Acceptance criteria: All four formats decode. All 8 EXIF orientations produce the expected source size and pixel at (0, 0). A PNG claiming 50000 by 50000 fails with `TooLarge` without allocating. The malformed corpus never crashes.
+- Tests: T-INT-DECODE, T-SEC-LIMITS, T-SEC-MALFORMED.
+- Security and privacy: Threats 12 and 13.
+- Done when: project DoD.
+- References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md)
+- Evidence: pending
+
+### SNIP-M1-004: Session cleanup and startup sweep
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M1-002
+- Objective: Delete session data on close and cancel, and sweep stale data at every start.
+- Value: Sources do not linger (FR-IMP-6, INV-6).
+- Scope: Close and cancel schedule deletion. Startup sweep before first UI: delete sessions older than 24 hours or missing files, delete stale exports. "Continue editing" on Home for a valid recent session.
+- Out of scope: Document restore (SNIP-M2-005).
+- Modules: `app`
+- Guidance: The sweep must be idempotent. Write it as "compute the set to keep, delete the rest".
+- Acceptance criteria: After cancel and a background transition, the session directory is gone. Sweep fixtures of partial state end in the expected listing. Running the sweep twice changes nothing the second time.
+- Tests: T-SEC-RETENTION, T-E2E-CANCEL (instrumented part may wait for SNIP-M4-005).
+- Security and privacy: Threats 6 and 17.
+- Done when: project DoD.
+- References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md)
+- Evidence: pending
+
+### SNIP-M1-005: Walking-skeleton export and share
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M1-003
+- Objective: Export the imported image, unedited, as a PNG and share it through `FileProvider`.
+- Value: The secure export path exists from the start, so its tests guard every later change.
+- Scope: `core.planRender` for an empty document (identity placement). `render.execute` and PNG encoder. `ExportArtifact` with hash and random file name in `cacheDir/exports/<sessionId>/`. `FileProvider` with paths limited to `cache/exports/`. Share intent with `EXTRA_STREAM`, `ClipData`, and read grant. A temporary "Export" button in the preview screen.
+- Out of scope: Save to gallery (SNIP-M4-003), export preview screen (SNIP-M4-001).
+- Modules: `core`, `render`, `app`
+- Guidance: The share function signature takes `ExportArtifact` only.
+- Acceptance criteria: Sharing to a test receiver delivers a PNG whose hash matches the artifact. A JPEG source with EXIF GPS produces a PNG with only allowed chunks. A URI for a session file cannot be built with the provider.
+- Tests: T-SEC-METADATA, T-SEC-SHARE, T-SEC-PROVIDER.
+- Security and privacy: Threats 1, 5, and 11.
+- Done when: project DoD.
+- References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md), [domain.md](domain.md#exportartifact-mvp)
+- Evidence: pending
+
+### SNIP-M1-006: Image preview with pan and zoom
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M1-003
+- Objective: Show the preview bitmap in an editor canvas with two-finger pan and pinch zoom up to 8x.
+- Value: Users see their screenshot and can inspect details (FR-MASK-6).
+- Scope: `ViewTransform` in `core` with viewport-to-source conversions. Compose canvas drawing the preview with the transform. Fit-to-screen on open.
+- Out of scope: Redaction gestures.
+- Modules: `core`, `app`
+- Guidance: All math in `ViewTransform`. The composable only applies it.
+- Acceptance criteria: Zoom range 1x to 8x relative to fit. Converting a viewport point to source and back stays within 1 pixel.
+- Tests: T-GEO-VIEW, one Roborazzi capture.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [domain.md](domain.md#coordinate-spaces)
+- Evidence: pending
+
+### SNIP-M1-007: First-run screen
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M1-002
+- Objective: Show the first-run explanation once and make it reopenable.
+- Value: Users learn the four key facts without a legal wall (FR-FR-1, FR-FR-2, FR-FR-3).
+- Scope: First-run screen with the text in [docs/ux-flows.md](docs/ux-flows.md#first-run). `DataStore` flag. Settings entry to reopen. Shared image opens directly after first run.
+- Out of scope: Settings beyond this entry.
+- Modules: `app`
+- Guidance: Keep strings in resources so they can be translated.
+- Acceptance criteria: Shown on first launch only. Opening the app through `ACTION_SEND` on first launch shows first run, then the shared image.
+- Tests: Compose UI test for both entry paths.
+- Security and privacy: Copy must follow [docs/legal-compliance.md](docs/legal-compliance.md#claims-the-product-must-not-make).
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#first-run)
+- Evidence: pending
+
+---
+
+## M2: Manual privacy masking
+
+### SNIP-M2-001: Edit document, commands, and history
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M1-001
+- Objective: Implement `EditDocument`, `EditCommand`, the reducer, `EditHistory`, and JSON serialization.
+- Value: Every edit is a tested, undoable command (FR-MASK-4).
+- Scope: All commands in [domain.md](domain.md#editcommand-and-edithistory-mvp). Snapshot history capped at 100. `kotlinx.serialization` with `schemaVersion`.
+- Out of scope: UI.
+- Modules: `core`
+- Guidance: The reducer returns a success or error value. It never throws for invalid input.
+- Acceptance criteria: Every command and error path covered. Undo and redo across 100 steps. Revision never decreases.
+- Tests: T-STATE-REDUCER, T-STATE-HISTORY, T-STATE-PROP-UNDO, T-DOC-SERIAL.
+- Security and privacy: The JSON never goes anywhere but the session directory.
+- Done when: project DoD.
+- References: [domain.md](domain.md#editdocument-mvp)
+- Evidence: pending
+
+### SNIP-M2-002: Geometry for crop, rotation, and outward rounding
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M2-001
+- Objective: Implement every conversion between source, preview, and output space with property tests.
+- Value: Redactions land on the right pixels in every configuration (INV-2).
+- Scope: Outward rounding, `QuarterTurn` mapping, crop mapping, mapping into a placement rect.
+- Out of scope: Template layout (SNIP-M3-001).
+- Modules: `core`
+- Guidance: Write the property tests first.
+- Acceptance criteria: Property tests pass with at least 10,000 cases each in CI.
+- Tests: T-GEO-OUTWARD, T-GEO-ROTATE, T-GEO-PROP-BOUNDS, T-GEO-PROP-COVER.
+- Security and privacy: Threat 2.
+- Done when: project DoD.
+- References: [domain.md](domain.md#conversion-rules)
+- Evidence: pending
+
+### SNIP-M2-003: Burn redactions in the render executor
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M2-002, SNIP-M1-005
+- Objective: Make `planRender` include redactions and `execute` fill them first, with anti-aliasing off.
+- Value: The export contains solid redactions (FR-MASK-3, INV-3).
+- Scope: Redactions in `RenderPlan`, executor order from [domain.md](domain.md#renderplan-mvp), preview and export through the same code.
+- Out of scope: Template composition (SNIP-M3-002).
+- Modules: `core`, `render`
+- Guidance: Use the coordinate fixture from SNIP-M0-008.
+- Acceptance criteria: T-SEC-LEAK passes with random regions on the identity placement.
+- Tests: T-SEC-LEAK (identity placement), T-RENDER-DETERMINISM.
+- Security and privacy: Threats 3 and 4.
+- Done when: project DoD.
+- References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md)
+- Evidence: pending
+
+### SNIP-M2-004: Redaction gestures and undo UI
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M2-003, SNIP-M1-006
+- Objective: Draw, select, move, resize, and delete redactions, with undo and redo buttons.
+- Value: The core privacy interaction works (FR-MASK-1, FR-MASK-2, FR-MASK-4).
+- Scope: Gesture handling per [docs/ux-flows.md](docs/ux-flows.md#editor-interactions). Transient drag rect. One command per gesture. Color picker with 6 presets.
+- Out of scope: Accessibility alternative (SNIP-M2-007).
+- Modules: `app`
+- Guidance: No preview re-render during a drag.
+- Acceptance criteria: A drag creates exactly one region. Moving and resizing produce one command each. Undo and redo restore exact rects.
+- Tests: Compose UI tests for each gesture, Roborazzi captures, frame timing check on the reference device recorded in evidence.
+- Security and privacy: The drawn rect must match the exported rect. Covered by T-SEC-LEAK in SNIP-M4-002.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
+- Evidence: pending
+
+### SNIP-M2-005: Document persistence and restore
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M2-001, SNIP-M1-004
+- Objective: Save the document after each command and restore it after process death.
+- Value: Users do not lose work when Android kills the app.
+- Scope: Atomic write (temp file then rename) of `document.json`. Restore path from the sweep. Thumbnail for "Continue editing" rendered with redactions.
+- Out of scope: Project history.
+- Modules: `app`
+- Guidance: A session restored from `Exporting` goes to `Editing`.
+- Acceptance criteria: Kill the process after 3 edits. On restart, "Continue editing" restores all 3.
+- Tests: T-INT-RECOVERY.
+- Security and privacy: The thumbnail is rendered through `planRender` with redactions. It is never the raw source.
+- Done when: project DoD.
+- References: [domain.md](domain.md#recovery-after-process-death)
+- Evidence: pending
+
+### SNIP-M2-006: Crop and rotate
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M2-004
+- Objective: Let the user crop and rotate by quarter turns.
+- Value: Users frame the part of the screenshot they want (FR-TPL-5, FR-MASK-5).
+- Scope: Crop mode with handles, rotate button, both as commands.
+- Out of scope: Free rotation.
+- Modules: `app`, `core`, `render`
+- Guidance: Redactions stay in source space. Only the plan changes.
+- Acceptance criteria: Rotating 4 times returns to the start. Redactions stay on the same content after crop and rotation.
+- Tests: T-SEC-LEAK with crop and rotation, Compose UI test.
+- Security and privacy: Threat 2.
+- Done when: project DoD.
+- References: [domain.md](domain.md#croprect-mvp)
+- Evidence: pending
+
+### SNIP-M2-007: Accessible redaction controls
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M2-004
+- Objective: Let TalkBack users add and adjust redactions without drag gestures.
+- Value: Masking works for users who cannot draw precisely.
+- Scope: "Add box" action and move and resize controls as described in [docs/ux-flows.md](docs/ux-flows.md#accessibility).
+- Out of scope: Full accessibility audit (SNIP-M6-003).
+- Modules: `app`
+- Guidance: Controls send the same commands as gestures.
+- Acceptance criteria: With TalkBack on, a user can add a box and move it to cover a target.
+- Tests: Compose UI test with semantics actions.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#accessibility)
+- Evidence: pending
+
+---
+
+## M3: Creative transformation
+
+### SNIP-M3-001: Preset registry and layout math
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M2-002
+- Objective: Implement the three presets and the placement calculation in `core`.
+- Value: Output sizes and layouts are correct and testable (FR-TPL-1).
+- Scope: Preset registry, `CanvasRule`, `Style` limits, placement rect from crop, rotation, and padding.
+- Out of scope: Drawing.
+- Modules: `core`
+- Guidance: One registry list. UI and tests read it.
+- Acceptance criteria: Each preset gives its documented size. `CHAT_CARD` height is capped at 2400 and scales content down instead of cropping.
+- Tests: T-TPL-LAYOUT, T-TPL-PROP-SIZE.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [domain.md](domain.md#transformationpreset-and-style-mvp)
+- Evidence: pending
+
+### SNIP-M3-002: Template composition in the executor
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M3-001, SNIP-M2-003
+- Objective: Draw background, padding, rounded corners, and shadow around the redacted image.
+- Value: Exports look like posts, not raw screenshots (FR-TPL-2, FR-TPL-3).
+- Scope: Solid and gradient backgrounds, at least 8 gradients, corner radius clip, shadow.
+- Out of scope: Caption (SNIP-M3-004).
+- Modules: `render`
+- Guidance: Composition happens after redaction, per the fixed order.
+- Acceptance criteria: Golden images per preset match. T-SEC-LEAK passes for every preset.
+- Tests: Roborazzi goldens, T-SEC-LEAK per preset.
+- Security and privacy: Threat 3.
+- Done when: project DoD.
+- References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md)
+- Evidence: pending
+
+### SNIP-M3-003: Template bar and style panel
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M3-002, SNIP-M2-004
+- Objective: Let users pick a preset and adjust style from the editor.
+- Value: The two-tap creative flow works.
+- Scope: Template bar, background picker, padding and radius sliders, shadow toggle. Last used preset remembered in `DataStore`.
+- Out of scope: Custom gradients.
+- Modules: `app`
+- Guidance: Each change is one `SelectPreset` or `SetStyle` command. Slider drags commit on release.
+- Acceptance criteria: Switching presets keeps redactions on the same content. Preview updates within the target in [docs/performance.md](docs/performance.md#targets).
+- Tests: Compose UI tests, Roborazzi captures.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#what-sits-where)
+- Evidence: pending
+
+### SNIP-M3-004: Caption
+
+- Status: TODO
+- Priority: P1
+- Depends on: SNIP-M3-003
+- Objective: Add an optional caption in one bundled font.
+- Value: Users add context to a post (FR-TPL-4).
+- Scope: Caption input (120 characters), layout in `planRender`, drawing in `render`, bundled OFL font, `THIRD_PARTY_NOTICES.md` entry.
+- Out of scope: Multiple fonts, emoji pickers.
+- Modules: `core`, `render`, `app`
+- Guidance: Caption text follows the document rules. Never log it.
+- Acceptance criteria: Caption renders in preview and export. Long text wraps within the canvas.
+- Tests: Roborazzi goldens, T-SEC-LOGS covers the caption once SNIP-M4-006 runs.
+- Security and privacy: INV-9.
+- Done when: project DoD.
+- References: [domain.md](domain.md#transformationpreset-and-style-mvp)
+- Evidence: pending
+
+### SNIP-M3-005: Visual design review with target users
+
+- Status: TODO
+- Priority: P0
+- Owner task: yes (needs people in the target group)
+- Depends on: SNIP-M3-002
+- Objective: Check that the templates appeal to the target group before polishing.
+- Value: Addresses risk R-11 early.
+- Scope: Show exports from each preset to at least 5 people aged 15 to 24, with consent handled per [docs/legal-compliance.md](docs/legal-compliance.md#use-by-minors). Record which they would post.
+- Out of scope: Usability testing of the full flow (SNIP-M6-004).
+- Modules: none
+- Guidance: Use synthetic screenshots only.
+- Acceptance criteria: Notes recorded. Template or style changes, if any, added as new tasks.
+- Tests: none
+- Security and privacy: No participant screenshots collected.
+- Done when: project DoD.
+- References: [docs/product.md](docs/product.md)
+- Evidence: pending
+
+---
+
+## M4: Safe export
+
+### SNIP-M4-001: Export preview and stale artifact handling
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M3-003
+- Objective: Replace the temporary export button with the export preview screen and enforce staleness.
+- Value: Users see exactly what they share (FR-EXP-1, FR-EXP-5).
+- Scope: Export preview screen, export progress and cancel, Save and Share disabled when the artifact is stale.
+- Out of scope: Save implementation (SNIP-M4-003).
+- Modules: `app`
+- Guidance: The preview shows the encoded artifact decoded at screen size, not a separate render.
+- Acceptance criteria: Editing after export disables Share until a new export. Cancel during export returns to the editor and deletes partial output.
+- Tests: Compose UI tests, T-STATE-SESSION cases for cancel.
+- Security and privacy: INV-1.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#export-preview)
+- Evidence: pending
+
+### SNIP-M4-002: Complete security regression suite
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M3-002, SNIP-M2-006
+- Objective: Run the leak, determinism, and preview-match tests across random presets, crops, rotations, and regions.
+- Value: Every combination users can produce is covered (INV-2, INV-3, INV-7).
+- Scope: Randomized T-SEC-LEAK, T-RENDER-DETERMINISM, T-RENDER-PREVIEW-MATCH, all in CI.
+- Out of scope: Device matrix runs (SNIP-M6-001).
+- Modules: `render`, test sources
+- Guidance: Use a fixed seed in CI plus a nightly run with random seeds that logs the seed on failure.
+- Acceptance criteria: Suite runs in under 5 minutes in CI and passes.
+- Tests: as listed.
+- Security and privacy: Threats 2, 3, and 4.
+- Done when: project DoD.
+- References: [docs/testing-strategy.md](docs/testing-strategy.md#render-and-security-regression-tests)
+- Evidence: pending
+
+### SNIP-M4-003: Save to device and export file lifecycle
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M4-001
+- Objective: Save exports through `MediaStore` or the document picker, and delete export files on schedule.
+- Value: Users keep their result. Exports do not pile up (FR-EXP-3, INV-6).
+- Scope: `MediaStore` insert with `IS_PENDING` on API 29 and later. `ACTION_CREATE_DOCUMENT` on API 28 and as an option everywhere. Export deletion after session close and background transition.
+- Out of scope: Custom albums.
+- Modules: `app`
+- Guidance: Verify the no-permission `MediaStore` claim and record it.
+- Acceptance criteria: Saved file hash matches the artifact. No permission dialog. Export directory empty after close and background.
+- Tests: T-INT-EXPORT, T-SEC-RETENTION extended.
+- Security and privacy: Risk R-9.
+- Done when: project DoD.
+- References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md)
+- Evidence: pending
+
+### SNIP-M4-004: Memory measurement and limit validation
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M4-002
+- Objective: Measure peak memory for export at typical size and at `MAX_SOURCE_PIXELS` on the reference and low-end devices.
+- Value: Resolves assumption A-3 and risk R-5.
+- Scope: Measurements per [docs/performance.md](docs/performance.md#how-to-measure). Apply the ordered mitigations if targets fail.
+- Out of scope: Startup and frame benchmarks (SNIP-M6-002).
+- Modules: `render`, `app`
+- Guidance: Record device, build, and method with every number.
+- Acceptance criteria: Peak memory targets met, or limits changed with the change recorded in [docs/performance.md](docs/performance.md) and [domain.md](domain.md).
+- Tests: Measurement records in evidence.
+- Security and privacy: Threat 13.
+- Done when: project DoD.
+- References: [docs/performance.md](docs/performance.md#memory-budget)
+- Evidence: pending
+
+### SNIP-M4-005: End-to-end suite
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M4-003
+- Objective: Automate the main, picker, and cancel flows end to end.
+- Value: The whole user journey is guarded.
+- Scope: T-E2E-MAIN, T-E2E-PICKER, T-E2E-CANCEL on Gradle Managed Devices.
+- Out of scope: Physical devices.
+- Modules: `app` test sources
+- Guidance: Intercept the share intent with Espresso Intents and verify the file.
+- Acceptance criteria: All three pass on emulators E1 to E4.
+- Tests: as listed.
+- Security and privacy: T-E2E-MAIN runs the leak and metadata checks on the shared file.
+- Done when: project DoD.
+- References: [docs/testing-strategy.md](docs/testing-strategy.md#end-to-end-tests)
+- Evidence: pending
+
+### SNIP-M4-006: Log content scan
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M4-005
+- Objective: Prove that the full flow writes no user content to `logcat`.
+- Value: Closes INV-9 with a runtime check, not only lint.
+- Scope: Instrumented test that runs T-E2E-MAIN with a caption and fixture marker strings, then reads `logcat` for the app's process and fails on any marker.
+- Out of scope: Platform logs from other processes.
+- Modules: `app` test sources
+- Guidance: Use unique marker strings in the fixture text and caption.
+- Acceptance criteria: Test passes. Adding a log of the caption makes it fail.
+- Tests: T-SEC-LOGS (runtime part).
+- Security and privacy: Threat 8.
+- Done when: project DoD.
+- References: [docs/privacy-security.md](docs/privacy-security.md#threat-model)
+- Evidence: pending
+
+---
+
+## M5: Local Smart Hide (Post-MVP)
+
+### SNIP-M5-001: Synthetic dataset generator and evaluation harness
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M0-008
+- Objective: Generate labelled synthetic chat screenshots and score findings against them.
+- Value: Detection choices rest on measurements (ADR-0005).
+- Scope: `tools/synth` layouts per [docs/ai-ml-strategy.md](docs/ai-ml-strategy.md#datasets), ground-truth JSON, `tools/eval` metrics per category, JSON and Markdown reports.
+- Out of scope: Real-world data.
+- Modules: `tools/`
+- Guidance: Fake identifiers only.
+- Acceptance criteria: 1,000 generated images with labels. Eval computes all metrics on a hand-made findings file with known answers.
+- Tests: pytest, Hypothesis properties for IoU and metric math.
+- Security and privacy: Fixture policy.
+- Done when: project DoD.
+- References: [docs/ai-ml-strategy.md](docs/ai-ml-strategy.md)
+- Evidence: pending
+
+### SNIP-M5-002: OCR candidate evaluation
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M5-001, SNIP-M4-005
+- Objective: Run the OCR candidates on the reference device against the dataset and choose one.
+- Value: Resolves assumption A-5 and moves ADR-0005 to Accepted or records why no candidate fits.
+- Scope: Benchmark build type with each candidate. Character error rate, latency, memory, APK size, network behavior without `INTERNET`. Face detection candidates included.
+- Out of scope: Shipping integration.
+- Modules: `detect` (spike branch), `tools/`
+- Guidance: Measure ML Kit as a baseline even if it will not ship.
+- Acceptance criteria: Report with numbers for each candidate. ADR-0005 updated.
+- Tests: Eval reports stored.
+- Security and privacy: Record every candidate's network behavior in [docs/research-and-sources.md](docs/research-and-sources.md#dependency-network-review).
+- Done when: project DoD.
+- References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: pending
+
+### SNIP-M5-003: Deterministic matchers
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M2-001
+- Objective: Detect emails, phone numbers, URLs, invite links, and handles in recognized text.
+- Value: High-risk categories get exact, tested detection.
+- Scope: Matchers in `core`, `libphonenumber` validation, text-to-box mapping from OCR word boxes.
+- Out of scope: OCR itself.
+- Modules: `core`
+- Guidance: Verify the ZXing and libphonenumber licenses and record them.
+- Acceptance criteria: Text corpus with expected matches passes, including Polish phone formats.
+- Tests: T-DET-MATCHERS.
+- Security and privacy: Matched text is kept in memory only.
+- Done when: project DoD.
+- References: [docs/ai-ml-strategy.md](docs/ai-ml-strategy.md#deterministic-versus-probabilistic)
+- Evidence: pending
+
+### SNIP-M5-004: Detection module and coverage
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M5-002, SNIP-M5-003
+- Objective: Integrate the chosen OCR and detectors in `detect` and produce `DetectionRun` with coverage.
+- Value: Findings appear with honest coverage (INV-4).
+- Scope: `detect` module, bundled model with hash lock, `DetectionRun` states, timeouts.
+- Out of scope: Review UI.
+- Modules: `detect`, `core`
+- Guidance: A detector failure produces `Failed` coverage, never an empty finding list.
+- Acceptance criteria: Coverage correct when a detector throws or times out. Merged manifest still has no permissions.
+- Tests: T-DET-COVERAGE, T-SEC-MANIFEST.
+- Security and privacy: ADR-0002.
+- Done when: project DoD.
+- References: [domain.md](domain.md#detectionrun-and-coverage)
+- Evidence: pending
+
+### SNIP-M5-005: Smart Hide review UI
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M5-004
+- Objective: Show findings for accept or reject, with the coverage line.
+- Value: Users hide more with less effort, without false reassurance (risk R-2).
+- Scope: Finding overlays, accept and reject, accept all high-confidence, coverage messages.
+- Out of scope: My Identity.
+- Modules: `app`
+- Guidance: Accepting sends `AddRegion` with `FromFinding`.
+- Acceptance criteria: Rejected findings never change the export. Copy never says "safe".
+- Tests: Compose UI tests, T-SEC-LEAK with accepted findings.
+- Security and privacy: INV-4.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#smart-hide-review-post-mvp)
+- Evidence: pending
+
+### SNIP-M5-006: My Identity rules
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M5-005
+- Objective: Let users store their own identifiers locally and flag matches.
+- Value: Users who share often hide their handles in one tap.
+- Scope: Decide encryption per [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md#open-decisions). Rule editor, storage, matcher.
+- Out of scope: Sync.
+- Modules: `core`, `app`
+- Guidance: Rules never appear in logs or exports.
+- Acceptance criteria: Rule matches flagged in review. Deleting a rule removes it from storage.
+- Tests: Unit tests for matching, instrumented test for storage and deletion.
+- Security and privacy: Long-lived personal data. Encryption decision recorded.
+- Done when: project DoD.
+- References: [domain.md](domain.md#privacyrule-my-identity)
+- Evidence: pending
+
+---
+
+## M6: Security and public beta
+
+### SNIP-M6-001: Device matrix run
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M4-006
+- Objective: Run the E2E and security suites on every row of the device matrix, including physical devices.
+- Value: Confirms behavior on real phones (risk R-10).
+- Scope: Rows E1 to E4 and P1 to P3. Background and foreground transitions. Manual checks from [docs/privacy-security.md](docs/privacy-security.md#controls-that-tests-check-automatically): `bmgr` backup check on P3, recent-apps thumbnail with `FLAG_SECURE` on and off, clipboard untouched after a full flow, device security patch level recorded, and issue templates and user-facing copy reviewed against the allowed claims.
+- Out of scope: Performance (SNIP-M6-002).
+- Modules: none
+- Guidance: Record device model and build for every run.
+- Acceptance criteria: All suites pass on all rows, or failures are filed as tasks.
+- Tests: As listed in [docs/testing-strategy.md](docs/testing-strategy.md#device-matrix).
+- Security and privacy: Threat 7.
+- Done when: project DoD.
+- References: [docs/testing-strategy.md](docs/testing-strategy.md#device-matrix)
+- Evidence: pending
+
+### SNIP-M6-002: Benchmarks and performance validation
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M4-005
+- Objective: Add the Macrobenchmark module and validate every MVP target.
+- Value: Performance targets become measured facts.
+- Scope: `:benchmark` module, `benchmark` build type, trace sections, startup, frame timing, export timing, APK size.
+- Out of scope: Detection benchmarks (SNIP-M5-002).
+- Modules: `benchmark`, `app`
+- Guidance: Follow [docs/performance.md](docs/performance.md#how-to-measure).
+- Acceptance criteria: Every MVP target in [docs/performance.md](docs/performance.md#targets) marked validated or failed with a follow-up task.
+- Tests: Benchmark results in evidence.
+- Security and privacy: The benchmark build type is never published.
+- Done when: project DoD.
+- References: [docs/performance.md](docs/performance.md)
+- Evidence: pending
+
+### SNIP-M6-003: Accessibility audit
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M4-001
+- Objective: Check every screen against the accessibility expectations.
+- Value: The app is usable with TalkBack, large fonts, and switch access (NFR-A11Y-1).
+- Scope: Accessibility Scanner, TalkBack walkthrough, 200% font scale, contrast check.
+- Out of scope: New features.
+- Modules: `app`
+- Guidance: File each finding as a task or fix it within this task if small.
+- Acceptance criteria: No Accessibility Scanner errors. Main flow completes with TalkBack.
+- Tests: Compose accessibility checks enabled in UI tests.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#accessibility)
+- Evidence: pending
+
+### SNIP-M6-004: Usability test
+
+- Status: TODO
+- Priority: P0
+- Owner task: yes
+- Depends on: SNIP-M4-005
+- Objective: Test the full flow with at least 5 people in the target age range.
+- Value: Checks MVP success criterion 1 and assumptions A-1, A-2, and A-6.
+- Scope: Moderated sessions with synthetic screenshots. Time to share. Notes on `FLAG_SECURE` default (risk R-12).
+- Out of scope: Real user content.
+- Modules: none
+- Guidance: Consent per [docs/legal-compliance.md](docs/legal-compliance.md#use-by-minors).
+- Acceptance criteria: Results recorded, assumptions updated, follow-up tasks filed.
+- Tests: none
+- Security and privacy: No participant data stored beyond anonymous notes.
+- Done when: project DoD.
+- References: [docs/product.md](docs/product.md#mvp-success-criteria)
+- Evidence: pending
+
+### SNIP-M6-005: Legal review
+
+- Status: TODO
+- Priority: P0
+- Owner task: yes
+- Depends on: SNIP-M4-001
+- Objective: Get a qualified Polish or EU lawyer to review the items in [docs/legal-compliance.md](docs/legal-compliance.md#items-for-a-lawyer-before-public-release).
+- Value: Release does not rest on unverified legal assumptions (risk R-3).
+- Scope: The six listed items, first-run copy, store listing draft.
+- Out of scope: Commercial terms.
+- Modules: none
+- Guidance: Provide the lawyer with the docs, not a summary.
+- Acceptance criteria: Each item has a recorded answer. Docs updated.
+- Tests: none
+- Security and privacy: none
+- Done when: project DoD.
+- References: [docs/legal-compliance.md](docs/legal-compliance.md)
+- Evidence: pending
+
+### SNIP-M6-006: Google Play readiness
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M6-005, SNIP-M6-001
+- Objective: Prepare the Play listing, privacy policy, Data safety form, and release signing.
+- Value: The app can be published.
+- Scope: Privacy policy page, Data safety answers, target audience 15 and older, listing copy within allowed claims, signing key outside the repo, release workflow.
+- Out of scope: Marketing.
+- Modules: `.github/workflows/`, docs
+- Guidance: Every listing claim must map to a claim in [docs/privacy-security.md](docs/privacy-security.md#security-claims).
+- Acceptance criteria: Internal testing track build uploaded. Data safety answers reviewed against the final dependency list.
+- Tests: Release build passes all CI gates.
+- Security and privacy: Signing key handling.
+- Done when: project DoD.
+- References: [docs/legal-compliance.md](docs/legal-compliance.md#google-play-requirements)
+- Evidence: pending
+
+### SNIP-M6-007: Open-source release preparation
+
+- Status: TODO
+- Priority: P1
+- Depends on: SNIP-M0-007, SNIP-M6-002
+- Objective: Audit notices and licenses, and check build reproducibility.
+- Value: The public release is auditable and legally clean.
+- Scope: `THIRD_PARTY_NOTICES.md` audit against the license report, reproducible build check (build twice, compare), changelog for `0.1.0`.
+- Out of scope: F-Droid submission.
+- Modules: root
+- Guidance: Record the reproducibility result even if builds differ.
+- Acceptance criteria: Every dependency, model, font, and asset is listed with its license.
+- Tests: License report, reproducibility comparison.
+- Security and privacy: Supply-chain review.
+- Done when: project DoD.
+- References: [docs/open-source.md](docs/open-source.md)
+- Evidence: pending
+
+---
+
+## Risks and blockers
+
+The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
+
+## Decision log
+
+| Date | Decision | Reference |
+|---|---|---|
+| 2026-11-21 | Native Kotlin and Compose instead of React, TypeScript, and Capacitor. | [ADR-0001](docs/adr/0001-technology-stack.md) |
+| 2026-11-21 | No network permission in any build. | [ADR-0002](docs/adr/0002-offline-first-architecture.md) |
+| 2026-11-21 | One render pipeline. Redaction is solid fill only and runs before scaling. | [ADR-0003](docs/adr/0003-image-processing-pipeline.md) |
+| 2026-11-21 | Session copy in `noBackupFilesDir`, 24-hour sweep, no project history. | [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md) |
+| 2026-11-21 | Smart Hide runtime chosen by measurement in M5 (proposed). | [ADR-0005](docs/adr/0005-local-ai-strategy.md) |
+| 2026-11-21 | Walking-skeleton export moved into M1 so export security tests run from the first exportable build. | This file, M1 |
+
+## Progress summary
+
+Derived from task statuses above. Update it whenever a status changes.
+
+| Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
+|---|---|---|---|---|---|
+| M0 | 9 | 0 | 0 | 0 | 9 |
+| M1 | 7 | 0 | 0 | 0 | 7 |
+| M2 | 7 | 0 | 0 | 0 | 7 |
+| M3 | 5 | 0 | 0 | 0 | 5 |
+| M4 | 6 | 0 | 0 | 0 | 6 |
+| M5 | 6 | 0 | 0 | 0 | 6 |
+| M6 | 7 | 0 | 0 | 0 | 7 |
+
+Next executable task: SNIP-M0-002 (SNIP-M0-001 is an owner task and runs in parallel).
