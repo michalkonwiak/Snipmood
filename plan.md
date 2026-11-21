@@ -708,7 +708,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M5-001: Synthetic dataset generator and evaluation harness
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M0-008
 - Objective: Generate labelled synthetic chat screenshots and score findings against them.
@@ -722,7 +722,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Fixture policy.
 - Done when: project DoD.
 - References: [docs/ai-ml-strategy.md](docs/ai-ml-strategy.md)
-- Evidence: pending
+- Evidence: `snipmood-synth` (`tools/src/snipmood_tools/synth.py`, Pillow 13, MIT-CMU license) draws chat screenshots (light or dark, status bar, header with avatar and display name, incoming and outgoing bubbles) in the bundled Atkinson font. It plants fake emails (`example.com`, `example.org`, `example.net`), phone numbers from fiction ranges (UK 07700 900xxx, US 555-01xx), example links, invite links containing "example", and @handles, and writes `labels.json` with category, box, and text for each label and the line boxes for OCR scoring. `snipmood-eval` (`evaluate.py`) matches findings to labels by category at IoU 0.5 or more, or 90% coverage, one-to-one, and reports recall, precision, misses, false negative rate, and false positives per image for each category as JSON and Markdown. Tests in `tools`: 25 pass, with mypy strict and ruff clean. `test_evaluate` (Hypothesis IoU and coverage properties, hand-checked scoring cases including wrong category, extras, coverage match, and one-to-one), `test_synth` (deterministic per seed, boxes inside the image and inside their line, every identifier fake by rule over 200 seeds, all 7 categories appear). 1,000 images generated in 54 s (117 MB, not committed). Two samples with boxes overlaid were reviewed by eye. On the 1,000-image set, perfect findings score 1.000 in every category, and dropping phones gives phone recall 0.000 with 1,346 missed.
 
 ### SNIP-M5-002: OCR candidate evaluation
 
@@ -977,7 +977,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 3 | 0 | 1 | 2 |
-| M5 | 6 | 0 | 0 | 0 | 6 |
+| M5 | 6 | 1 | 0 | 0 | 5 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
 Next executable task: SNIP-M4-005. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

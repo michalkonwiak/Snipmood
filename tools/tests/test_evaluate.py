@@ -1,0 +1,62 @@
+from hypothesis import given
+from hypothesis import strategies as st
+
+from snipmood_tools.evaluate import Box, coverage, iou, score
+
+coordinate = st.integers(min_value=0, max_value=500)
+
+
+@st.composite
+def boxes(draw: st.DrawFn) -> Box:
+    left, right = sorted((draw(coordinate), draw(coordinate)))
+    top, bottom = sorted((draw(coordinate), draw(coordinate)))
+    return left, top, right + 1, bottom + 1
+
+
+@given(boxes(), boxes())
+def test_iou_is_symmetric_and_bounded(a: Box, b: Box) -> None:
+    assert iou(a, b) == iou(b, a)
+    assert 0.0 <= iou(a, b) <= 1.0
+
+
+@given(boxes())
+def test_iou_of_a_box_with_itself_is_one(a: Box) -> None:
+    assert iou(a, a) == 1.0
+    assert coverage(a, a) == 1.0
+
+
+@given(boxes(), boxes())
+def test_coverage_is_at_least_iou(a: Box, b: Box) -> None:
+    assert coverage(a, b) >= iou(a, b) - 1e-12
+
+
+def test_perfect_findings_score_full_recall_and_precision() -> None:
+    labels = {"a.png": [("EMAIL", (0, 0, 100, 20)), ("PHONE", (0, 50, 100, 70))]}
+    result = score(labels, labels)
+    assert result["EMAIL"].recall == 1.0
+    assert result["PHONE"].precision == 1.0
+    assert result["PHONE"].false_positives_per_image == 0.0
+
+
+def test_missing_wrong_category_and_extra_findings_are_counted() -> None:
+    labels = {"a.png": [("EMAIL", (0, 0, 100, 20)), ("PHONE", (0, 50, 100, 70))], "b.png": []}
+    findings = {"a.png": [("URL", (0, 0, 100, 20)), ("PHONE", (0, 49, 100, 71)), ("PHONE", (300, 300, 340, 320))]}
+    result = score(labels, findings)
+    assert (result["EMAIL"].true_positives, result["EMAIL"].false_negatives) == (0, 1)
+    assert result["URL"].false_positives == 1
+    assert (result["PHONE"].true_positives, result["PHONE"].false_positives) == (1, 1)
+    assert result["PHONE"].false_positives_per_image == 0.5
+    assert result["EMAIL"].false_negative_rate == 1.0
+
+
+def test_a_box_covering_the_label_counts_even_with_low_iou() -> None:
+    labels = {"a.png": [("HANDLE", (10, 10, 30, 20))]}
+    wide = {"a.png": [("HANDLE", (0, 0, 200, 40))]}
+    assert score(labels, wide)["HANDLE"].true_positives == 1
+
+
+def test_one_finding_cannot_match_two_labels() -> None:
+    labels = {"a.png": [("EMAIL", (0, 0, 50, 20)), ("EMAIL", (0, 0, 50, 20))]}
+    findings = {"a.png": [("EMAIL", (0, 0, 50, 20))]}
+    result = score(labels, findings)
+    assert (result["EMAIL"].true_positives, result["EMAIL"].false_negatives) == (1, 1)
