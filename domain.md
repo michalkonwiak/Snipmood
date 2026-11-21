@@ -25,6 +25,7 @@ All edit data is stored in **source space**. Other spaces exist only inside a fu
 | Encoded space | Pixels as stored in the file, before EXIF orientation. | Decoder input only. |
 | **Source space** | Pixels of the source image after EXIF orientation is applied. Integer pixels, origin top left, x right, y down. | `RedactionRegion`, `CropRect`, `DetectionFinding`. The only space that is persisted. |
 | Preview space | Pixels of the downscaled preview bitmap. `preview = source * previewScale`. | Preview rendering. |
+| Content space | The cropped and rotated image, in source-pixel units. | `ViewTransform` fitting and zoom. |
 | Viewport space | Screen pixels in the editor, after pan and zoom. | Touch input and on-screen drawing. |
 | Output space | Pixels of the export canvas defined by the `TransformationPreset`. | Template composition and export. |
 
@@ -32,7 +33,8 @@ The decoder applies EXIF orientation once, so encoded space never leaks past the
 
 ### Conversion rules
 
-- `ViewTransform` holds `scale: Float` and `offset: Offset` and maps viewport space to source space and back. It is a pure value in `core`.
+- `ViewTransform` holds `scale` and an offset and maps viewport space to content space and back. Content space is the cropped, rotated image measured in source pixels (`contentSize(source, crop, rotation)`). `EditorProjection` composes `ViewTransform` with `contentMapping(source, crop, rotation)`, so every gesture converts viewport points straight to source space. Covers therefore stay in source space at any crop and rotation. Both are pure values in `core`.
+- In crop mode the editor shows the whole image with the current rotation. The crop rect is edited as a pseudo-region (`asCropEditing`, `CROP_REGION_ID`) with the same move and resize rules, and `asCropCommand` turns the result into `SetCrop`.
 - A rect converted from source space into any smaller or equal raster space rounds **outward**: floor for left and top, ceil for right and bottom. Outward rounding guarantees that every source pixel inside a redaction is covered in the target raster.
 - A rect converted from viewport space into source space (user input) rounds to the nearest pixel and is then clamped to the image bounds.
 

@@ -36,8 +36,8 @@ class ViewTransformTest {
 		val focus = ViewPoint(600f, 700f)
 		val fit = ViewTransform.fit(source, viewport)
 		val zoomed = fit.zoomedBy(3f, focus)
-		val before = fit.toSource(focus)
-		val after = zoomed.toSource(focus)
+		val before = fit.toContent(focus)
+		val after = zoomed.toContent(focus)
 		assertEquals(before.x, after.x, 0.01f)
 		assertEquals(before.y, after.y, 0.01f)
 	}
@@ -74,10 +74,10 @@ class ViewTransformTest {
 			val transform = ViewTransform.fit(size, view).zoomedBy(zoom, ViewPoint(540f, 1000f))
 			assertTrue(transform.zoom in 1f - 1e-4f..8f + 1e-4f)
 			val point = ViewPoint(fx * view.width, fy * view.height)
-			val back = transform.toViewport(transform.toSource(point))
+			val back = transform.toViewport(transform.toContent(point))
 			assertTrue(abs(back.x - point.x) <= 1f && abs(back.y - point.y) <= 1f, "$point -> $back")
 			val sourcePoint = ViewPoint(fx * width, fy * height)
-			val sourceBack = transform.toSource(transform.toViewport(sourcePoint))
+			val sourceBack = transform.toContent(transform.toViewport(sourcePoint))
 			assertTrue(abs(sourceBack.x - sourcePoint.x) <= 1f && abs(sourceBack.y - sourcePoint.y) <= 1f, "$sourcePoint -> $sourceBack")
 		}
 	}

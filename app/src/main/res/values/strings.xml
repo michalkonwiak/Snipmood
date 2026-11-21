@@ -36,4 +36,8 @@
 	<string name="fill_red">Red cover</string>
 	<string name="fill_blue">Blue cover</string>
 	<string name="fill_yellow">Yellow cover</string>
+	<string name="rotate">Rotate</string>
+	<string name="crop">Crop</string>
+	<string name="crop_done">Done</string>
+	<string name="crop_reset">Reset crop</string>
 </resources>

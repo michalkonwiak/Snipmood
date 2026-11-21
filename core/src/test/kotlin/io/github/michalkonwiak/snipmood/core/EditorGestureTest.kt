@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 class EditorGestureTest {
 	private val size = ImageSize(1000, 2000)
-	private val transform = ViewTransform.fit(size, ViewportSize(500f, 1000f))
+	private val transform = EditorProjection.of(ViewTransform.fit(size, ViewportSize(500f, 1000f)), size, crop = null, rotation = QuarterTurn.R0)
 	private val rules = GestureRules(handleRadius = 24f, tapSlop = 8f)
 	private val fill = OpaqueColor.Black
 	private val a = RegionId("a")
@@ -101,5 +101,36 @@ class EditorGestureTest {
 			.movedTo(ViewPoint(10f, 10f))
 			.finish(atEdge, transform, rules, fill) { RegionId("x") }
 		assertEquals(GestureResult.Nothing, result)
+	}
+
+	private val rotated = EditorProjection.of(ViewTransform.fit(ImageSize(2000, 1000), ViewportSize(1000f, 500f)), size, crop = null, rotation = QuarterTurn.R90)
+
+	@Test
+	fun `drawing on a rotated view stores the rect in source space`() {
+		val result = beginGesture(doc, null, rotated, ViewPoint(100f, 100f), rules).movedTo(ViewPoint(200f, 150f))
+			.finish(doc, rotated, rules, fill) { RegionId("new") }
+		assertEquals(rect(200, 1600, 300, 1800), ((result as GestureResult.Command).command as EditCommand.AddRegion).rect)
+	}
+
+	@Test
+	fun `moving right on a quarter-turned view moves the region up in source space`() {
+		val center = rotated.toViewport(ViewPoint(200f, 300f))
+		val result = beginGesture(doc, a, rotated, center, rules).movedTo(ViewPoint(center.x + 50f, center.y))
+			.finish(doc, rotated, rules, fill) { RegionId("x") }
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(100, 100, 300, 300))), result)
+	}
+
+	@Test
+	fun `crop mode turns gestures on the crop rect into SetCrop`() {
+		val cropped = doc.copy(crop = rect(0, 0, 500, 1000))
+		val editing = cropped.asCropEditing()
+		assertEquals(listOf(rect(0, 0, 500, 1000)), editing.redactions.map { it.rect })
+		val resized = beginGesture(editing, CROP_REGION_ID, transform, ViewPoint(250f, 500f), rules).movedTo(ViewPoint(300f, 600f))
+			.finish(editing, transform, rules, fill) { RegionId("x") }
+		assertEquals(EditCommand.SetCrop(rect(0, 0, 600, 1200)), resized.asCropCommand())
+		val drawn = beginGesture(editing, CROP_REGION_ID, transform, ViewPoint(400f, 800f), rules).movedTo(ViewPoint(450f, 900f))
+			.finish(editing, transform, rules, fill) { RegionId("x") }
+		assertEquals(EditCommand.SetCrop(rect(800, 1600, 900, 1800)), drawn.asCropCommand())
+		assertEquals(null, GestureResult.Select(null).asCropCommand())
 	}
 }

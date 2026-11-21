@@ -42,6 +42,9 @@ class MainActivity : ComponentActivity() {
 					onRedo = viewModel::redo,
 					onDelete = viewModel::deleteSelected,
 					onFill = viewModel::selectFill,
+					onRotate = viewModel::rotate,
+					onCropping = viewModel::setCropping,
+					onResetCrop = viewModel::resetCrop,
 				),
 			)
 		}

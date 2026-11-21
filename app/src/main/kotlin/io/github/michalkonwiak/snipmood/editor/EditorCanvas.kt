@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -35,6 +37,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.EditorProjection
+import io.github.michalkonwiak.snipmood.core.contentSize
 import io.github.michalkonwiak.snipmood.core.Gesture
 import io.github.michalkonwiak.snipmood.core.GestureResult
 import io.github.michalkonwiak.snipmood.core.GestureRules
@@ -59,34 +63,46 @@ fun EditorCanvas(
 	description: String,
 	onGesture: (GestureResult) -> Unit,
 	modifier: Modifier = Modifier,
+	dimOutsideSelection: Boolean = false,
 ) {
-	val sourceSize = document.sourceSize
+	val content = contentSize(document.sourceSize, document.crop, document.rotation)
 	val image = remember(rendered) { rendered.asImageBitmap() }
 	val density = LocalDensity.current
 	val rules = remember(density) { with(density) { GestureRules(handleRadius = 24.dp.toPx(), tapSlop = 8.dp.toPx()) } }
-	var transform by remember(sourceSize) { mutableStateOf<ViewTransform?>(null) }
+	var viewport by remember { mutableStateOf<ViewportSize?>(null) }
+	var transform by remember(content, viewport) { mutableStateOf(viewport?.let { ViewTransform.fit(content, it) }) }
 	var gesture by remember { mutableStateOf<Gesture?>(null) }
 	val currentDocument by rememberUpdatedState(document)
 	val currentSelected by rememberUpdatedState(selected)
 	val currentFill by rememberUpdatedState(fill)
 	val currentOnGesture by rememberUpdatedState(onGesture)
+	val handleZones: List<Rect> = transform?.let { t ->
+		val region = document.redactions.firstOrNull { it.id == selected } ?: return@let emptyList()
+		val projection = projectionOf(t, document)
+		val r = region.rect
+		listOf(r.left to r.top, r.right to r.top, r.left to r.bottom, r.right to r.bottom).map { (x, y) ->
+			val corner = projection.toViewport(ViewPoint(x.toFloat(), y.toFloat()))
+			Rect(Offset(corner.x, corner.y), rules.handleRadius)
+		}
+	}.orEmpty()
 	val zoomLabel = stringResource(R.string.zoom_level, ((transform?.zoom ?: 1f) * 100).roundToInt())
 	Canvas(
 		modifier
+			.handleGestureExclusion(0) { handleZones }
+			.handleGestureExclusion(1) { handleZones }
+			.handleGestureExclusion(2) { handleZones }
+			.handleGestureExclusion(3) { handleZones }
 			.clipToBounds()
 			.onSizeChanged { size ->
-				if (size.width > 0 && size.height > 0) {
-					transform = ViewTransform.fit(sourceSize, ViewportSize(size.width.toFloat(), size.height.toFloat()))
-				}
+				if (size.width > 0 && size.height > 0) viewport = ViewportSize(size.width.toFloat(), size.height.toFloat())
 			}
-			.pointerInput(sourceSize, rules) {
+			.pointerInput(rules) {
 				detectEditorGestures(
 					onTransform = { centroid, pan, zoom ->
 						transform = transform?.zoomedBy(zoom, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
 					},
 					onEditStart = { at ->
-						val t = transform
-						gesture = t?.let { beginGesture(currentDocument, currentSelected, it, ViewPoint(at.x, at.y), rules) }
+						gesture = transform?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument), ViewPoint(at.x, at.y), rules) }
 					},
 					onEditMove = { at -> gesture = gesture?.movedTo(ViewPoint(at.x, at.y)) },
 					onEditEnd = {
@@ -94,7 +110,7 @@ fun EditorCanvas(
 						val t = transform
 						gesture = null
 						if (g != null && t != null) {
-							currentOnGesture(g.finish(currentDocument, t, rules, currentFill) { RegionId.random() })
+							currentOnGesture(g.finish(currentDocument, projectionOf(t, currentDocument), rules, currentFill) { RegionId.random() })
 						}
 					},
 					onEditCancel = { gesture = null },
@@ -106,33 +122,54 @@ fun EditorCanvas(
 			},
 	) {
 		val t = transform ?: return@Canvas
+		val projection = projectionOf(t, document)
 		withTransform({
 			translate(t.offsetX, t.offsetY)
-			scale(t.scale * sourceSize.width / rendered.width, t.scale * sourceSize.height / rendered.height, pivot = Offset.Zero)
+			scale(t.scale * content.width / rendered.width, t.scale * content.height / rendered.height, pivot = Offset.Zero)
 		}) {
 			drawImage(image, filterQuality = if (t.zoom > 2f) FilterQuality.None else FilterQuality.Low)
 		}
+		if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, it.rect) }
 		val g = gesture
 		val moving = (g as? Gesture.Move)?.region?.id ?: (g as? Gesture.Resize)?.region?.id
-		val live = g?.currentRect(t)
-		if (g is Gesture.Draw && live != null) drawRegion(t, live, Color(currentFill.argb), selected = false)
-		document.redactions.firstOrNull { it.id == selected && it.id != moving }?.let { drawRegion(t, it.rect, null, selected = true) }
-		if (moving != null && live != null) drawRegion(t, live, null, selected = true)
+		val live = g?.currentRect(projection)
+		if (g is Gesture.Draw && live != null) drawRegion(projection, live, Color(currentFill.argb), selected = false)
+		document.redactions.firstOrNull { it.id == selected && it.id != moving }?.let { drawRegion(projection, it.rect, null, selected = true) }
+		if (moving != null && live != null) drawRegion(projection, live, null, selected = true)
 	}
 }
 
-private fun DrawScope.drawRegion(transform: ViewTransform, rect: PixelRect, fill: Color?, selected: Boolean) {
-	val topLeft = transform.toViewport(ViewPoint(rect.left.toFloat(), rect.top.toFloat()))
-	val bottomRight = transform.toViewport(ViewPoint(rect.right.toFloat(), rect.bottom.toFloat()))
-	val offset = Offset(topLeft.x, topLeft.y)
-	val size = Size(bottomRight.x - topLeft.x, bottomRight.y - topLeft.y)
+private fun Modifier.handleGestureExclusion(index: Int, zones: () -> List<Rect>): Modifier =
+	systemGestureExclusion { zones().getOrElse(index) { Rect.Zero } }
+
+private fun projectionOf(transform: ViewTransform, document: EditDocument): EditorProjection =
+	EditorProjection.of(transform, document.sourceSize, document.crop, document.rotation)
+
+private fun DrawScope.viewportRect(projection: EditorProjection, rect: PixelRect): Pair<Offset, Size> {
+	val a = projection.toViewport(ViewPoint(rect.left.toFloat(), rect.top.toFloat()))
+	val b = projection.toViewport(ViewPoint(rect.right.toFloat(), rect.bottom.toFloat()))
+	return Offset(minOf(a.x, b.x), minOf(a.y, b.y)) to Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y))
+}
+
+private fun DrawScope.dimOutside(projection: EditorProjection, rect: PixelRect) {
+	val (offset, size) = viewportRect(projection, rect)
+	val shade = Color.Black.copy(alpha = 0.55f)
+	drawRect(shade, Offset.Zero, Size(this.size.width, offset.y))
+	drawRect(shade, Offset(0f, offset.y + size.height), Size(this.size.width, this.size.height - offset.y - size.height))
+	drawRect(shade, Offset(0f, offset.y), Size(offset.x, size.height))
+	drawRect(shade, Offset(offset.x + size.width, offset.y), Size(this.size.width - offset.x - size.width, size.height))
+}
+
+private fun DrawScope.drawRegion(projection: EditorProjection, rect: PixelRect, fill: Color?, selected: Boolean) {
+	val (offset, size) = viewportRect(projection, rect)
+	val bottomRight = Offset(offset.x + size.width, offset.y + size.height)
 	if (fill != null) drawRect(fill, offset, size)
 	val outer = 3.dp.toPx()
 	drawRect(Color.White, offset, size, style = Stroke(outer))
 	drawRect(Color.Black, offset, size, style = Stroke(outer / 2))
 	if (!selected) return
 	val handle = 10.dp.toPx()
-	for (corner in listOf(offset, Offset(bottomRight.x, topLeft.y), Offset(topLeft.x, bottomRight.y), Offset(bottomRight.x, bottomRight.y))) {
+	for (corner in listOf(offset, Offset(bottomRight.x, offset.y), Offset(offset.x, bottomRight.y), bottomRight)) {
 		val handleOffset = Offset(corner.x - handle / 2, corner.y - handle / 2)
 		drawRect(Color.White, handleOffset, Size(handle, handle))
 		drawRect(Color.Black, handleOffset, Size(handle, handle), style = Stroke(outer / 2))

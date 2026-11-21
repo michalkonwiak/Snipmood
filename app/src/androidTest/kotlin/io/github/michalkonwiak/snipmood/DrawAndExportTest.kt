@@ -66,6 +66,24 @@ class DrawAndExportTest {
 	}
 
 	@Test
+	fun rotatedExportKeepsTheCoverAsASolidRectangle() {
+		openWhiteScreenshot {
+			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
+				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
+			}
+			compose.onNodeWithText("Rotate").performClick()
+			val output = export()
+			assertEquals(1200, output.width)
+			assertEquals(540, output.height)
+			val black = blackBounds(output)!!
+			for (y in 0 until output.height) for (x in 0 until output.width) {
+				val inside = x >= black.left && x < black.right && y >= black.top && y < black.bottom
+				assertEquals("pixel ($x, $y)", if (inside) Color.BLACK else Color.WHITE, output.getPixel(x, y))
+			}
+		}
+	}
+
+	@Test
 	fun undoneCoverIsNotInTheExport() {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {

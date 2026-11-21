@@ -23,6 +23,10 @@ import io.github.michalkonwiak.snipmood.core.RegionId
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
+import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
+import io.github.michalkonwiak.snipmood.core.QuarterTurn
+import io.github.michalkonwiak.snipmood.core.asCropCommand
+import io.github.michalkonwiak.snipmood.core.asCropEditing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,5 +102,32 @@ class EditorCanvasTest {
 		node().performTouchInput { pinch(center - Offset(10f, 0f), center - Offset(150f, 0f), center + Offset(10f, 0f), center + Offset(150f, 0f)) }
 		compose.waitForIdle()
 		assertTrue("results $results", results.isEmpty())
+	}
+
+	@Test
+	fun swipeOnARotatedCanvasStoresTheRectInSourceSpace() {
+		val rotated = document.copy(redactions = emptyList(), rotation = QuarterTurn.R90)
+		val rendered = Bitmap.createBitmap(500, 250, Bitmap.Config.ARGB_8888)
+		compose.setContent {
+			EditorCanvas(rendered, rotated, null, OpaqueColor.Black, "editor", { results += it }, Modifier.size(400.dp, 200.dp))
+		}
+		node().performTouchInput { swipe(percentOffset(0.1f, 0.2f), percentOffset(0.2f, 0.3f), durationMillis = 300) }
+		compose.waitForIdle()
+		val rect = ((results.single() as GestureResult.Command).command as EditCommand.AddRegion).rect
+		assertTrue("rect $rect", rect.left in 195..205 && rect.right in 295..305 && rect.top in 1595..1605 && rect.bottom in 1795..1805)
+	}
+
+	@Test
+	fun cropModeCornerDragResizesTheCrop() {
+		val cropping = document.copy(redactions = emptyList()).asCropEditing()
+		val rendered = Bitmap.createBitmap(250, 500, Bitmap.Config.ARGB_8888)
+		compose.setContent {
+			EditorCanvas(rendered, cropping, CROP_REGION_ID, OpaqueColor.Black, "editor", { results += it }, Modifier.size(250.dp, 500.dp), dimOutsideSelection = true)
+		}
+		node().performTouchInput { swipe(percentOffset(0.999f, 0.999f), percentOffset(0.5f, 0.5f), durationMillis = 300) }
+		compose.waitForIdle()
+		val command = results.single().asCropCommand() as EditCommand.SetCrop
+		val crop = command.crop!!
+		assertTrue("crop $crop", crop.left == 0 && crop.top == 0 && crop.right in 495..505 && crop.bottom in 995..1005)
 	}
 }

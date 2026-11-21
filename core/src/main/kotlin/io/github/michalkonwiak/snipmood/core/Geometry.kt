@@ -33,12 +33,6 @@ fun previewSize(source: ImageSize, maxSide: Int): ImageSize {
 	return ImageSize((source.width * scale).roundToInt().coerceAtLeast(1), (source.height * scale).roundToInt().coerceAtLeast(1))
 }
 
-fun ViewTransform.toSourceRect(a: ViewPoint, b: ViewPoint): PixelRect? {
-	val start = toSource(a)
-	val end = toSource(b)
-	return PixelRect.within(source, start.x.roundToInt(), start.y.roundToInt(), end.x.roundToInt(), end.y.roundToInt())
-}
-
 data class ContentMapping(val crop: PixelRect, val rotation: QuarterTurn, val placement: FloatRect) {
 	private val cropWidth = crop.width.toFloat()
 	private val cropHeight = crop.height.toFloat()
@@ -74,5 +68,34 @@ data class ContentMapping(val crop: PixelRect, val rotation: QuarterTurn, val pl
 		val a = toOutput(ViewPoint(rect.left.toFloat(), rect.top.toFloat()))
 		val b = toOutput(ViewPoint(rect.right.toFloat(), rect.bottom.toFloat()))
 		return FloatRect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
+	}
+}
+
+fun contentSize(sourceSize: ImageSize, crop: PixelRect?, rotation: QuarterTurn): ImageSize {
+	val width = crop?.width ?: sourceSize.width
+	val height = crop?.height ?: sourceSize.height
+	return if (rotation == QuarterTurn.R90 || rotation == QuarterTurn.R270) ImageSize(height, width) else ImageSize(width, height)
+}
+
+fun contentMapping(sourceSize: ImageSize, crop: PixelRect?, rotation: QuarterTurn): ContentMapping {
+	val content = contentSize(sourceSize, crop, rotation)
+	val cropRect = crop ?: PixelRect.within(sourceSize, 0, 0, sourceSize.width, sourceSize.height)!!
+	return ContentMapping(cropRect, rotation, FloatRect(0f, 0f, content.width.toFloat(), content.height.toFloat()))
+}
+
+data class EditorProjection(val view: ViewTransform, val mapping: ContentMapping, val sourceSize: ImageSize) {
+	fun toSource(point: ViewPoint): ViewPoint = mapping.toSource(view.toContent(point))
+
+	fun toViewport(point: ViewPoint): ViewPoint = view.toViewport(mapping.toOutput(point))
+
+	fun toSourceRect(a: ViewPoint, b: ViewPoint): PixelRect? {
+		val start = toSource(a)
+		val end = toSource(b)
+		return PixelRect.within(sourceSize, start.x.roundToInt(), start.y.roundToInt(), end.x.roundToInt(), end.y.roundToInt())
+	}
+
+	companion object {
+		fun of(view: ViewTransform, sourceSize: ImageSize, crop: PixelRect?, rotation: QuarterTurn): EditorProjection =
+			EditorProjection(view, contentMapping(sourceSize, crop, rotation), sourceSize)
 	}
 }

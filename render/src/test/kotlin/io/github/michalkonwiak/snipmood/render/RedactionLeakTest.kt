@@ -6,6 +6,10 @@ import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.QuarterTurn
+import io.github.michalkonwiak.snipmood.core.ViewPoint
+import io.github.michalkonwiak.snipmood.core.contentMapping
+import io.github.michalkonwiak.snipmood.core.contentSize
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RedactionRegion
 import io.github.michalkonwiak.snipmood.core.RegionId
@@ -94,6 +98,31 @@ class RedactionLeakTest {
 					}
 					assertEquals("case $case preview pixel ($x, $y)", (top.method as RedactionMethod.SolidFill).color.argb, output[y * preview.width + x])
 				}
+			}
+		}
+	}
+
+	@Test
+	fun cropAndRotationMapEveryOutputPixelToItsSourcePixelOrItsCover() {
+		val random = Random(91)
+		repeat(80) { case ->
+			val size = ImageSize(random.nextInt(16, 260), random.nextInt(16, 260))
+			val crop = PixelRect.within(size, random.nextInt(size.width - 15), random.nextInt(size.height - 15), size.width, size.height)
+				?.let { PixelRect.within(size, it.left, it.top, (it.left + 16 + random.nextInt(size.width - it.left - 15)), (it.top + 16 + random.nextInt(size.height - it.top - 15))) }
+			val rotation = QuarterTurn.entries[random.nextInt(4)]
+			val document = randomDocument(random, size).copy(crop = crop, rotation = rotation)
+			val source = coordinateImage(size)
+			val output = roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export), source))
+			assertEquals("case $case size", contentSize(size, crop, rotation), ImageSize(output.width, output.height))
+			val mapping = contentMapping(size, crop, rotation)
+			val pixels = pixels(output)
+			for (y in 0 until output.height) for (x in 0 until output.width) {
+				val pre = mapping.toSource(ViewPoint(x + 0.5f, y + 0.5f))
+				val sx = pre.x.toInt()
+				val sy = pre.y.toInt()
+				val top = document.redactions.lastOrNull { sx >= it.rect.left && sx < it.rect.right && sy >= it.rect.top && sy < it.rect.bottom }
+				val expected = top?.let { (it.method as RedactionMethod.SolidFill).color.argb } ?: (0xFF000000.toInt() or (sy * 4096 + sx))
+				assertEquals("case $case $rotation crop $crop output ($x, $y) from ($sx, $sy)", expected, pixels[y * output.width + x])
 			}
 		}
 	}

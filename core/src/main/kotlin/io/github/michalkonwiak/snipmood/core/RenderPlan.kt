@@ -12,6 +12,7 @@ data class RenderPlan(
 	val inputSize: ImageSize,
 	val redactions: List<Redaction>,
 	val crop: PixelRect,
+	val rotation: QuarterTurn,
 	val outputSize: ImageSize,
 )
 
@@ -29,6 +30,7 @@ fun planRender(document: EditDocument, target: RenderTarget): RenderPlan {
 		}
 		Redaction(region.rect.scaledOutward(document.sourceSize, inputSize), color)
 	}
-	val crop = PixelRect.within(inputSize, 0, 0, inputSize.width, inputSize.height)!!
-	return RenderPlan(inputSize, redactions, crop, outputSize = inputSize)
+	val crop = document.crop?.scaledOutward(document.sourceSize, inputSize)
+		?: PixelRect.within(inputSize, 0, 0, inputSize.width, inputSize.height)!!
+	return RenderPlan(inputSize, redactions, crop, document.rotation, outputSize = contentSize(inputSize, crop, document.rotation))
 }
