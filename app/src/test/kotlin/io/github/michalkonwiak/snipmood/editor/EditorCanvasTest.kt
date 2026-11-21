@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.core.EditCommand
@@ -25,6 +27,9 @@ import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
 import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
+import io.github.michalkonwiak.snipmood.core.Nudge
+import io.github.michalkonwiak.snipmood.core.centeredCoverRect
+import io.github.michalkonwiak.snipmood.core.nudged
 import io.github.michalkonwiak.snipmood.core.asCropCommand
 import io.github.michalkonwiak.snipmood.core.asCropEditing
 import org.junit.Assert.assertEquals
@@ -130,4 +135,32 @@ class EditorCanvasTest {
 		val crop = command.crop!!
 		assertTrue("crop $crop", crop.left == 0 && crop.top == 0 && crop.right in 495..505 && crop.bottom in 995..1005)
 	}
+
+	@Test
+	fun accessibilityActionsAddSelectAndNudgeACover() {
+		show(selected = null)
+		compose.runOnIdle { node().runCustomAction("Add cover") }
+		val add = (results[0] as GestureResult.Command).command as EditCommand.AddRegion
+		assertEquals(document.centeredCoverRect(), add.rect)
+		assertEquals(GestureResult.Select(add.id), results[1])
+	}
+
+	@Test
+	fun accessibilityMoveNudgesTheSelectedCover() {
+		show(selected = a)
+		compose.runOnIdle { node().runCustomAction("Move cover up") }
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, document.nudged(region.rect, Nudge.UP)!!)), results.single())
+	}
+
+	@Test
+	fun moveActionsAppearOnlyWithASelection() {
+		show(selected = null)
+		val labels = node().fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+		assertEquals(listOf("Add cover"), labels)
+	}
+}
+
+fun SemanticsNodeInteraction.runCustomAction(label: String) {
+	val action = fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == label }
+	action.action()
 }

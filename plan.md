@@ -479,7 +479,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M2-007: Accessible redaction controls
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M2-004
 - Objective: Let TalkBack users add and adjust redactions without drag gestures.
@@ -493,7 +493,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md#accessibility)
-- Evidence: pending
+- Evidence: `core/Nudge.kt`: `centeredCoverRect`, `nudgeStep` (1/40 of the shorter visible side), `nudged` (move, grow, shrink, clamped to the image, shrink stops at a minimum), and `QuarterTurn.visualToSourceDelta`, so "up" means up on screen at any rotation. `EditorCanvas` exposes these as custom accessibility actions ("Add cover", which also selects the new cover, and six move and size actions while a cover is selected), and the state description gives the zoom and the cover count. The actions send the same `AddRegion` and `UpdateRegion` commands as gestures. Tests: `NudgeTest` 4 of 4 (centered rect, direction checked through `contentMapping` at R90 for all four moves, grow and shrink limits, and a 10,000-case property that nudged rects stay inside the image and moves keep their size). `EditorCanvasTest` 10 of 10 (Add cover emits `AddRegion` at the centered rect and then `Select`, Move up emits the nudged `UpdateRegion`, and only Add cover is offered with no selection). Managed device 14 of 14, adding `coverAddedAndMovedWithAccessibilityActionsIsExported`: Add cover, then Move up 5 times, then export gives a black rect at exactly (180, 485, 360, 585) on a 540 by 1200 white image. Actions run through the semantics tree the way TalkBack calls them. A manual session with TalkBack running was not done, and the full accessibility audit stays in SNIP-M6-003.
 
 ---
 
@@ -974,10 +974,10 @@ Derived from task statuses above. Update it whenever a status changes.
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
-| M2 | 7 | 6 | 0 | 0 | 1 |
+| M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M2-007. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M3-001. Owner tasks ready in parallel: SNIP-M0-001.

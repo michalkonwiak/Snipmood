@@ -30,13 +30,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
+import io.github.michalkonwiak.snipmood.core.EditCommand
 import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.Nudge
+import io.github.michalkonwiak.snipmood.core.RedactionMethod
+import io.github.michalkonwiak.snipmood.core.centeredCoverRect
+import io.github.michalkonwiak.snipmood.core.nudged
 import io.github.michalkonwiak.snipmood.core.EditorProjection
 import io.github.michalkonwiak.snipmood.core.contentSize
 import io.github.michalkonwiak.snipmood.core.Gesture
@@ -64,6 +72,7 @@ fun EditorCanvas(
 	onGesture: (GestureResult) -> Unit,
 	modifier: Modifier = Modifier,
 	dimOutsideSelection: Boolean = false,
+	coverActions: Boolean = !dimOutsideSelection,
 ) {
 	val content = contentSize(document.sourceSize, document.crop, document.rotation)
 	val image = remember(rendered) { rendered.asImageBitmap() }
@@ -86,6 +95,34 @@ fun EditorCanvas(
 		}
 	}.orEmpty()
 	val zoomLabel = stringResource(R.string.zoom_level, ((transform?.zoom ?: 1f) * 100).roundToInt())
+	val coversLabel = pluralStringResource(R.plurals.cover_count, document.redactions.size, document.redactions.size)
+	val addLabel = stringResource(R.string.action_add_cover)
+	val nudgeLabels = Nudge.entries.associateWith { stringResource(it.label()) }
+	val selectedRegion = document.redactions.firstOrNull { it.id == selected }
+	val actions = buildList {
+		if (coverActions) {
+			add(
+				CustomAccessibilityAction(addLabel) {
+					val id = RegionId.random()
+					onGesture(GestureResult.Command(EditCommand.AddRegion(id, document.centeredCoverRect(), RedactionMethod.SolidFill(fill))))
+					onGesture(GestureResult.Select(id))
+					true
+				},
+			)
+			if (selectedRegion != null) {
+				for ((nudge, label) in nudgeLabels) {
+					add(
+						CustomAccessibilityAction(label) {
+							document.nudged(selectedRegion.rect, nudge)?.let {
+								onGesture(GestureResult.Command(EditCommand.UpdateRegion(selectedRegion.id, it)))
+							}
+							true
+						},
+					)
+				}
+			}
+		}
+	}
 	Canvas(
 		modifier
 			.handleGestureExclusion(0) { handleZones }
@@ -118,7 +155,8 @@ fun EditorCanvas(
 			}
 			.semantics {
 				contentDescription = description
-				stateDescription = zoomLabel
+				stateDescription = "$zoomLabel. $coversLabel"
+				customActions = actions
 			},
 	) {
 		val t = transform ?: return@Canvas
@@ -137,6 +175,15 @@ fun EditorCanvas(
 		document.redactions.firstOrNull { it.id == selected && it.id != moving }?.let { drawRegion(projection, it.rect, null, selected = true) }
 		if (moving != null && live != null) drawRegion(projection, live, null, selected = true)
 	}
+}
+
+private fun Nudge.label(): Int = when (this) {
+	Nudge.UP -> R.string.action_move_up
+	Nudge.DOWN -> R.string.action_move_down
+	Nudge.LEFT -> R.string.action_move_left
+	Nudge.RIGHT -> R.string.action_move_right
+	Nudge.GROW -> R.string.action_grow
+	Nudge.SHRINK -> R.string.action_shrink
 }
 
 private fun Modifier.handleGestureExclusion(index: Int, zones: () -> List<Rect>): Modifier =

@@ -1,0 +1,49 @@
+package io.github.michalkonwiak.snipmood.core
+
+enum class Nudge { UP, DOWN, LEFT, RIGHT, GROW, SHRINK }
+
+fun EditDocument.centeredCoverRect(): PixelRect {
+	val area = crop ?: PixelRect.within(sourceSize, 0, 0, sourceSize.width, sourceSize.height)!!
+	val width = maxOf(1, area.width / 3)
+	val height = maxOf(1, area.height / 12)
+	val left = area.left + (area.width - width) / 2
+	val top = area.top + (area.height - height) / 2
+	return PixelRect.within(sourceSize, left, top, left + width, top + height)!!
+}
+
+fun EditDocument.nudgeStep(): Int {
+	val area = crop ?: PixelRect.within(sourceSize, 0, 0, sourceSize.width, sourceSize.height)!!
+	return maxOf(1, minOf(area.width, area.height) / 40)
+}
+
+fun EditDocument.nudged(rect: PixelRect, nudge: Nudge): PixelRect? {
+	val step = nudgeStep()
+	val size = sourceSize
+	fun moved(dx: Int, dy: Int): PixelRect? {
+		val (sx, sy) = rotation.visualToSourceDelta(dx, dy)
+		val left = (rect.left + sx).coerceIn(0, size.width - rect.width)
+		val top = (rect.top + sy).coerceIn(0, size.height - rect.height)
+		return PixelRect.within(size, left, top, left + rect.width, top + rect.height)
+	}
+	return when (nudge) {
+		Nudge.UP -> moved(0, -step)
+		Nudge.DOWN -> moved(0, step)
+		Nudge.LEFT -> moved(-step, 0)
+		Nudge.RIGHT -> moved(step, 0)
+		Nudge.GROW -> PixelRect.within(size, rect.left - step, rect.top - step, rect.right + step, rect.bottom + step)
+		Nudge.SHRINK -> if (rect.width <= 2 * step + MIN_SIDE || rect.height <= 2 * step + MIN_SIDE) {
+			null
+		} else {
+			PixelRect.within(size, rect.left + step, rect.top + step, rect.right - step, rect.bottom - step)
+		}
+	}
+}
+
+private const val MIN_SIDE = 4
+
+fun QuarterTurn.visualToSourceDelta(dx: Int, dy: Int): Pair<Int, Int> = when (this) {
+	QuarterTurn.R0 -> dx to dy
+	QuarterTurn.R90 -> dy to -dx
+	QuarterTurn.R180 -> -dx to -dy
+	QuarterTurn.R270 -> -dy to dx
+}
