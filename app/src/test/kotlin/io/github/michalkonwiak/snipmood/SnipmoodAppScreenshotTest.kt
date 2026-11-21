@@ -1,6 +1,14 @@
 package io.github.michalkonwiak.snipmood
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import io.github.michalkonwiak.snipmood.core.EditHistory
+import io.github.michalkonwiak.snipmood.core.ImageSize
+import io.github.michalkonwiak.snipmood.core.SessionId
+import io.github.michalkonwiak.snipmood.core.SessionState
+import io.github.michalkonwiak.snipmood.core.SourceFormat
+import io.github.michalkonwiak.snipmood.core.SourceImage
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -16,6 +24,17 @@ import org.robolectric.annotation.GraphicsMode
 class SnipmoodAppScreenshotTest {
 	@get:Rule
 	val compose = createComposeRule()
+
+	@Test
+	fun openScreenshot() {
+		val preview = Bitmap.createBitmap(270, 600, Bitmap.Config.ARGB_8888).apply {
+			for (y in 0 until 600) for (x in 0 until 270) setPixel(x, y, if ((y / 50) % 2 == 0) Color.rgb(40, 60 + x / 3, 200) else Color.rgb(190, 60 + x / 3, 80))
+		}
+		val source = SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(1080, 2400), SourceFormat.PNG, 1000)
+		val state = HomeState.Open(SessionState.Editing(source, EditHistory.start(source)), preview)
+		compose.setContent { SnipmoodApp(state, onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
+		compose.onRoot().captureRoboImage("src/test/snapshots/OpenScreenshot.png")
+	}
 
 	@Test
 	fun appNameScreen() {

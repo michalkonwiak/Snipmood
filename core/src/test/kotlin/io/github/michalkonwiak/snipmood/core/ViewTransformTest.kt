@@ -1,0 +1,84 @@
+package io.github.michalkonwiak.snipmood.core
+
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.map
+import io.kotest.property.checkAll
+import kotlin.math.abs
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class ViewTransformTest {
+	private val source = ImageSize(1080, 2400)
+	private val viewport = ViewportSize(1080f, 1800f)
+
+	@Test
+	fun `fit shows the whole image centered`() {
+		val fit = ViewTransform.fit(source, viewport)
+		assertEquals(0.75f, fit.scale)
+		assertEquals(1f, fit.zoom)
+		assertEquals(ViewPoint(135f, 0f), fit.toViewport(ViewPoint(0f, 0f)))
+		assertEquals(ViewPoint(945f, 1800f), fit.toViewport(ViewPoint(1080f, 2400f)))
+	}
+
+	@Test
+	fun `zoom is clamped between fit and eight times fit`() {
+		val fit = ViewTransform.fit(source, viewport)
+		val center = ViewPoint(540f, 900f)
+		assertEquals(8f, fit.zoomedBy(100f, center).zoom, 1e-4f)
+		assertEquals(1f, fit.zoomedBy(0.01f, center).zoom, 1e-4f)
+	}
+
+	@Test
+	fun `zoom keeps the source point under the fingers in place`() {
+		val focus = ViewPoint(600f, 700f)
+		val fit = ViewTransform.fit(source, viewport)
+		val zoomed = fit.zoomedBy(3f, focus)
+		val before = fit.toSource(focus)
+		val after = zoomed.toSource(focus)
+		assertEquals(before.x, after.x, 0.01f)
+		assertEquals(before.y, after.y, 0.01f)
+	}
+
+	@Test
+	fun `pan cannot move a zoomed image past its edges`() {
+		val zoomed = ViewTransform.fit(source, viewport).zoomedBy(4f, ViewPoint(540f, 900f))
+		val far = zoomed.pannedBy(100_000f, 100_000f)
+		assertEquals(ViewPoint(0f, 0f), far.toViewport(ViewPoint(0f, 0f)))
+		val other = zoomed.pannedBy(-100_000f, -100_000f)
+		val corner = other.toViewport(ViewPoint(1080f, 2400f))
+		assertEquals(1080f, corner.x, 0.01f)
+		assertEquals(1800f, corner.y, 0.01f)
+	}
+
+	@Test
+	fun `an axis narrower than the viewport stays centered while panning`() {
+		val fit = ViewTransform.fit(source, viewport)
+		assertEquals(fit, fit.pannedBy(300f, -300f))
+	}
+
+	@Test
+	fun `viewport to source and back stays within one pixel at every zoom`() = runTest {
+		checkAll(
+			10_000,
+			Arb.int(1..8000),
+			Arb.int(1..8000),
+			Arb.int(1_000..8_000).map { it / 1000f },
+			Arb.int(0..10_000).map { it / 10_000f },
+			Arb.int(0..10_000).map { it / 10_000f },
+		) { width, height, zoom, fx, fy ->
+			val size = ImageSize(width, height)
+			val view = ViewportSize(1080f, 2000f)
+			val transform = ViewTransform.fit(size, view).zoomedBy(zoom, ViewPoint(540f, 1000f))
+			assertTrue(transform.zoom in 1f - 1e-4f..8f + 1e-4f)
+			val point = ViewPoint(fx * view.width, fy * view.height)
+			val back = transform.toViewport(transform.toSource(point))
+			assertTrue(abs(back.x - point.x) <= 1f && abs(back.y - point.y) <= 1f, "$point -> $back")
+			val sourcePoint = ViewPoint(fx * width, fy * height)
+			val sourceBack = transform.toSource(transform.toViewport(sourcePoint))
+			assertTrue(abs(sourceBack.x - sourcePoint.x) <= 1f && abs(sourceBack.y - sourcePoint.y) <= 1f, "$sourcePoint -> $sourceBack")
+		}
+	}
+}

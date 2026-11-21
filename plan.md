@@ -331,7 +331,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M1-006: Image preview with pan and zoom
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M1-003
 - Objective: Show the preview bitmap in an editor canvas with two-finger pan and pinch zoom up to 8x.
@@ -345,7 +345,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD.
 - References: [domain.md](domain.md#coordinate-spaces)
-- Evidence: pending
+- Evidence: `core.ViewTransform` (viewport = source * scale + offset) with `fit`, `zoomedBy` (keeps the focus point fixed, clamps to 1x to 8x of fit), `pannedBy` (keeps edges on screen and centers a narrow axis), `toSource`, and `toViewport`. `app.editor.ZoomableImage` only applies the transform: the canvas draws the preview scaled to source space, gestures need two fingers, and the zoom is exposed as `stateDescription` "Zoom N%". `ViewTransformTest` 6 of 6, including T-GEO-VIEW (10,000 random sizes, zooms, and points round trip within 1 pixel in both directions). Removing the pan clamp failed two tests. `ZoomableImageTest` 3 of 3: opens at 100%, a pinch goes above 150% and is capped at 800%, and only two-finger gestures reach the transform (allowing one finger failed this test). Roborazzi golden `OpenScreenshot.png` shows the fitted, centered image. Managed device API 36: 6 of 6. Pinch was not tried by hand on the emulator, because `adb input` has no multi-touch. The Compose tests inject real two-pointer events.
 
 ### SNIP-M1-007: First-run screen
 
@@ -972,11 +972,11 @@ Derived from task statuses above. Update it whenever a status changes.
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
-| M1 | 7 | 5 | 0 | 0 | 2 |
+| M1 | 7 | 6 | 0 | 0 | 1 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M1-006. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M1-007. Owner tasks ready in parallel: SNIP-M0-001.
