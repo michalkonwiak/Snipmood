@@ -72,6 +72,22 @@ class SessionSweepTest {
 	}
 
 	@Test
+	fun backgroundCleanupKeepsOnlyTheCurrentExport() {
+		val a = id(1)
+		val b = id(2)
+		val keepName = "00000000-0000-4000-8000-00000000aaaa.png"
+		for ((session, name) in listOf(a to keepName, a to "00000000-0000-4000-8000-00000000bbbb.png", b to "00000000-0000-4000-8000-00000000cccc.png")) {
+			cache.resolve("exports/$session").mkdirs()
+			cache.resolve("exports/$session/$name").writeText(name)
+		}
+		val current = io.github.michalkonwiak.snipmood.core.ExportArtifact(SessionId(a), 3, io.github.michalkonwiak.snipmood.core.ImageSize(1, 1), "x", keepName)
+		store.deleteExportsExcept(current)
+		assertEquals(setOf("cache/exports/$a/$keepName"), listing())
+		store.deleteExportsExcept(null)
+		assertEquals(emptySet<String>(), listing())
+	}
+
+	@Test
 	fun sweepIsIdempotent() {
 		session(id(1), Duration.ofMinutes(5))
 		session(id(2), Duration.ofHours(30))

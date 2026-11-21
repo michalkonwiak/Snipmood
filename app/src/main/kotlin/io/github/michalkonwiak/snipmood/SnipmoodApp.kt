@@ -54,7 +54,14 @@ fun SnipmoodApp(
 			val exportedSession = (state as? HomeState.Open)?.session as? SessionState.Exported
 			val exportView = (state as? HomeState.Open)?.exportView
 			if (state is HomeState.Open && state.showingExport && exportedSession != null && exportView != null) {
-				ExportPreviewScreen(exportView, onBack = { editor.onShowExport(false) }, onShare = { onShare(exportedSession.artifact) })
+				ExportPreviewScreen(
+					exported = exportView,
+					saveOutcome = state.saveOutcome,
+					onBack = { editor.onShowExport(false) },
+					onShare = { onShare(exportedSession.artifact) },
+					onSave = editor.onSave,
+					onSaveAsFile = editor.onSaveAsFile,
+				)
 				return@Surface
 			}
 			Column(

@@ -79,4 +79,9 @@
 	<string name="back_to_editing">Back</string>
 	<string name="view_export">View export</string>
 	<string name="cancel_export">Cancel</string>
+	<string name="save">Save</string>
+	<string name="save_as_file">Save as file</string>
+	<string name="save_done">Saved to Pictures/Snipmood.</string>
+	<string name="save_file_done">Saved.</string>
+	<string name="save_failed">The image couldn\'t be saved.</string>
 </resources>

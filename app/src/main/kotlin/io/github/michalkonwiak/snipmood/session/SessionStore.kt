@@ -71,6 +71,11 @@ class SessionStore(
 		return File(dir, "${UUID.randomUUID()}.png")
 	}
 
+	fun deleteExportsExcept(keep: ExportArtifact?) {
+		val kept = keep?.let(::exportFile)
+		exportsDir.walkBottomUp().filter { it != exportsDir && it != kept && it != kept?.parentFile }.forEach { it.delete() }
+	}
+
 	fun exportFile(artifact: ExportArtifact): File {
 		require(artifact.fileName.matches(EXPORT_NAME_PATTERN)) { "invalid export file name" }
 		return File(File(exportsDir, sessionDir(artifact.sessionId).name), artifact.fileName)

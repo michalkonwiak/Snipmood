@@ -7,7 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import io.github.michalkonwiak.snipmood.export.canSaveToGallery
+import io.github.michalkonwiak.snipmood.export.galleryFileName
+import java.time.LocalDateTime
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +30,8 @@ class MainActivity : ComponentActivity() {
 			val state = viewModel.state.collectAsStateWithLifecycle().value
 			val firstRunVisible = viewModel.firstRunVisible.collectAsStateWithLifecycle().value
 			val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let(viewModel::import) }
+			val saveAsFile = rememberLauncherForActivityResult(CreateDocument("image/png")) { uri -> uri?.let(viewModel::saveToDocument) }
+			val askForFile = { saveAsFile.launch(galleryFileName(LocalDateTime.now())) }
 			SnipmoodApp(
 				firstRunVisible = firstRunVisible,
 				onFirstRunDone = viewModel::dismissFirstRun,
@@ -49,9 +55,16 @@ class MainActivity : ComponentActivity() {
 					onStyle = viewModel::setStyle,
 					onShowExport = viewModel::showExport,
 					onCancelExport = viewModel::cancelExport,
+					onSave = { if (canSaveToGallery()) viewModel.saveToGallery() else askForFile() },
+					onSaveAsFile = askForFile,
 				),
 			)
 		}
+	}
+
+	override fun onStop() {
+		super.onStop()
+		if (!isChangingConfigurations) viewModel.onBackground()
 	}
 
 	override fun onNewIntent(intent: Intent) {
