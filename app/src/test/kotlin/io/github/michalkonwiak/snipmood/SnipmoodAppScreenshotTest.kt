@@ -19,7 +19,7 @@ class SnipmoodAppScreenshotTest {
 
 	@Test
 	fun appNameScreen() {
-		compose.setContent { SnipmoodApp() }
+		compose.setContent { SnipmoodApp(HomeState.Idle, onPickScreenshot = {}) }
 		compose.onRoot().captureRoboImage("src/test/snapshots/SnipmoodApp.png")
 	}
 }

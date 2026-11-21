@@ -30,7 +30,7 @@ These were written from general knowledge, not from a source checked during this
 | Claim | Verify in |
 |---|---|
 | `ImageDecoder` is available from API 28, supports `OnHeaderDecodedListener`, target size, software allocation, and HEIF. | SNIP-M1-003 |
-| An `ACTION_SEND` URI grant lasts while the receiving activity is alive, which is why the source must be copied. | SNIP-M1-002 |
+| An `ACTION_SEND` URI grant lasts while the receiving activity is alive, which is why the source must be copied. Not verified in SNIP-M1-002: `am start --grant-read-uri-permission` from the shell recorded no grant for a MediaStore URI, so the shell cannot stand in for a sending app. The design copies during import, so it does not depend on the answer. | SNIP-M4-005 |
 | `Bitmap.compress(PNG)` writes no EXIF and no text chunks. | SNIP-M1-005 (T-SEC-METADATA proves it) |
 | Saving to `MediaStore` on API 29 and later needs no permission. | SNIP-M4-003 |
 | Robolectric `@GraphicsMode(NATIVE)` supports `Bitmap`, `Canvas`, `ImageDecoder`, and `Bitmap.compress` on Linux CI. | SNIP-M0-006 |
