@@ -24,7 +24,7 @@ def test_labels_are_inside_the_image_and_text_labels_sit_in_their_line() -> None
             left, top, right, bottom = label.box
             assert 0 <= left < right <= sample.width and 0 <= top < bottom <= sample.height, label
             if label.text is not None:
-                owners = [line for line in sample.lines if label.text in line.text]
+                owners = [line for line in sample.lines if label.text in line.text and line.box[1] <= top < line.box[3]]
                 assert owners, label
                 line = owners[0]
                 assert line.box[0] - 2 <= left and right <= line.box[2] + 2, (label, line)

@@ -28,9 +28,9 @@ WORDS = (
     "tam",
     "jutro",
     "o",
-    "ktorej",
+    "której",
     "widzimy",
-    "sie",
+    "się",
     "ok",
     "super",
     "pisz",
@@ -38,11 +38,11 @@ WORDS = (
     "ten",
     "link",
     "numer",
-    "dzieki",
+    "dzięki",
     "haha",
     "serio",
     "gramy",
-    "dzis",
+    "dziś",
     "wieczorem",
     "mam",
     "nowy",
@@ -57,6 +57,14 @@ WORDS = (
     "nice",
     "game",
     "tonight",
+    "źle",
+    "późno",
+    "żółw",
+    "Świetnie",
+    "Łódź",
+    "Żart",
+    "ćwiczę",
+    "Ósma",
 )
 
 
@@ -211,7 +219,7 @@ def write_dataset(out: Path, count: int, seed: int) -> Path:
         image.save(images / sample.name, optimize=False)
         manifest.append(asdict(sample))
     labels = out / "labels.json"
-    labels.write_text(json.dumps({"generator": "snipmood-synth/1", "seed": seed, "samples": manifest}, indent=1))
+    labels.write_text(json.dumps({"generator": "snipmood-synth/2", "seed": seed, "samples": manifest}, indent=1))
     return labels
 
 

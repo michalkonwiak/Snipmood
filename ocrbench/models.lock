@@ -1,0 +1,8 @@
+# PP-OCRv5 mobile ONNX models from the official PaddlePaddle Hugging Face repositories (Apache-2.0).
+# Fetch with tools/device/fetch_ocr_models.sh. The files are not committed.
+# file sha256 url
+det.onnx a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/main/inference.onnx
+rec.onnx da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092 https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/main/inference.onnx
+rec.yml 5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx/resolve/main/inference.yml
+rec-latin.onnx 7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498 https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.onnx
+rec-latin.yml 0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84 https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.yml
