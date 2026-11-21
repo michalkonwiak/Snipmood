@@ -1,37 +1,34 @@
 package io.github.michalkonwiak.snipmood.core
 
-import kotlin.math.ceil
-import kotlin.math.roundToInt
-
 sealed interface RenderTarget {
-	data class Preview(val scale: Float) : RenderTarget {
-		init {
-			require(scale > 0f && scale <= 1f) { "preview scale must be in (0, 1], was $scale" }
-		}
-	}
+	data class Preview(val size: ImageSize) : RenderTarget
 
 	data object Export : RenderTarget
 }
 
+data class Redaction(val rect: PixelRect, val color: OpaqueColor)
+
 data class RenderPlan(
 	val inputSize: ImageSize,
+	val redactions: List<Redaction>,
 	val crop: PixelRect,
 	val outputSize: ImageSize,
 )
 
 fun planRender(document: EditDocument, target: RenderTarget): RenderPlan {
-	val scale = when (target) {
-		is RenderTarget.Preview -> target.scale
-		RenderTarget.Export -> 1f
-	}
-	val inputSize = scaled(document.sourceSize, scale)
-	val crop = PixelRect.within(inputSize, 0, 0, inputSize.width, inputSize.height)!!
-	val outputSize = when (target) {
-		is RenderTarget.Preview -> inputSize
+	val inputSize = when (target) {
+		is RenderTarget.Preview -> target.size
 		RenderTarget.Export -> document.sourceSize
 	}
-	return RenderPlan(inputSize, crop, outputSize)
+	require(inputSize.width <= document.sourceSize.width && inputSize.height <= document.sourceSize.height) {
+		"preview $inputSize is larger than the source ${document.sourceSize}"
+	}
+	val redactions = document.redactions.map { region ->
+		val color = when (val method = region.method) {
+			is RedactionMethod.SolidFill -> method.color
+		}
+		Redaction(region.rect.scaledOutward(document.sourceSize, inputSize), color)
+	}
+	val crop = PixelRect.within(inputSize, 0, 0, inputSize.width, inputSize.height)!!
+	return RenderPlan(inputSize, redactions, crop, outputSize = inputSize)
 }
-
-private fun scaled(size: ImageSize, scale: Float): ImageSize =
-	if (scale == 1f) size else ImageSize(ceil(size.width * scale).roundToInt().coerceAtLeast(1), ceil(size.height * scale).roundToInt().coerceAtLeast(1))

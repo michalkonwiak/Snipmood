@@ -407,7 +407,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M2-003: Burn redactions in the render executor
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M2-002, SNIP-M1-005
 - Objective: Make `planRender` include redactions and `execute` fill them first, with anti-aliasing off.
@@ -421,7 +421,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threats 3 and 4.
 - Done when: project DoD.
 - References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md)
-- Evidence: pending
+- Evidence: `RenderPlan` now carries `redactions` (`Redaction(rect, color)`) in working-raster space. `RenderTarget.Preview` takes the preview size, and `scaledOutward(from, to)` scales each axis on its own. `previewSize` in `core` is used by both the plan and `SourceDecoder`, which removes a possible one-pixel mismatch between `roundToInt` in the decoder and `ceil` in the plan. `RenderExecutor` copies the input, fills each redaction with `Paint` anti-aliasing and dither off, then crops and draws, so the input bitmap stays untouched. The app's on-screen preview goes through `planRender` and the executor (`editor.Previews`), so the screen and the export share one render path. `RedactionLeakTest` 3 of 3. T-SEC-LEAK (export): 60 random coordinate-encoded sources up to 300 by 300 with 1 to 5 overlapping regions, encoded to PNG and decoded. Every redacted pixel equals the topmost fill, every other pixel is unchanged, no secret pixel value appears anywhere, and the input bitmap is untouched. Preview: 60 random preview sizes, and every pixel of each outward-scaled rect equals its fill. T-RENDER-DETERMINISM: two renders give identical PNG bytes. Controls: a fill one column short failed both leak tests, and nearest rounding in `planRender` failed the preview leak test and `RenderPlanTest`. `./gradlew check assembleRelease verifyRoborazziDebug` passes, and the managed device API 36 passes 9 of 9.
 
 ### SNIP-M2-004: Redaction gestures and undo UI
 
@@ -974,10 +974,10 @@ Derived from task statuses above. Update it whenever a status changes.
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
-| M2 | 7 | 2 | 0 | 0 | 5 |
+| M2 | 7 | 3 | 0 | 0 | 4 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M2-003. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M2-004. Owner tasks ready in parallel: SNIP-M0-001.

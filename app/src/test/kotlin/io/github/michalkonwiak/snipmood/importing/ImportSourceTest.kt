@@ -67,7 +67,7 @@ class ImportSourceTest {
 		assertEquals(ImageSize(300, 1200), opened.editing.source.size)
 		assertEquals(SourceFormat.PNG, opened.editing.source.format)
 		assertEquals(0L, opened.editing.history.current.revision)
-		assertEquals(ImageSize(150, 600), ImageSize(opened.preview.width, opened.preview.height))
+		assertEquals(ImageSize(150, 600), ImageSize(opened.previews.rendered.width, opened.previews.rendered.height))
 	}
 
 	@Test

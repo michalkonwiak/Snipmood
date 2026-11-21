@@ -1,7 +1,6 @@
 package io.github.michalkonwiak.snipmood.importing
 
 import android.content.ContentResolver
-import android.graphics.Bitmap
 import android.net.Uri
 import io.github.michalkonwiak.snipmood.core.FailureReason
 import io.github.michalkonwiak.snipmood.core.SessionEvent
@@ -10,6 +9,7 @@ import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.SourceImage
 import io.github.michalkonwiak.snipmood.core.Transition
 import io.github.michalkonwiak.snipmood.core.on
+import io.github.michalkonwiak.snipmood.editor.Previews
 import io.github.michalkonwiak.snipmood.render.DecodeResult
 import io.github.michalkonwiak.snipmood.render.SourceDecoder
 import io.github.michalkonwiak.snipmood.render.SourceInspection
@@ -46,7 +46,7 @@ fun importSource(uri: Uri, resolver: ContentResolver, store: SessionStore): Impo
 }
 
 sealed interface OpenResult {
-	class Opened(val editing: SessionState.Editing, val preview: Bitmap) : OpenResult
+	class Opened(val editing: SessionState.Editing, val previews: Previews) : OpenResult
 
 	data class Failed(val reason: FailureReason) : OpenResult
 }
@@ -69,5 +69,6 @@ fun openStoredSession(id: SessionId, store: SessionStore, previewMaxSide: Int): 
 	}
 	val source = SourceImage(id, ready.size, ready.format, file.length())
 	val editing = SessionState.Importing(id).on(SessionEvent.ImportSucceeded(source))
-	return OpenResult.Opened((editing as Transition.Moved).state as SessionState.Editing, preview)
+	val opened = (editing as Transition.Moved).state as SessionState.Editing
+	return OpenResult.Opened(opened, Previews.render(preview, opened.history.current))
 }

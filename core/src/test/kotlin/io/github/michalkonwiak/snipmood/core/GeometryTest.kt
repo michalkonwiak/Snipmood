@@ -21,27 +21,36 @@ class GeometryTest {
 	@Test
 	fun `T-GEO-OUTWARD scaled rect covers every target pixel whose center lies in the source rect`() = runTest {
 		val n = Arb.int(0..100_000)
-		checkAll(10_000, Arb.int(1..120), Arb.int(1..120), fraction, n, n, n, n) { w, h, scale, a, b, c, d ->
+		checkAll(10_000, Arb.int(1..120), Arb.int(1..120), fraction, fraction, n, n, n, n) { w, h, fx, fy, a, b, c, d ->
 			val size = ImageSize(w, h)
 			val rect = rectIn(size, a, b, c, d) ?: return@checkAll
-			val target = ImageSize(ceil(w * scale.toDouble()).toInt().coerceAtLeast(1), ceil(h * scale.toDouble()).toInt().coerceAtLeast(1))
-			val scaled = rect.scaledOutward(scale, target)
+			val target = ImageSize(ceil(w * fx.toDouble()).toInt().coerceIn(1, w), ceil(h * fy.toDouble()).toInt().coerceIn(1, h))
+			val scaled = rect.scaledOutward(size, target)
+			val sx = target.width.toDouble() / w
+			val sy = target.height.toDouble() / h
 			for (y in 0 until target.height) for (x in 0 until target.width) {
-				val cx = (x + 0.5) / scale
-				val cy = (y + 0.5) / scale
+				val cx = (x + 0.5) / sx
+				val cy = (y + 0.5) / sy
 				if (cx >= rect.left && cx < rect.right && cy >= rect.top && cy < rect.bottom) {
-					assertTrue(x >= scaled.left && x < scaled.right && y >= scaled.top && y < scaled.bottom, "pixel ($x, $y) of $rect at $scale -> $scaled")
+					assertTrue(x >= scaled.left && x < scaled.right && y >= scaled.top && y < scaled.bottom, "pixel ($x, $y) of $rect to $target -> $scaled")
 				}
 			}
-			assertTrue(scaled.left >= rect.left * scale - 1 && scaled.right <= rect.right * scale + 1)
+			assertTrue(scaled.left >= rect.left * sx - 1 && scaled.right <= rect.right * sx + 1)
 		}
 	}
 
 	@Test
-	fun `scale one keeps the rect unchanged`() {
+	fun `same size keeps the rect unchanged`() {
 		val size = ImageSize(1080, 2400)
 		val rect = PixelRect.within(size, 13, 27, 501, 999)!!
-		assertEquals(rect, rect.scaledOutward(1f, size))
+		assertEquals(rect, rect.scaledOutward(size, size))
+	}
+
+	@Test
+	fun `preview size keeps the aspect ratio and never grows`() {
+		assertEquals(ImageSize(1080, 2400), previewSize(ImageSize(1080, 2400), 4000))
+		assertEquals(ImageSize(900, 2000), previewSize(ImageSize(1080, 2400), 2000))
+		assertEquals(ImageSize(1, 300), previewSize(ImageSize(2, 3000), 300))
 	}
 
 	@Test

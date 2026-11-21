@@ -9,6 +9,7 @@ import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
+import io.github.michalkonwiak.snipmood.editor.Previews
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -31,7 +32,8 @@ class SnipmoodAppScreenshotTest {
 			for (y in 0 until 600) for (x in 0 until 270) setPixel(x, y, if ((y / 50) % 2 == 0) Color.rgb(40, 60 + x / 3, 200) else Color.rgb(190, 60 + x / 3, 80))
 		}
 		val source = SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(1080, 2400), SourceFormat.PNG, 1000)
-		val state = HomeState.Open(SessionState.Editing(source, EditHistory.start(source)), preview)
+		val history = EditHistory.start(source)
+		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current))
 		compose.setContent { SnipmoodApp(false, {}, {}, state, onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
 		compose.onRoot().captureRoboImage("src/test/snapshots/OpenScreenshot.png")
 	}

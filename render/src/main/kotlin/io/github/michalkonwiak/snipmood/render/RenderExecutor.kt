@@ -13,10 +13,23 @@ public object RenderExecutor {
 		require(ImageSize(input.width, input.height) == plan.inputSize) {
 			"input is ${input.width}x${input.height}, plan expects ${plan.inputSize}"
 		}
+		val working = input.copy(Bitmap.Config.ARGB_8888, true)
+		val fill = Paint().apply {
+			isAntiAlias = false
+			isDither = false
+			style = Paint.Style.FILL
+		}
+		val workingCanvas = Canvas(working)
+		for (redaction in plan.redactions) {
+			fill.color = redaction.color.argb
+			val r = redaction.rect
+			workingCanvas.drawRect(Rect(r.left, r.top, r.right, r.bottom), fill)
+		}
 		val output = Bitmap.createBitmap(plan.outputSize.width, plan.outputSize.height, Bitmap.Config.ARGB_8888)
 		val crop = Rect(plan.crop.left, plan.crop.top, plan.crop.right, plan.crop.bottom)
 		val destination = Rect(0, 0, plan.outputSize.width, plan.outputSize.height)
-		Canvas(output).drawBitmap(input, crop, destination, Paint(Paint.FILTER_BITMAP_FLAG))
+		Canvas(output).drawBitmap(working, crop, destination, Paint(Paint.FILTER_BITMAP_FLAG))
+		working.recycle()
 		return output
 	}
 }
