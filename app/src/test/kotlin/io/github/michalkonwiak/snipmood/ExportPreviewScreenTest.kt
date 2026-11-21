@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.michalkonwiak.snipmood.ui.SnipmoodTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +28,17 @@ class ExportPreviewScreenTest {
 	fun showsTheExportWithTheNoteAndRoutesButtons() {
 		val calls = mutableListOf<String>()
 		val exported = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(127, 90, 240)) }
-		compose.setContent { ExportPreviewScreen(exported, null, onBack = { calls += "back" }, onShare = { calls += "share" }, onSave = { calls += "save" }, onSaveAsFile = { calls += "file" }) }
+		compose.setContent {
+			SnipmoodTheme {
+				ExportPreviewScreen(
+					exported, null,
+					onBack = { calls += "back" },
+					onShare = { calls += "share" },
+					onSave = { calls += "save" },
+					onSaveAsFile = { calls += "file" },
+				)
+			}
+		}
 		compose.onNodeWithContentDescription("Exported image").assertExists()
 		compose.onNodeWithText("Covered areas are solid color in this image.").assertExists()
 		compose.onRoot().captureRoboImage("src/test/snapshots/ExportPreview.png")

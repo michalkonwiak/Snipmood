@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
@@ -24,10 +26,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -80,12 +80,17 @@ fun PresetId.label(): Int = when (this) {
 }
 
 @Composable
-fun StylePanel(preset: PresetId, style: Style, onPreset: (PresetId) -> Unit, onStyle: (Style) -> Unit) {
+fun StylePanel(
+	preset: PresetId,
+	style: Style,
+	onPreset: (PresetId) -> Unit,
+	onStyle: (Style) -> Unit,
+) {
 	Column(
-		Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+		Modifier.fillMaxWidth(),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
-		Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+		FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 			for (option in Presets.all) {
 				FilterChip(
 					selected = option.id == preset,
@@ -99,19 +104,25 @@ fun StylePanel(preset: PresetId, style: Style, onPreset: (PresetId) -> Unit, onS
 				val name = stringResource(option.name)
 				val chosen = option.background == style.background
 				Box(
-					Modifier
-						.size(36.dp)
-						.clip(CircleShape)
-						.background(option.background.brush())
-						.border(if (chosen) 3.dp else 1.dp, if (chosen) Color(0xFF6750A4) else Color.Gray, CircleShape)
+					Modifier.size(48.dp).clip(CircleShape)
 						.selectable(selected = chosen, role = Role.RadioButton, onClick = { onStyle(style.copy(background = option.background)) })
 						.semantics { contentDescription = name },
-				)
+					contentAlignment = Alignment.Center,
+				) {
+					Box(
+						Modifier.size(34.dp).clip(CircleShape).background(option.background.brush())
+							.border(
+								if (chosen) 3.dp else 1.dp,
+								if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+								CircleShape,
+							),
+					)
+				}
 			}
 		}
 		StyleSlider(R.string.style_padding, style.paddingFraction, Style.MAX_PADDING) { onStyle(style.copy(paddingFraction = it)) }
 		StyleSlider(R.string.style_corners, style.cornerRadiusFraction, Style.MAX_CORNER_RADIUS) { onStyle(style.copy(cornerRadiusFraction = it)) }
-		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+		FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 			Text(stringResource(R.string.style_shadow))
 			Switch(checked = style.shadow, onCheckedChange = { onStyle(style.copy(shadow = it)) })
 		}
@@ -150,8 +161,8 @@ private fun StyleSlider(@StringRes label: Int, value: Float, max: Float, onCommi
 	val name = stringResource(label)
 	val state = remember(value, max) { SliderState(value, 0, 0f..max) }
 	val commit by rememberUpdatedState(onCommit)
-	Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-		Text(name)
+	Column {
+		Text(name, style = MaterialTheme.typography.labelLarge)
 		Slider(
 			state,
 			onValueChange = { state.value = it },

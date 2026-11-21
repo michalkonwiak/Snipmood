@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +50,20 @@ class FirstRunTest {
 		ActivityScenario.launch(MainActivity::class.java).use {
 			waitForText("Pick a screenshot")
 			assertEquals(0, compose.onAllNodesWithTextCount("Got it"))
+		}
+	}
+
+	@Test
+	fun onboardingHeadingStaysOutsideSystemBarsAndCutouts() {
+		ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+			waitForText("Before you start")
+			val heading = compose.onNodeWithText("Before you start").fetchSemanticsNode().boundsInWindow
+			scenario.onActivity { activity ->
+				val insets = requireNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView))
+					.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+				assertTrue("Heading starts at ${heading.top}px, safe area starts at ${insets.top}px", heading.top >= insets.top)
+				assertTrue("Heading starts at ${heading.left}px, safe area starts at ${insets.left}px", heading.left >= insets.left)
+			}
 		}
 	}
 

@@ -2,20 +2,20 @@ package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,8 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.michalkonwiak.snipmood.ui.WorkPanel
+import io.github.michalkonwiak.snipmood.ui.Workspace
 
 @Composable
 fun ExportPreviewScreen(
@@ -37,36 +42,63 @@ fun ExportPreviewScreen(
 ) {
 	val image = remember(exported) { exported.asImageBitmap() }
 	Column(
-		modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
-		verticalArrangement = Arrangement.spacedBy(12.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
+		Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
-		Text(stringResource(R.string.export_preview_title), style = MaterialTheme.typography.titleLarge)
-		Image(
-			bitmap = image,
-			contentDescription = stringResource(R.string.export_preview_image),
-			contentScale = ContentScale.Fit,
-			modifier = Modifier.weight(1f).fillMaxWidth(),
-		)
-		Text(stringResource(R.string.export_preview_note), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-		saveOutcome?.let {
+		FlowRow(
+			Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
+			itemVerticalAlignment = Alignment.CenterVertically,
+		) {
+			TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_editing)) }
 			Text(
-				stringResource(
-					when (it) {
-						SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
-						SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
-						SaveOutcome.FAILED -> R.string.save_failed
-					},
-				),
-				style = MaterialTheme.typography.bodyMedium,
-				modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+				stringResource(R.string.export_preview_title),
+				style = MaterialTheme.typography.titleLarge,
+				modifier = Modifier.semantics { heading() },
 			)
 		}
-		Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-			OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back_to_editing)) }
-			OutlinedButton(onClick = onSave) { Text(stringResource(R.string.save)) }
-			Button(onClick = onShare) { Text(stringResource(R.string.share)) }
-		}
-		TextButton(onClick = onSaveAsFile) { Text(stringResource(R.string.save_as_file)) }
+		Workspace(
+			modifier = Modifier.weight(1f).fillMaxWidth(),
+			preview = { viewport ->
+				Image(
+					bitmap = image,
+					contentDescription = stringResource(R.string.export_preview_image),
+					contentScale = ContentScale.Fit,
+					modifier = viewport.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large),
+				)
+			},
+			controls = { panel ->
+				WorkPanel(panel) {
+					Column(
+						Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
+						verticalArrangement = Arrangement.spacedBy(6.dp),
+					) {
+						Button(onClick = onShare, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.share)) }
+						FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+							TextButton(onClick = onSave) { Text(stringResource(R.string.save)) }
+							TextButton(onClick = onSaveAsFile) { Text(stringResource(R.string.save_as_file)) }
+						}
+						Text(
+							stringResource(R.string.export_preview_note),
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+							style = MaterialTheme.typography.bodyMedium,
+						)
+						saveOutcome?.let {
+							Text(
+								stringResource(
+									when (it) {
+										SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
+										SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
+										SaveOutcome.FAILED -> R.string.save_failed
+									},
+								),
+								style = MaterialTheme.typography.bodyMedium,
+								modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+							)
+						}
+					}
+				}
+			},
+		)
 	}
 }

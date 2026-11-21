@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -60,6 +61,20 @@ class DrawAndExportTest {
 	fun cleanUp() {
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
+	}
+
+	@Test
+	fun styleAndExportControlsRemainReachable() {
+		openWhiteScreenshot {
+			compose.onNodeWithContentDescription("Imported screenshot").assertIsDisplayed()
+			compose.onNodeWithText("Style").performClick()
+			compose.onNodeWithText("Caption").performScrollTo().assertIsDisplayed()
+			compose.onNodeWithText("Export").assertIsDisplayed()
+			export()
+			compose.onNodeWithContentDescription("Exported image").assertIsDisplayed()
+			compose.onNodeWithText("Share").assertIsDisplayed()
+			compose.onNodeWithText("Save as file").performScrollTo().assertIsDisplayed()
+		}
 	}
 
 	@Test
