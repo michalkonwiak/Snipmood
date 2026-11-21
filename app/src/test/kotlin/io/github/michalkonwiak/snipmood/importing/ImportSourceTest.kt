@@ -4,7 +4,16 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import android.graphics.Bitmap
+import io.github.michalkonwiak.snipmood.core.DocumentCodec
+import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.FailureReason
+import io.github.michalkonwiak.snipmood.core.OpaqueColor
+import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.RedactionMethod
+import io.github.michalkonwiak.snipmood.core.RedactionRegion
+import io.github.michalkonwiak.snipmood.core.RegionId
+import io.github.michalkonwiak.snipmood.core.SessionId
+import io.github.michalkonwiak.snipmood.core.SourceImage
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import java.io.ByteArrayOutputStream
@@ -83,5 +92,56 @@ class ImportSourceTest {
 		val result = openSession(share("huge.png", header), resolver, SessionStore(folder.root, folder.root.resolve("cache")), 600)
 		assertEquals(OpenResult.Failed(FailureReason.TooLarge), result)
 		assertTrue(sessions().isEmpty())
+	}
+
+	private fun pngSession(store: SessionStore, width: Int, height: Int): SessionId {
+		val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+		val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+		return (importSource(share("restore-${System.nanoTime()}.png", png), resolver, store) as ImportResult.Copied).sessionId
+	}
+
+	private fun savedDocument(id: SessionId, size: ImageSize, rect: PixelRect): EditDocument =
+		EditDocument.empty(SourceImage(id, size, SourceFormat.PNG, 1)).copy(
+			redactions = listOf(RedactionRegion(RegionId("a"), rect, RedactionMethod.SolidFill(OpaqueColor.Black))),
+			revision = 3,
+		)
+
+	@Test
+	fun savedDocumentIsRestoredAtItsRevision() {
+		val store = SessionStore(folder.root, folder.root.resolve("cache"))
+		val size = ImageSize(200, 400)
+		val id = pngSession(store, size.width, size.height)
+		val saved = savedDocument(id, size, PixelRect.within(size, 20, 40, 120, 140)!!)
+		store.writeDocument(id, DocumentCodec.encode(saved))
+		val opened = openStoredSession(id, store, 400) as OpenResult.Opened
+		assertEquals(saved, opened.editing.history.current)
+		assertEquals(android.graphics.Color.BLACK, opened.previews.rendered.getPixel(70, 90))
+	}
+
+	@Test
+	fun documentForAnotherImageOrBrokenJsonIsUnreadableAndRemovesTheSession() {
+		val store = SessionStore(folder.root, folder.root.resolve("cache"))
+		for (json in listOf(
+			DocumentCodec.encode(savedDocument(SessionId("x"), ImageSize(999, 999), PixelRect.within(ImageSize(999, 999), 1, 1, 9, 9)!!)),
+			"{\"schemaVersion\":1,",
+			"{\"schemaVersion\":7}",
+		)) {
+			val id = pngSession(store, 200, 400)
+			store.writeDocument(id, json)
+			assertEquals(OpenResult.Failed(FailureReason.DocumentUnreadable), openStoredSession(id, store, 400))
+			assertTrue(sessions().isEmpty())
+		}
+	}
+
+	@Test
+	fun resumeThumbnailShowsCoversNotTheRawSource() {
+		val store = SessionStore(folder.root, folder.root.resolve("cache"))
+		val size = ImageSize(400, 800)
+		val id = pngSession(store, size.width, size.height)
+		store.writeDocument(id, DocumentCodec.encode(savedDocument(id, size, PixelRect.within(size, 0, 0, 400, 400)!!)))
+		val thumbnail = resumeThumbnail(id, store, maxSide = 200)!!
+		assertEquals(ImageSize(100, 200), ImageSize(thumbnail.width, thumbnail.height))
+		for (y in 0 until 100) for (x in 0 until 100) assertEquals("($x, $y)", android.graphics.Color.BLACK, thumbnail.getPixel(x, y))
+		assertEquals(android.graphics.Color.WHITE, thumbnail.getPixel(50, 150))
 	}
 }

@@ -160,7 +160,7 @@ Invariants.
 - `revision` never decreases within a session, including across undo. Undo creates a new revision whose content equals an earlier one.
 - The document is immutable. Changes go through `EditCommand`.
 
-Serialization. JSON through `kotlinx.serialization`, written to the session directory after each committed command for process-death recovery. Unknown `schemaVersion` values fail decoding with a typed error, and the session moves to `Failed(DocumentUnreadable, resume = null)`. The document is never written to logs, crash reports, the clipboard, or shared files.
+Serialization. JSON through `kotlinx.serialization`, written to the session directory after each committed command for process-death recovery. The write goes to `document.json.tmp` and is renamed over `document.json`, on one process-wide single-threaded queue (`SessionWrites`) that also runs session deletes. Leaving the screen therefore cannot cancel a pending write, and a write cannot race a delete. Unknown `schemaVersion` values fail decoding with a typed error, and the session moves to `Failed(DocumentUnreadable, resume = null)`. The document is never written to logs, crash reports, the clipboard, or shared files.
 
 ### EditCommand and EditHistory (MVP)
 
@@ -307,7 +307,7 @@ There is no separate `Review` state in MVP. The export preview is part of `Editi
 ### Recovery after process death
 
 1. On start, the session store lists `noBackupFilesDir/sessions/`.
-2. The newest session with a non-empty `source` file younger than 24 hours is offered as "Continue editing". It is restored as `Editing`. A session that was `Exporting` is restored as `Editing`, because a half-written export is never trusted. Until SNIP-M2-005 adds `document.json`, a restored session starts at revision 0.
+2. The newest session with a non-empty `source` file younger than 24 hours is offered as "Continue editing", with a thumbnail rendered through `planRender`, so it shows the covers and never the raw source. It is restored as `Editing` with the saved `document.json` at its saved revision. A session that was `Exporting` is restored as `Editing`, because a half-written export is never trusted. Undo history is not saved, so a restored session starts with an empty history. A document that fails to decode, or that describes a different source size or format, ends the session with `DocumentUnreadable`.
 3. Every other entry in `sessions/` is deleted, including `source.partial` leftovers, and all of `cacheDir/exports/` is deleted. No export can still be in use at startup, because no session is open. `SessionStore.sweep` implements steps 1 to 3 and is idempotent.
 
 ### Backgrounding and memory pressure

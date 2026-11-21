@@ -1,7 +1,12 @@
 package io.github.michalkonwiak.snipmood.importing
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
 import android.net.Uri
+import io.github.michalkonwiak.snipmood.core.DocumentCodec
+import io.github.michalkonwiak.snipmood.core.DocumentDecoding
+import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.FailureReason
 import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.SessionId
@@ -68,7 +73,37 @@ fun openStoredSession(id: SessionId, store: SessionStore, previewMaxSide: Int): 
 		is DecodeResult.Failed -> return OpenResult.Failed(decoded.reason).also { store.delete(id) }
 	}
 	val source = SourceImage(id, ready.size, ready.format, file.length())
-	val editing = SessionState.Importing(id).on(SessionEvent.ImportSucceeded(source))
-	val opened = (editing as Transition.Moved).state as SessionState.Editing
+	val imported = (SessionState.Importing(id).on(SessionEvent.ImportSucceeded(source)) as Transition.Moved).state as SessionState.Editing
+	val opened = when (val saved = restoredDocument(id, store, source)) {
+		null -> imported
+		is RestoredDocument.Restored -> imported.copy(history = EditHistory.of(saved.document))
+		RestoredDocument.Unreadable -> return OpenResult.Failed(FailureReason.DocumentUnreadable).also { store.delete(id) }
+	}
 	return OpenResult.Opened(opened, Previews.render(preview, opened.history.current))
+}
+
+sealed interface RestoredDocument {
+	data class Restored(val document: EditDocument) : RestoredDocument
+
+	data object Unreadable : RestoredDocument
+}
+
+fun restoredDocument(id: SessionId, store: SessionStore, source: SourceImage): RestoredDocument? {
+	val json = store.readDocument(id) ?: return null
+	val document = (DocumentCodec.decode(json) as? DocumentDecoding.Decoded)?.document ?: return RestoredDocument.Unreadable
+	val matches = document.sourceSize == source.size && document.sourceFormat == source.format
+	return if (matches) RestoredDocument.Restored(document) else RestoredDocument.Unreadable
+}
+
+fun resumeThumbnail(id: SessionId, store: SessionStore, maxSide: Int): Bitmap? {
+	val file = store.sourceFile(id)
+	val ready = SourceDecoder.inspect(file) as? SourceInspection.Ready ?: return null
+	val source = SourceImage(id, ready.size, ready.format, file.length())
+	val document = when (val saved = restoredDocument(id, store, source)) {
+		null -> EditDocument.empty(source)
+		is RestoredDocument.Restored -> saved.document
+		RestoredDocument.Unreadable -> return null
+	}
+	val base = (SourceDecoder.decode(file, maxSide) as? DecodeResult.Decoded)?.bitmap ?: return null
+	return Previews.render(base, document).rendered
 }

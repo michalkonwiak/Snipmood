@@ -53,6 +53,25 @@ class SessionSweepTest {
 	}
 
 	@Test
+	fun keptSessionKeepsItsDocumentButNotAHalfWrittenOne() {
+		val id = session(id(1), Duration.ofMinutes(5), mapOf("source" to "pixels", "document.json" to "{}", "document.json.tmp" to "{"))
+		assertEquals(SessionId(id), store.sweep(now))
+		assertEquals(setOf("no_backup/sessions/$id/source", "no_backup/sessions/$id/document.json"), listing())
+	}
+
+	@Test
+	fun documentWriteReplacesTheWholeFileAndSkipsDeletedSessions() {
+		val id = SessionId(session(id(1), Duration.ofMinutes(5)))
+		store.writeDocument(id, "first")
+		store.writeDocument(id, "second")
+		assertEquals("second", store.readDocument(id))
+		assertEquals(setOf("no_backup/sessions/${id.value}/source", "no_backup/sessions/${id.value}/document.json"), listing())
+		store.delete(id)
+		store.writeDocument(id, "late")
+		assertEquals(emptySet<String>(), listing())
+	}
+
+	@Test
 	fun sweepIsIdempotent() {
 		session(id(1), Duration.ofMinutes(5))
 		session(id(2), Duration.ofHours(30))

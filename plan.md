@@ -443,7 +443,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M2-005: Document persistence and restore
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M2-001, SNIP-M1-004
 - Objective: Save the document after each command and restore it after process death.
@@ -457,7 +457,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: The thumbnail is rendered through `planRender` with redactions. It is never the raw source.
 - Done when: project DoD.
 - References: [domain.md](domain.md#recovery-after-process-death)
-- Evidence: pending
+- Evidence: `SessionStore.writeDocument` (temp file, then rename, skipped when the session is gone) and `readDocument`. The sweep removes `document.json.tmp`. `openStoredSession` restores the saved document after checking that it decodes and matches the source size and format. Otherwise it fails with `DocumentUnreadable` and deletes the session. `resumeThumbnail` renders the "Continue editing" thumbnail through `planRender` with the covers. Writes and deletes run on `SessionWrites`, one process-wide single-threaded queue. Planning the recovery test found that writes in `viewModelScope` could be cancelled when the screen closes right after an edit. JVM: `SessionSweepTest` 7 of 7 (adds keeping `document.json` while dropping the temp file, and that a write replaces the file and is skipped after delete). `ImportSourceTest` 9 of 9 (adds restore at the saved revision with the cover in the preview, three unreadable cases each removing the session, and the thumbnail is black inside the cover and white outside). Managed device API 36 passes 12 of 12, including `RecoveryTest` (T-INT-RECOVERY): 3 covers, then the screen closes immediately, then a new activity shows the thumbnail, then Continue editing, then the exported PNG has 3 separate covers. Emulator `snip36` with a real process death: 3 covers drawn, Home pressed, `am kill` (process 1980 gone), relaunch (new process 3508). Home showed the thumbnail with 3 covers, and Continue editing restored all 3.
 
 ### SNIP-M2-006: Crop and rotate
 
@@ -974,10 +974,10 @@ Derived from task statuses above. Update it whenever a status changes.
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
-| M2 | 7 | 4 | 0 | 0 | 3 |
+| M2 | 7 | 5 | 0 | 0 | 2 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M2-005. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M2-006. Owner tasks ready in parallel: SNIP-M0-001.

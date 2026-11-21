@@ -4,6 +4,7 @@
 	<string name="pick_screenshot">Pick a screenshot</string>
 	<string name="share_hint">Or share a screenshot to Snipmood from any app.</string>
 	<string name="continue_editing">Continue editing</string>
+	<string name="continue_editing_thumbnail">Your last edit</string>
 	<string name="close_screenshot">Close</string>
 	<string name="export">Export</string>
 	<string name="share">Share</string>
