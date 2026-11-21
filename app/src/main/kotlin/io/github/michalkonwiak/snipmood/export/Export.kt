@@ -3,6 +3,7 @@ package io.github.michalkonwiak.snipmood.export
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import androidx.core.content.FileProvider
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
@@ -26,7 +27,7 @@ sealed interface ExportResult {
 	data class Failed(val reason: FailureReason) : ExportResult
 }
 
-fun exportSession(exporting: SessionState.Exporting, store: SessionStore): ExportResult {
+fun exportSession(exporting: SessionState.Exporting, store: SessionStore, captionTypeface: Typeface = Typeface.DEFAULT): ExportResult {
 	val source = exporting.editing.source
 	val input = when (val decoded = SourceDecoder.decode(store.sourceFile(source.sessionId))) {
 		is DecodeResult.Decoded -> decoded.bitmap
@@ -35,7 +36,7 @@ fun exportSession(exporting: SessionState.Exporting, store: SessionStore): Expor
 	val file = store.newExportFile(source.sessionId)
 	return try {
 		val plan = planRender(exporting.editing.history.current, RenderTarget.Export)
-		val output = RenderExecutor.execute(plan, input)
+		val output = RenderExecutor.execute(plan, input, captionTypeface)
 		file.outputStream().use { PngEncoder.encode(output, it) }
 		ExportResult.Exported(
 			ExportArtifact(source.sessionId, exporting.revision, ImageSize(output.width, output.height), sha256(file), file.name),

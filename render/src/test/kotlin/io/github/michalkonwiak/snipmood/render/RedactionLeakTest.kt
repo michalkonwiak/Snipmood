@@ -3,6 +3,7 @@ package io.github.michalkonwiak.snipmood.render
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import io.github.michalkonwiak.snipmood.core.Background
+import io.github.michalkonwiak.snipmood.core.Caption
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.Style
@@ -27,6 +28,7 @@ import kotlin.random.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -163,6 +165,25 @@ class RedactionLeakTest {
 		for (region in document.redactions) for (y in region.rect.top until region.rect.bottom) for (x in region.rect.left until region.rect.right) {
 			setPixel(x, y, 0xFF000000.toInt() or noise.nextInt(0x1000000))
 		}
+	}
+
+	@Test
+	fun captionDrawsTextInItsBandAndNowhereElse() {
+		val size = ImageSize(200, 300)
+		val white = Background.Solid(OpaqueColor(0xFFFFFFFF.toInt()))
+		val base = EditDocument.empty(SourceImage(SessionId("s"), size, SourceFormat.PNG, 1))
+			.copy(style = Style(white, 0.05f, 0f, shadow = false, caption = Caption("Hello caption")))
+		val plan = planRender(base, RenderTarget.Export)
+		val area = plan.composition!!.caption!!.area
+		val output = RenderExecutor.execute(plan, coordinateImage(size))
+		var dark = 0
+		for (y in area.top.toInt() until area.bottom.toInt()) for (x in area.left.toInt() until area.right.toInt()) {
+			if ((output.getPixel(x, y) and 0xFF) < 0x80) dark++
+		}
+		assertTrue("text pixels in the caption band: $dark", dark > 500)
+		val plain = RenderExecutor.execute(planRender(base.copy(style = base.style.copy(caption = null)), RenderTarget.Export), coordinateImage(size))
+		val bandTop = area.top.toInt() + 20
+		assertEquals(0xFFFFFFFF.toInt(), plain.getPixel(plain.width / 2, minOf(bandTop, plain.height - 30)))
 	}
 
 	@Test

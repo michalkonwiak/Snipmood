@@ -9,7 +9,13 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import io.github.michalkonwiak.snipmood.core.Background
+import io.github.michalkonwiak.snipmood.core.CaptionBox
 import io.github.michalkonwiak.snipmood.core.Composition
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
@@ -21,7 +27,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 public object RenderExecutor {
-	public fun execute(plan: RenderPlan, input: Bitmap): Bitmap {
+	public fun execute(plan: RenderPlan, input: Bitmap, captionTypeface: Typeface = Typeface.DEFAULT): Bitmap {
 		require(ImageSize(input.width, input.height) == plan.inputSize) {
 			"input is ${input.width}x${input.height}, plan expects ${plan.inputSize}"
 		}
@@ -43,13 +49,13 @@ public object RenderExecutor {
 		if (composition == null) {
 			canvas.drawBitmap(working, cropAndRotate(plan), Paint())
 		} else {
-			compose(canvas, composition, plan, working)
+			compose(canvas, composition, plan, working, captionTypeface)
 		}
 		working.recycle()
 		return output
 	}
 
-	private fun compose(canvas: Canvas, composition: Composition, plan: RenderPlan, working: Bitmap) {
+	private fun compose(canvas: Canvas, composition: Composition, plan: RenderPlan, working: Bitmap, captionTypeface: Typeface) {
 		val size = composition.canvas
 		drawBackground(canvas, composition.background, size)
 		val p = composition.placement
@@ -71,7 +77,30 @@ public object RenderExecutor {
 		matrix.postTranslate(placement.left, placement.top)
 		canvas.drawBitmap(working, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
 		canvas.restore()
+		composition.caption?.let { drawCaption(canvas, it, captionTypeface) }
 	}
+
+	private fun drawCaption(canvas: Canvas, caption: CaptionBox, typeface: Typeface) {
+		val area = caption.area
+		val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+			color = caption.color.argb
+			textSize = caption.textSize
+			this.typeface = typeface
+		}
+		val width = area.width.toInt().coerceAtLeast(1)
+		val text = StaticLayout.Builder.obtain(caption.text, 0, caption.text.length, paint, width)
+			.setAlignment(Layout.Alignment.ALIGN_CENTER)
+			.setMaxLines(MAX_CAPTION_LINES)
+			.setEllipsize(TextUtils.TruncateAt.END)
+			.build()
+		canvas.save()
+		canvas.clipRect(area.left, area.top, area.right, area.bottom)
+		canvas.translate(area.left, area.top + (area.height - text.height) / 2f)
+		text.draw(canvas)
+		canvas.restore()
+	}
+
+	private const val MAX_CAPTION_LINES = 3
 
 	private fun drawBackground(canvas: Canvas, background: Background, size: ImageSize) {
 		when (background) {

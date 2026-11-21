@@ -1,6 +1,7 @@
 package io.github.michalkonwiak.snipmood.core
 
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.enum
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.map
@@ -62,8 +63,9 @@ class PresetLayoutTest {
 	@Test
 	fun `T-TPL-PROP-SIZE every layout matches its rule and keeps the content shape inside the padding`() = runTest {
 		val fraction = Arb.int(0..200).map { it / 1000f }
-		checkAll(10_000, Arb.int(1..5000), Arb.int(1..5000), Arb.enum<PresetId>(), Arb.enum<QuarterTurn>(), fraction) { w, h, preset, turn, padding ->
-			val document = doc(ImageSize(w, h), preset, padding = padding).copy(rotation = turn)
+		checkAll(10_000, Arb.int(1..5000), Arb.int(1..5000), Arb.enum<PresetId>(), Arb.enum<QuarterTurn>(), fraction, Arb.boolean()) { w, h, preset, turn, padding, captioned ->
+			val plain = doc(ImageSize(w, h), preset, padding = padding).copy(rotation = turn)
+			val document = if (captioned) plain.copy(style = plain.style.copy(caption = Caption("caption"))) else plain
 			val result = layout(document)
 			when (val rule = Presets.of(preset).canvas) {
 				is CanvasRule.Fixed -> assertEquals(ImageSize(rule.width, rule.height), result.canvas)
@@ -72,10 +74,36 @@ class PresetLayoutTest {
 			val p = result.placement
 			val pad = padding * result.canvas.width
 			assertTrue(p.left >= pad - 0.5f && p.top >= pad - 0.5f - 1f, "$p pad $pad")
-			assertTrue(p.right <= result.canvas.width - pad + 0.5f && p.bottom <= result.canvas.height - pad + 1.5f, "$p in ${result.canvas}")
+			val bottomLimit = (result.caption?.top ?: (result.canvas.height - pad)) + 1.5f
+			assertTrue(p.right <= result.canvas.width - pad + 0.5f && p.bottom <= bottomLimit, "$p in ${result.canvas} caption ${result.caption}")
 			val content = contentSize(ImageSize(w, h), null, turn)
 			val expected = content.width.toFloat() / content.height
 			assertTrue(abs(p.width / p.height - expected) <= expected * 1e-3f, "aspect ${p.width / p.height} vs $expected")
 		}
+	}
+
+	@Test
+	fun `a caption reserves a band below the image inside the padding`() {
+		val base = doc(ImageSize(1080, 2400), PresetId.STORY_9_16, padding = 0.05f)
+		val captioned = layout(base.copy(style = base.style.copy(caption = Caption("hello"))))
+		val band = captioned.caption!!
+		assertEquals(FloatRect(54f, 1920f - 54f - 172.8f, 1026f, 1866f), band)
+		assertTrue(captioned.placement.bottom <= band.top + 0.01f, "${captioned.placement} above $band")
+		assertTrue(captioned.placement.height < layout(base).placement.height)
+		assertEquals(null, layout(base).caption)
+	}
+
+	@Test
+	fun `a captioned chat card grows by the band`() {
+		val base = doc(ImageSize(1080, 1000), PresetId.CHAT_CARD, padding = 0.05f)
+		val plain = layout(base).canvas.height
+		val captioned = layout(base.copy(style = base.style.copy(caption = Caption("hi")))).canvas.height
+		assertEquals(plain + 173, captioned)
+	}
+
+	@Test
+	fun `caption text is dark on light backgrounds and light on dark ones`() {
+		assertTrue(Background.Solid(OpaqueColor(0xFFFFFFFF.toInt())).prefersDarkText())
+		assertTrue(!Style.Default.background.prefersDarkText())
 	}
 }

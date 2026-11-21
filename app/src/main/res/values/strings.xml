@@ -71,4 +71,6 @@
 	<string name="background_graphite">Graphite gradient</string>
 	<string name="background_peach">Peach gradient</string>
 	<string name="background_grape">Grape gradient</string>
+	<string name="style_caption">Caption</string>
+	<string name="style_caption_count">%1$d/%2$d</string>
 </resources>

@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -95,6 +97,7 @@ sealed interface HomeState {
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val store = SessionStore(application.noBackupFilesDir, application.cacheDir)
 	private val settings = AppSettings(application)
+	private val captionTypeface: Typeface = ResourcesCompat.getFont(application, R.font.atkinson_hyperlegible_bold) ?: Typeface.DEFAULT
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
 	private val mutableFirstRunVisible = MutableStateFlow(false)
@@ -105,7 +108,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		viewModelScope.launch {
 			val (kept, firstRunSeen) = withContext(Dispatchers.IO) { store.sweep(Instant.now()) to settings.isFirstRunSeen() }
 			mutableFirstRunVisible.value = !firstRunSeen
-			val thumbnail = kept?.let { id -> withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE) } }
+			val thumbnail = kept?.let { id -> withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE, captionTypeface) } }
 			SafeLog.info(LogEvent.SWEEP_DONE, if (kept == null) 0 else 1)
 			mutableState.value = HomeState.Idle(resumable = kept, thumbnail = thumbnail)
 			pendingImport?.let { pendingImport = null; import(it) }
@@ -123,7 +126,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			is HomeState.Open -> deleteInBackground(current.sessionId)
 			is HomeState.Failed -> Unit
 		}
-		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide, settings.lastPreset()) }
+		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide, settings.lastPreset(), captionTypeface) }
 	}
 
 	fun showFirstRun() {
@@ -137,7 +140,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun resume() {
 		val id = (mutableState.value as? HomeState.Idle)?.resumable ?: return
-		open { maxSide -> openStoredSession(id, store, maxSide) }
+		open { maxSide -> openStoredSession(id, store, maxSide, captionTypeface = captionTypeface) }
 	}
 
 	fun close() {
@@ -151,7 +154,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val exporting = (open.session.on(SessionEvent.ExportRequested) as? Transition.Moved)?.state as? SessionState.Exporting ?: return
 		mutableState.value = open.copy(session = exporting, exportFailure = null)
 		viewModelScope.launch {
-			val result = withContext(Dispatchers.Default) { exportSession(exporting, store) }
+			val result = withContext(Dispatchers.Default) { exportSession(exporting, store, captionTypeface) }
 			val event = when (result) {
 				is ExportResult.Exported -> SessionEvent.ExportSucceeded(result.artifact)
 				is ExportResult.Failed -> SessionEvent.ExportFailed(result.reason)
