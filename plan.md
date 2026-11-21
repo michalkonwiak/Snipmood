@@ -129,7 +129,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-004: SafeLog and the log lint rule
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M0-002
 - Objective: Provide the only logging API and ban direct `android.util.Log`.
@@ -143,7 +143,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Implements threat 8 in [docs/privacy-security.md](docs/privacy-security.md#threat-model).
 - Done when: project DoD.
 - References: [docs/architecture.md](docs/architecture.md#logging)
-- Evidence: pending
+- Evidence: Chose a Gradle source scan (`checkNoRawLogging`, wired into `check`) over a custom lint module, because a regex over sources covers `android.util.Log`, `println`, `System.out`, and `printStackTrace` with 20 lines of build code. A probe file with `Log.d` and `println` failed the task with three file:line hits, and the clean tree passed. R8 check: a probe `SafeLog.debug(..., 424242L)` call compiled into the release dex as `const-wide #00067932` plus `Log.d` without the rule, and neither is in the dex with the rule. `SafeLog` takes only a `LogEvent` and `Long` values.
 
 ### SNIP-M0-005: Manifest security baseline and permission check
 
@@ -971,7 +971,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 2 | 0 | 0 | 7 |
+| M0 | 9 | 3 | 0 | 0 | 6 |
 | M1 | 7 | 0 | 0 | 0 | 7 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
@@ -979,4 +979,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M0-004. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M0-005. Owner tasks ready in parallel: SNIP-M0-001.

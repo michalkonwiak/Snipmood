@@ -1,0 +1,26 @@
+package io.github.michalkonwiak.snipmood.log
+
+import android.util.Log
+
+enum class LogEvent {
+	APP_STARTED,
+}
+
+object SafeLog {
+	private const val TAG = "Snipmood"
+
+	fun info(event: LogEvent, vararg values: Long) {
+		Log.i(TAG, format(event, values))
+	}
+
+	fun warn(event: LogEvent, vararg values: Long) {
+		Log.w(TAG, format(event, values))
+	}
+
+	fun debug(event: LogEvent, vararg values: Long) {
+		Log.d(TAG, format(event, values))
+	}
+
+	private fun format(event: LogEvent, values: LongArray): String =
+		if (values.isEmpty()) event.name else "${event.name} ${values.joinToString(" ")}"
+}
