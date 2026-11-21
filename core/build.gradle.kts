@@ -6,6 +6,19 @@ kotlin {
 	jvmToolchain(21)
 }
 
+val androidGroupPrefixes = listOf("androidx.", "com.android.", "com.google.android.", "android.")
+
+configurations.configureEach {
+	dependencies.configureEach {
+		val coordinate = "$group:$name"
+		if (androidGroupPrefixes.any { coordinate.startsWith(it) }) {
+			throw GradleException(
+				"core must not depend on Android ($coordinate). Move Android code to render or app. See docs/architecture.md#rules.",
+			)
+		}
+	}
+}
+
 dependencies {
 	testImplementation(platform(libs.junit.bom))
 	testImplementation(libs.junit.jupiter)

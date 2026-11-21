@@ -111,7 +111,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-003: Enforce module boundaries
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M0-002
 - Objective: Make the build fail when `core` gains an Android dependency or when `app` imports `render` internals.
@@ -125,7 +125,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD.
 - References: [docs/architecture.md](docs/architecture.md#rules)
-- Evidence: pending
+- Evidence: Negative checks, each reverted after the run: adding `androidx.core:core-ktx` to `core` fails configuration with "core must not depend on Android". An `app` import of an `internal` `render` object fails with "Cannot access ... it is internal". A `render` declaration without a visibility modifier fails with "Visibility must be specified in explicit API mode". Clean tree: `./gradlew assembleDebug :core:test` BUILD SUCCESSFUL.
 
 ### SNIP-M0-004: SafeLog and the log lint rule
 
@@ -971,7 +971,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 1 | 0 | 0 | 8 |
+| M0 | 9 | 2 | 0 | 0 | 7 |
 | M1 | 7 | 0 | 0 | 0 | 7 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
@@ -979,4 +979,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M0-003 (SNIP-M0-001 is an owner task and runs in parallel).
+Next executable task: SNIP-M0-004. Owner tasks ready in parallel: SNIP-M0-001.

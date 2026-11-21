@@ -45,8 +45,8 @@ This is three modules, not nine layers. A concern gets its own module only when 
 
 ### Rules
 
-- `core` has no `android.*` or `androidx.*` imports. CI checks it (SNIP-M0-003).
-- `render` exposes two public entry points, `decode(...)` and `execute(plan, ...)`, plus the encoder. Everything else is `internal`.
+- `core` has no `android.*` or `androidx.*` imports. It is a Kotlin JVM module, so Android APIs do not compile there, and `core/build.gradle.kts` rejects any Android dependency at configuration time.
+- `render` exposes two public entry points, `decode(...)` and `execute(plan, ...)`, plus the encoder. Everything else is `internal`. Kotlin explicit API mode is on in `render`, so every public declaration needs a visibility modifier.
 - Only the session store in `app` creates or deletes files under `sessions/` and `exports/`.
 - Share and save functions accept `ExportArtifact`. No public function accepts a source `Bitmap` or source file and returns a URI.
 - View models hold `SessionState` and send `EditCommand` to `core`. Compose code does not compute geometry. It calls `ViewTransform`.
