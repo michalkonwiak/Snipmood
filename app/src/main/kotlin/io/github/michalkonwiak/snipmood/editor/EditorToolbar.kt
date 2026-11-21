@@ -1,0 +1,72 @@
+package io.github.michalkonwiak.snipmood.editor
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.michalkonwiak.snipmood.HomeState
+import io.github.michalkonwiak.snipmood.R
+import io.github.michalkonwiak.snipmood.core.EditHistory
+import io.github.michalkonwiak.snipmood.core.GestureResult
+import io.github.michalkonwiak.snipmood.core.OpaqueColor
+
+data class EditorActions(
+	val onGesture: (GestureResult) -> Unit = {},
+	val onUndo: () -> Unit = {},
+	val onRedo: () -> Unit = {},
+	val onDelete: () -> Unit = {},
+	val onFill: (OpaqueColor) -> Unit = {},
+)
+
+data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)
+
+val fillOptions: List<FillOption> = listOf(
+	FillOption(OpaqueColor.Black, R.string.fill_black),
+	FillOption(OpaqueColor(0xFFFFFFFF.toInt()), R.string.fill_white),
+	FillOption(OpaqueColor(0xFF6B6B6B.toInt()), R.string.fill_gray),
+	FillOption(OpaqueColor(0xFFD32F2F.toInt()), R.string.fill_red),
+	FillOption(OpaqueColor(0xFF1E63D6.toInt()), R.string.fill_blue),
+	FillOption(OpaqueColor(0xFFF5C400.toInt()), R.string.fill_yellow),
+)
+
+@Composable
+fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorActions) {
+	Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+		TextButton(onClick = actions.onUndo, enabled = history.canUndo) { Text(stringResource(R.string.undo)) }
+		TextButton(onClick = actions.onRedo, enabled = history.canRedo) { Text(stringResource(R.string.redo)) }
+		if (state.selected != null) {
+			TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.delete_cover)) }
+		}
+	}
+	Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+		for (option in fillOptions) {
+			val name = stringResource(option.name)
+			val chosen = option.color == state.fill
+			Box(
+				Modifier
+					.size(36.dp)
+					.clip(CircleShape)
+					.background(Color(option.color.argb))
+					.border(if (chosen) 3.dp else 1.dp, if (chosen) Color(0xFF6750A4) else Color.Gray, CircleShape)
+					.selectable(selected = chosen, role = Role.RadioButton, onClick = { actions.onFill(option.color) })
+					.semantics { contentDescription = name },
+			)
+		}
+	}
+}

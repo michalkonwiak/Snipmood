@@ -425,7 +425,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M2-004: Redaction gestures and undo UI
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M2-003, SNIP-M1-006
 - Objective: Draw, select, move, resize, and delete redactions, with undo and redo buttons.
@@ -439,7 +439,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: The drawn rect must match the exported rect. Covered by T-SEC-LEAK in SNIP-M4-002.
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
-- Evidence: pending
+- Evidence: Gesture rules live in `core/EditorGesture.kt` (`beginGesture`, `movedTo`, `currentRect`, `finish`, `GestureRules`). `app.editor.EditorCanvas` routes one finger to the gesture and two fingers to pan and zoom, and a second finger cancels the gesture. It draws the transient rect during a drag without re-rendering the preview, and shows the selection with two-tone outlines and corner handles. `EditorToolbar` has Undo, Redo, Delete cover, and six fill colors as radio buttons with names. `MainViewModel` applies commands through `EditHistory` and `SessionState.on(EditApplied)` and re-renders the preview on `Dispatchers.Default`, dropping stale renders by revision. Tests: `EditorGestureTest` 12 of 12 (draw, backwards draw, clamped draw, tap selects or clears, an unselected region draws over, move, move clamped, all four handles, flip past the opposite corner, the middle of a small region moves, a handle beats the body, a move blocked by the edge is `Nothing`). `EditorCanvasTest` 5 of 5 under Robolectric (one swipe gives exactly one `AddRegion` at the expected source rect, a body drag gives one `UpdateRegion` of the same size, a corner drag gives one resize, a tap selects, and a pinch never edits). Writing the canvas test found that 24 dp handles covered small regions entirely, so a drag in the middle resized instead of moving. The middle half now always moves. Managed device API 36 passes 11 of 11, including `DrawAndExportTest`: a real swipe, then export, then decoding the PNG gives exactly one solid black rectangle with every other pixel white, and undo before export leaves no black pixel. Golden `OpenScreenshot.png` now shows a selected cover with handles. On the `snip36` emulator, `adb` swipes drew a black and then a red cover, and a tap selected the black one. Not done: the frame timing check on the reference device. No reference device is chosen (SNIP-M0-001), so the measurement moves to SNIP-M6-002.
 
 ### SNIP-M2-005: Document persistence and restore
 
@@ -974,10 +974,10 @@ Derived from task statuses above. Update it whenever a status changes.
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
-| M2 | 7 | 3 | 0 | 0 | 4 |
+| M2 | 7 | 4 | 0 | 0 | 3 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M2-004. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M2-005. Owner tasks ready in parallel: SNIP-M0-001.

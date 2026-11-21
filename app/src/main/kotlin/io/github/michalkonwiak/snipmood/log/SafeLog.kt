@@ -9,6 +9,7 @@ enum class LogEvent {
 	SWEEP_DONE,
 	EXPORT_DONE,
 	EXPORT_FAILED,
+	EDIT_APPLIED,
 }
 
 object SafeLog {

@@ -6,7 +6,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.michalkonwiak.snipmood.core.EditCommand
+import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
+import io.github.michalkonwiak.snipmood.core.GestureResult
+import io.github.michalkonwiak.snipmood.core.HistoryOutcome
+import io.github.michalkonwiak.snipmood.core.OpaqueColor
+import io.github.michalkonwiak.snipmood.core.RegionId
 import io.github.michalkonwiak.snipmood.core.FailureReason
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.SessionEvent
@@ -40,7 +46,20 @@ sealed interface HomeState {
 
 	data object Importing : HomeState
 
-	class Open(val session: SessionState, val previews: Previews, val exportFailure: FailureReason? = null) : HomeState {
+	data class Open(
+		val session: SessionState,
+		val previews: Previews,
+		val exportFailure: FailureReason? = null,
+		val selected: RegionId? = null,
+		val fill: OpaqueColor = OpaqueColor.Black,
+	) : HomeState {
+		val history: EditHistory?
+			get() = when (session) {
+				is SessionState.Editing -> session.history
+				is SessionState.Exported -> session.editing.history
+				else -> null
+			}
+
 		val sessionId: SessionId
 			get() = when (session) {
 				is SessionState.Editing -> session.source.sessionId
@@ -117,7 +136,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun export() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val exporting = (open.session.on(SessionEvent.ExportRequested) as? Transition.Moved)?.state as? SessionState.Exporting ?: return
-		mutableState.value = HomeState.Open(exporting, open.previews)
+		mutableState.value = open.copy(session = exporting, exportFailure = null)
 		viewModelScope.launch {
 			val result = withContext(Dispatchers.Default) { exportSession(exporting, store) }
 			val event = when (result) {
@@ -128,15 +147,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			mutableState.value = when (next) {
 				is SessionState.Failed -> {
 					SafeLog.warn(LogEvent.EXPORT_FAILED, next.reason.ordinal.toLong())
-					HomeState.Open(next.resume!!, open.previews, exportFailure = next.reason)
+					open.copy(session = next.resume!!, exportFailure = next.reason)
 				}
 				else -> {
 					SafeLog.info(LogEvent.EXPORT_DONE)
-					HomeState.Open(next, open.previews)
+					open.copy(session = next, exportFailure = null)
 				}
 			}
 		}
 	}
+
+	fun onGesture(result: GestureResult) {
+		when (result) {
+			is GestureResult.Command -> edit { it.commit(result.command).changedOrNull() }
+			is GestureResult.Select -> updateOpen { it.copy(selected = result.regionId) }
+			GestureResult.Nothing -> Unit
+		}
+	}
+
+	fun undo() = edit { it.undo() }
+
+	fun redo() = edit { it.redo() }
+
+	fun deleteSelected() {
+		val id = (mutableState.value as? HomeState.Open)?.selected ?: return
+		edit { it.commit(EditCommand.RemoveRegion(id)).changedOrNull() }
+	}
+
+	fun selectFill(color: OpaqueColor) = updateOpen { it.copy(fill = color) }
+
+	private fun updateOpen(change: (HomeState.Open) -> HomeState.Open) {
+		val open = mutableState.value as? HomeState.Open ?: return
+		mutableState.value = change(open)
+	}
+
+	private fun edit(change: (EditHistory) -> EditHistory?) {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val history = open.history ?: return
+		val next = change(history) ?: return
+		val editing = (open.session.on(SessionEvent.EditApplied(next)) as? Transition.Moved)?.state as? SessionState.Editing ?: return
+		val document = next.current
+		val selected = open.selected?.takeIf { id -> document.redactions.any { it.id == id } }
+		mutableState.value = open.copy(session = editing, exportFailure = null, selected = selected)
+		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
+		viewModelScope.launch {
+			val previews = withContext(Dispatchers.Default) { open.previews.rerender(document) }
+			val current = mutableState.value as? HomeState.Open ?: return@launch
+			if (current.history?.current?.revision == document.revision) mutableState.value = current.copy(previews = previews)
+		}
+	}
+
+	private fun HistoryOutcome.changedOrNull(): EditHistory? = (this as? HistoryOutcome.Changed)?.history
 
 	fun shareIntent(context: Context, artifact: ExportArtifact): Intent = shareIntent(context, store, artifact)
 

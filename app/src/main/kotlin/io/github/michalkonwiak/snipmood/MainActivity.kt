@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
 
@@ -35,6 +36,13 @@ class MainActivity : ComponentActivity() {
 				onClose = viewModel::close,
 				onExport = viewModel::export,
 				onShare = { artifact -> startActivity(viewModel.shareIntent(this, artifact)) },
+				editor = EditorActions(
+					onGesture = viewModel::onGesture,
+					onUndo = viewModel::undo,
+					onRedo = viewModel::redo,
+					onDelete = viewModel::deleteSelected,
+					onFill = viewModel::selectFill,
+				),
 			)
 		}
 	}

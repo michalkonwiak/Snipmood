@@ -26,4 +26,13 @@
 	<string name="first_run_consent">Hiding a name doesn\'t always make a chat OK to share. Ask first.</string>
 	<string name="first_run_done">Got it</string>
 	<string name="privacy_info">How Snipmood handles your screenshots</string>
+	<string name="undo">Undo</string>
+	<string name="redo">Redo</string>
+	<string name="delete_cover">Delete cover</string>
+	<string name="fill_black">Black cover</string>
+	<string name="fill_white">White cover</string>
+	<string name="fill_gray">Gray cover</string>
+	<string name="fill_red">Red cover</string>
+	<string name="fill_blue">Blue cover</string>
+	<string name="fill_yellow">Yellow cover</string>
 </resources>
