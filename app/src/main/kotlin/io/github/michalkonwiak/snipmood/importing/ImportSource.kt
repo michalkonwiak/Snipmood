@@ -1,9 +1,18 @@
 package io.github.michalkonwiak.snipmood.importing
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
 import android.net.Uri
 import io.github.michalkonwiak.snipmood.core.FailureReason
+import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.SessionId
+import io.github.michalkonwiak.snipmood.core.SessionState
+import io.github.michalkonwiak.snipmood.core.SourceImage
+import io.github.michalkonwiak.snipmood.core.Transition
+import io.github.michalkonwiak.snipmood.core.on
+import io.github.michalkonwiak.snipmood.render.DecodeResult
+import io.github.michalkonwiak.snipmood.render.SourceDecoder
+import io.github.michalkonwiak.snipmood.render.SourceInspection
 import io.github.michalkonwiak.snipmood.session.CopyResult
 import io.github.michalkonwiak.snipmood.session.SessionStore
 import java.io.FileNotFoundException
@@ -34,4 +43,29 @@ fun importSource(uri: Uri, resolver: ContentResolver, store: SessionStore): Impo
 		store.delete(id)
 		ImportResult.Failed(if (failure.message.orEmpty().contains("ENOSPC")) FailureReason.StorageFull else FailureReason.CorruptImage)
 	}
+}
+
+sealed interface OpenResult {
+	class Opened(val editing: SessionState.Editing, val preview: Bitmap) : OpenResult
+
+	data class Failed(val reason: FailureReason) : OpenResult
+}
+
+fun openSession(uri: Uri, resolver: ContentResolver, store: SessionStore, previewMaxSide: Int): OpenResult {
+	val copied = when (val result = importSource(uri, resolver, store)) {
+		is ImportResult.Copied -> result
+		is ImportResult.Failed -> return OpenResult.Failed(result.reason)
+	}
+	val file = store.sourceFile(copied.sessionId)
+	val ready = when (val inspection = SourceDecoder.inspect(file)) {
+		is SourceInspection.Ready -> inspection
+		is SourceInspection.Rejected -> return OpenResult.Failed(inspection.reason).also { store.delete(copied.sessionId) }
+	}
+	val preview = when (val decoded = SourceDecoder.decode(file, previewMaxSide)) {
+		is DecodeResult.Decoded -> decoded.bitmap
+		is DecodeResult.Failed -> return OpenResult.Failed(decoded.reason).also { store.delete(copied.sessionId) }
+	}
+	val source = SourceImage(copied.sessionId, ready.size, ready.format, copied.byteLength)
+	val editing = SessionState.Importing(copied.sessionId).on(SessionEvent.ImportSucceeded(source))
+	return OpenResult.Opened((editing as Transition.Moved).state as SessionState.Editing, preview)
 }

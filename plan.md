@@ -277,7 +277,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M1-003: Decode with limits
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M1-002
 - Objective: Turn the session copy into a source bitmap and a preview bitmap, safely.
@@ -291,7 +291,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threats 12 and 13.
 - Done when: project DoD.
 - References: [ADR-0003](docs/adr/0003-image-processing-pipeline.md)
-- Evidence: pending
+- Evidence: `render.SourceDecoder.inspect` detects the format from magic bytes, reads size and animation from the header, and aborts before pixel allocation. `decode` returns a mutable `ARGB_8888` software bitmap, bounded by `maxSide` for the preview. `app.openSession` chains copy, inspect, and preview decode, deletes the session on any failure, and moves `Importing` to `Editing` through `SessionState.on`. `SourceDecoderTest` 8 of 8: PNG, JPEG, and lossless WebP inspect and decode. A PNG named `.jpg` is detected as PNG. HEIF brands are recognized and `avif` is not. All 8 EXIF orientations give the expected source size and corner color. The preview is bounded. Headers of 50000x50000, 6000x5000, and 5000x5001 fail with `TooLarge` in both inspect and decode, while 5000x5000 is accepted. Six malformed files are rejected without a crash. `ImportSourceTest` adds 3 `openSession` cases (open with a bounded preview, text bytes are `UnsupportedFormat`, an oversized header is `TooLarge`, and the session is removed). `./gradlew check assembleRelease verifyRoborazziDebug :app:api36DebugAndroidTest` passed. On the `snip36` emulator, a 1080 by 2400 PNG picked through the real Photo Picker displayed with the correct aspect ratio. Not covered: HEIF decoding and animated-image rejection (no JVM encoder for those fixtures), moved to the device matrix in SNIP-M6-001.
 
 ### SNIP-M1-004: Session cleanup and startup sweep
 
@@ -972,11 +972,11 @@ Derived from task statuses above. Update it whenever a status changes.
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
 | M0 | 9 | 7 | 0 | 0 | 2 |
-| M1 | 7 | 2 | 0 | 0 | 5 |
+| M1 | 7 | 3 | 0 | 0 | 4 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M1-003. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M1-004. Owner tasks ready in parallel: SNIP-M0-001.

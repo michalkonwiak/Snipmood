@@ -4,7 +4,7 @@ import android.util.Log
 
 enum class LogEvent {
 	APP_STARTED,
-	IMPORT_COPIED,
+	IMPORT_OPENED,
 	IMPORT_FAILED,
 }
 

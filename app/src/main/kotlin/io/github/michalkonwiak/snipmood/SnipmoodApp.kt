@@ -1,5 +1,6 @@
 package io.github.michalkonwiak.snipmood
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,10 +13,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.michalkonwiak.snipmood.importing.ImportResult
 import io.github.michalkonwiak.snipmood.ui.diagnosticCode
 import io.github.michalkonwiak.snipmood.ui.messageRes
 
@@ -32,13 +34,16 @@ fun SnipmoodApp(state: HomeState, onPickScreenshot: () -> Unit) {
 				when (state) {
 					HomeState.Idle -> Unit
 					HomeState.Importing -> CircularProgressIndicator()
-					is HomeState.Done -> when (val result = state.result) {
-						is ImportResult.Copied -> Text(stringResource(R.string.import_copied))
-						is ImportResult.Failed -> Text(
-							stringResource(R.string.failure_with_code, stringResource(result.reason.messageRes()), result.reason.diagnosticCode()),
-							textAlign = TextAlign.Center,
-						)
-					}
+					is HomeState.Editing -> Image(
+						bitmap = state.preview.asImageBitmap(),
+						contentDescription = stringResource(R.string.imported_screenshot),
+						contentScale = ContentScale.Fit,
+						modifier = Modifier.weight(1f, fill = false),
+					)
+					is HomeState.Failed -> Text(
+						stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
+						textAlign = TextAlign.Center,
+					)
 				}
 				Button(onClick = onPickScreenshot, enabled = state != HomeState.Importing) {
 					Text(stringResource(R.string.pick_screenshot))
