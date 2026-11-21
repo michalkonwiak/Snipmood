@@ -22,6 +22,7 @@ configurations.configureEach {
 dependencies {
 	testImplementation(platform(libs.junit.bom))
 	testImplementation(libs.junit.jupiter)
+	testImplementation(libs.kotest.property)
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 

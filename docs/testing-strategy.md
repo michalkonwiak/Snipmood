@@ -14,10 +14,10 @@ This document defines what Snipmood tests, at which layer, and with which tools.
 |---|---|---|
 | Kotlin unit tests | JUnit 5 on `core` | Plain JVM, fast. |
 | Property-based tests | Kotest property testing (`kotest-property`) | Runs inside JUnit 5. |
-| Android graphics on JVM | Robolectric with `@GraphicsMode(NATIVE)` | Real `Bitmap` and `Canvas` on the JVM. Must be confirmed working for `ImageDecoder` and `Bitmap.compress` in SNIP-M0-006. If not, those tests move to instrumented tests. |
-| Instrumented tests | AndroidX Test, JUnit 4 runner, Gradle Managed Devices | Emulators in CI for API 28, 31, 34, and 36. |
+| Android graphics on JVM | Robolectric with `@GraphicsMode(NATIVE)`, SDK 36 set in `src/test/resources/robolectric.properties` | Real `Bitmap`, `Canvas`, `ImageDecoder`, and `Bitmap.compress` on the JVM, with exact pixel round trips (confirmed in SNIP-M0-006). JUnit 4, because Robolectric runs on the JUnit 4 runner. |
+| Instrumented tests | AndroidX Test, JUnit 4 runner, Gradle Managed Devices | Device `api36` exists (`./gradlew :app:api36DebugAndroidTest`). API 28, 31, and 34 devices are added when tests need them. |
 | UI tests | Compose UI test (`createAndroidComposeRule`) | |
-| Screenshot (visual regression) | Roborazzi on Robolectric | Golden images stored in `fixtures/golden/`. |
+| Screenshot (visual regression) | Roborazzi on Robolectric | Goldens in each module's `src/test/snapshots/`. Record with `./gradlew recordRoborazziDebug`, compare with `./gradlew verifyRoborazziDebug`. A plain `test` run captures without comparing. |
 | Python tools | pytest, Hypothesis, mypy, ruff | For `tools/` only. |
 | Benchmarks | Jetpack Macrobenchmark, Microbenchmark | See [performance.md](performance.md#how-to-measure). |
 

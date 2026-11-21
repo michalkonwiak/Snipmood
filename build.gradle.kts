@@ -4,9 +4,10 @@ plugins {
 	alias(libs.plugins.android.library) apply false
 	alias(libs.plugins.kotlin.jvm) apply false
 	alias(libs.plugins.kotlin.compose) apply false
+	alias(libs.plugins.roborazzi) apply false
 }
 
-val checkNoRawLogging by tasks.registering {
+val checkNoRawLogging = tasks.register("checkNoRawLogging") {
 	description = "Fails if source code logs outside SafeLog. See docs/architecture.md#logging."
 	val sources = fileTree(rootDir) {
 		include("*/src/**/*.kt", "*/src/**/*.java")

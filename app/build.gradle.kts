@@ -3,6 +3,7 @@ import com.android.build.api.artifact.SingleArtifact
 plugins {
 	alias(libs.plugins.android.application)
 	alias(libs.plugins.kotlin.compose)
+	alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -19,6 +20,7 @@ android {
 		targetSdk = 36
 		versionCode = 1
 		versionName = "0.1.0"
+		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}
 
 	buildTypes {
@@ -31,6 +33,24 @@ android {
 	buildFeatures {
 		compose = true
 	}
+
+	testOptions {
+		unitTests.isIncludeAndroidResources = true
+		managedDevices {
+			localDevices {
+				create("api36") {
+					device = "Pixel 5"
+					apiLevel = 36
+					systemImageSource = "google"
+					testedAbi = "x86_64"
+				}
+			}
+		}
+	}
+}
+
+roborazzi {
+	outputDir.set(file("src/test/snapshots"))
 }
 
 kotlin {
@@ -44,6 +64,19 @@ dependencies {
 	implementation(libs.compose.ui)
 	implementation(libs.compose.material3)
 	implementation(libs.androidx.activity.compose)
+
+	testImplementation(libs.junit4)
+	testImplementation(libs.robolectric)
+	testImplementation(libs.roborazzi)
+	testImplementation(libs.roborazzi.compose)
+	testImplementation(platform(libs.compose.bom))
+	testImplementation(libs.compose.ui.test.junit4)
+	androidTestImplementation(libs.androidx.test.ext.junit)
+	androidTestImplementation(libs.androidx.test.runner)
+	androidTestImplementation(platform(libs.compose.bom))
+	androidTestImplementation(libs.compose.ui.test.junit4)
+	debugImplementation(platform(libs.compose.bom))
+	debugImplementation(libs.compose.ui.test.manifest)
 }
 
 androidComponents {

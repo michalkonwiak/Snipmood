@@ -165,7 +165,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-006: Test infrastructure spike
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M0-002
 - Objective: Prove which test tools work for each layer before tests depend on them.
@@ -179,7 +179,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD, plus assumption A-4 updated in [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md).
 - References: [docs/testing-strategy.md](docs/testing-strategy.md)
-- Evidence: pending
+- Evidence: All four tools work. Kotest property: `ImageSizePropertyTest`, 10,000 cases under JUnit 5. Robolectric native graphics: `NativeGraphicsSpikeTest` decodes a PNG with `ImageDecoder` (header listener and software allocator), fills a rect on `Canvas`, encodes with `Bitmap.compress`, decodes again, and matches all 3,072 pixels exactly. Widening the expected rect by one column made it fail. Roborazzi: golden `app/src/test/snapshots/SnipmoodApp.png` recorded, `verifyRoborazziDebug` passes, and a larger text style made it fail. Managed device `api36`: `MainActivityTest` 1 of 1 passed. `./gradlew check verifyRoborazziDebug :app:api36DebugAndroidTest` BUILD SUCCESSFUL. `verifyDebugManifest` caught `ui-test-manifest` exporting `ComponentActivity`, and `app/src/debug/AndroidManifest.xml` now sets it to not exported. A-4 is verified.
 
 ### SNIP-M0-007: Open-source repository files
 
@@ -971,7 +971,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 4 | 0 | 0 | 5 |
+| M0 | 9 | 5 | 0 | 0 | 4 |
 | M1 | 7 | 0 | 0 | 0 | 7 |
 | M2 | 7 | 0 | 0 | 0 | 7 |
 | M3 | 5 | 0 | 0 | 0 | 5 |
@@ -979,4 +979,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M0-006. Owner tasks ready in parallel: SNIP-M0-001.
+Next executable task: SNIP-M0-008. Owner tasks ready in parallel: SNIP-M0-001.
