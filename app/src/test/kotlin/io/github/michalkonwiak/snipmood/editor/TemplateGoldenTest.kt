@@ -3,7 +3,11 @@ package io.github.michalkonwiak.snipmood.editor
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.core.content.res.ResourcesCompat
+import androidx.test.core.app.ApplicationProvider
+import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.core.Background
+import io.github.michalkonwiak.snipmood.core.Caption
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
@@ -52,12 +56,14 @@ class TemplateGoldenTest {
 	@Test
 	fun storySquareAndChatCard() {
 		val source = chatScreenshot()
+		val font = ResourcesCompat.getFont(ApplicationProvider.getApplicationContext(), R.font.atkinson_hyperlegible_bold)!!
 		for ((name, doc) in listOf(
 			"Story" to document(PresetId.STORY_9_16, gradient),
 			"Square" to document(PresetId.SQUARE_1_1, Style.Default),
 			"ChatCard" to document(PresetId.CHAT_CARD, gradient.copy(shadow = false, cornerRadiusFraction = 0.08f)),
+			"StoryCaption" to document(PresetId.STORY_9_16, gradient.copy(caption = Caption("Zgadnijcie, kto znowu zapomniał o spotkaniu? Żółw!"))),
 		)) {
-			RenderExecutor.execute(planRender(doc, RenderTarget.Export), source).captureRoboImage("src/test/snapshots/Template$name.png")
+			RenderExecutor.execute(planRender(doc, RenderTarget.Export), source, font).captureRoboImage("src/test/snapshots/Template$name.png")
 		}
 	}
 }

@@ -555,7 +555,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M3-004: Caption
 
-- Status: TODO
+- Status: DONE
 - Priority: P1
 - Depends on: SNIP-M3-003
 - Objective: Add an optional caption in one bundled font.
@@ -569,7 +569,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: INV-9.
 - Done when: project DoD.
 - References: [domain.md](domain.md#transformationpreset-and-style-mvp)
-- Evidence: pending
+- Evidence: `layout` reserves a caption band when `Style.caption` is set, and `Composition` carries a `CaptionBox` (text, area, size, color chosen by background luminance). `RenderExecutor` draws it with `StaticLayout` (centered, 3 lines, ellipsized) in a typeface passed in by the caller. The app bundles Atkinson Hyperlegible Bold (55 KB, SIL OFL 1.1, from `google/fonts`, with full coverage of Polish letters checked with fontTools) and passes it to the preview, export, and thumbnail paths. `StylePanel` has a caption field (120 characters, counter, commit on Done or focus loss, blank removes it). New `THIRD_PARTY_NOTICES.md` and `licenses/OFL-1.1-AtkinsonHyperlegible.txt`. Tests: `PresetLayoutTest` 9 of 9 (band position, the image stays above the band, the chat card grows by the band, text color, and the 10,000-case property now includes captions). `RedactionLeakTest` adds a check that the caption draws text pixels in its band. `StylePanelTest` 8 of 8 (Polish caption commit, 120-character limit, clearing). Writing these found a double commit on Done followed by focus loss, now deduplicated. Golden `TemplateStoryCaption.png` was reviewed by eye. Re-recording moved existing goldens by at most 3 of 255 levels, from float rounding in the new placement formula. Managed device 16 of 16, including a caption typed in the UI and found in the export's caption band. The caption is never logged (`SafeLog` takes no strings), and the runtime log scan is SNIP-M4-006.
 
 ### SNIP-M3-005: Visual design review with target users
 
@@ -975,9 +975,9 @@ Derived from task statuses above. Update it whenever a status changes.
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
-| M3 | 5 | 3 | 0 | 0 | 2 |
+| M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 0 | 0 | 0 | 6 |
 | M5 | 6 | 0 | 0 | 0 | 6 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M3-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005.
+Next executable task: SNIP-M4-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005.

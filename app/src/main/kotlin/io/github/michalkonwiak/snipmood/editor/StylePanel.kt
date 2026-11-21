@@ -21,6 +21,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.core.Background
+import io.github.michalkonwiak.snipmood.core.Caption
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.Presets
@@ -69,7 +81,10 @@ fun PresetId.label(): Int = when (this) {
 
 @Composable
 fun StylePanel(preset: PresetId, style: Style, onPreset: (PresetId) -> Unit, onStyle: (Style) -> Unit) {
-	Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+	Column(
+		Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+		verticalArrangement = Arrangement.spacedBy(8.dp),
+	) {
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 			for (option in Presets.all) {
 				FilterChip(
@@ -100,7 +115,34 @@ fun StylePanel(preset: PresetId, style: Style, onPreset: (PresetId) -> Unit, onS
 			Text(stringResource(R.string.style_shadow))
 			Switch(checked = style.shadow, onCheckedChange = { onStyle(style.copy(shadow = it)) })
 		}
+		CaptionField(style, onStyle)
 	}
+}
+
+@Composable
+private fun CaptionField(style: Style, onStyle: (Style) -> Unit) {
+	var draft by rememberSaveable(style.caption) { mutableStateOf(style.caption?.text.orEmpty()) }
+	var committed by remember(style.caption) { mutableStateOf(style.caption) }
+	val focus = LocalFocusManager.current
+	fun commit() {
+		val next = draft.trim().takeIf { it.isNotEmpty() }?.let(::Caption)
+		if (next == committed) return
+		committed = next
+		onStyle(style.copy(caption = next))
+	}
+	OutlinedTextField(
+		value = draft,
+		onValueChange = { if (it.length <= Caption.MAX_LENGTH) draft = it },
+		label = { Text(stringResource(R.string.style_caption)) },
+		supportingText = { Text(stringResource(R.string.style_caption_count, draft.length, Caption.MAX_LENGTH)) },
+		maxLines = 3,
+		keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+		keyboardActions = KeyboardActions(onDone = {
+			commit()
+			focus.clearFocus()
+		}),
+		modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) commit() },
+	)
 }
 
 @Composable

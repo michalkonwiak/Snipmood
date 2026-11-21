@@ -141,6 +141,8 @@ Presets are a registry in `core` (one list, one place). The UI lists presets by 
 
 `CHAT_CARD` has a fixed output width and derives its height from the cropped image aspect ratio, capped at `maxHeight`. If the content is taller than the cap, the image is scaled down to fit. It is never cropped silently.
 
+A caption reserves a band of `CAPTION_BAND_FRACTION` (16%) of the canvas width below the image, inside the padding. The image fits in the space that remains, and a chat card grows by the band. The executor draws the caption centered, at 4.5% of the canvas width, wrapped to at most 3 lines and ellipsized, in the bundled Atkinson Hyperlegible Bold. The text is dark or white depending on the background's luminance.
+
 Caption text is user-authored and may itself be personal. It is treated with the same rules as the edit document. It is never logged.
 
 ### EditDocument (MVP)

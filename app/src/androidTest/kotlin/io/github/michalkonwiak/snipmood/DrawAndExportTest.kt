@@ -13,12 +13,22 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.michalkonwiak.snipmood.core.Caption
 import io.github.michalkonwiak.snipmood.core.ContentMapping
+import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.SessionId
+import io.github.michalkonwiak.snipmood.core.SourceFormat
+import io.github.michalkonwiak.snipmood.core.SourceImage
+import io.github.michalkonwiak.snipmood.core.Style
+import io.github.michalkonwiak.snipmood.core.layout
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.core.PresetId
@@ -125,6 +135,25 @@ class DrawAndExportTest {
 		openWhiteScreenshot {
 			val output = export()
 			assertEquals(1080, output.height)
+		}
+	}
+
+	@Test
+	fun captionIsDrawnInTheExportBelowTheScreenshot() {
+		openWhiteScreenshot {
+			compose.onNodeWithText("Style").performClick()
+			compose.onNodeWithText("Caption").performScrollTo().performTextInput("Zażółć gęślą jaźń")
+			compose.onNodeWithText("Caption").performImeAction()
+			compose.waitForIdle()
+			val output = export()
+			val document = EditDocument.empty(SourceImage(SessionId("expected"), ImageSize(540, 1200), SourceFormat.PNG, 1))
+				.copy(style = Style.Default.copy(caption = Caption("Zażółć gęślą jaźń")))
+			val band = layout(document).caption!!
+			var light = 0
+			for (y in band.top.toInt() until band.bottom.toInt()) for (x in band.left.toInt() until band.right.toInt()) {
+				if (Color.red(output.getPixel(x, y)) > 200) light++
+			}
+			assertTrue("caption pixels: $light", light > 1000)
 		}
 	}
 

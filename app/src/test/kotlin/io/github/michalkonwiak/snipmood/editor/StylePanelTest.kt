@@ -5,7 +5,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.Style
 import org.junit.Assert.assertEquals
@@ -63,5 +66,30 @@ class StylePanelTest {
 		compose.onNodeWithText("Shadow").assertExists()
 		compose.onNode(androidx.compose.ui.test.isToggleable()).performClick()
 		assertEquals(listOf(Style.Default.copy(shadow = false)), styles)
+	}
+
+	@Test
+	fun typingACaptionAndPressingDoneCommitsIt() {
+		show()
+		compose.onNodeWithText("Caption").performTextInput("Zażółć gęślą jaźń")
+		compose.onNodeWithText("Caption").performImeAction()
+		assertEquals(listOf(Style.Default.copy(caption = io.github.michalkonwiak.snipmood.core.Caption("Zażółć gęślą jaźń"))), styles)
+	}
+
+	@Test
+	fun captionStopsAt120Characters() {
+		show()
+		compose.onNodeWithText("Caption").performTextInput("x".repeat(121))
+		compose.onNodeWithText("0/120").assertExists()
+		compose.onNodeWithText("Caption").performTextInput("y".repeat(120))
+		compose.onNodeWithText("120/120").assertExists()
+	}
+
+	@Test
+	fun clearingTheCaptionRemovesIt() {
+		show(Style.Default.copy(caption = io.github.michalkonwiak.snipmood.core.Caption("old")))
+		compose.onNodeWithText("old").performTextClearance()
+		compose.onNodeWithText("Caption").performImeAction()
+		assertEquals(listOf(Style.Default), styles)
 	}
 }

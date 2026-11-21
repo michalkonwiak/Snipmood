@@ -10,12 +10,15 @@ sealed interface RenderTarget {
 
 data class Redaction(val rect: PixelRect, val color: OpaqueColor)
 
+data class CaptionBox(val text: String, val area: FloatRect, val textSize: Float, val color: OpaqueColor)
+
 data class Composition(
 	val canvas: ImageSize,
 	val placement: FloatRect,
 	val cornerRadius: Float,
 	val background: Background,
 	val shadow: Boolean,
+	val caption: CaptionBox?,
 )
 
 data class RenderPlan(
@@ -60,6 +63,14 @@ private fun composition(document: EditDocument, scale: Float): Composition {
 		cornerRadius = full.cornerRadius * scale,
 		background = document.style.background,
 		shadow = document.style.shadow,
+		caption = full.caption?.let { area ->
+			CaptionBox(
+				text = document.style.caption!!.text,
+				area = FloatRect(area.left * scale, area.top * scale, area.right * scale, area.bottom * scale),
+				textSize = CAPTION_TEXT_FRACTION * full.canvas.width * scale,
+				color = if (document.style.background.prefersDarkText()) OpaqueColor(0xFF111111.toInt()) else OpaqueColor(0xFFFFFFFF.toInt()),
+			)
+		},
 	)
 }
 
