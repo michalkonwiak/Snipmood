@@ -5,6 +5,8 @@
 	<string name="share_hint">Or share a screenshot to Snipmood from any app.</string>
 	<string name="continue_editing">Continue editing</string>
 	<string name="close_screenshot">Close</string>
+	<string name="export">Export</string>
+	<string name="share">Share</string>
 	<string name="imported_screenshot">Imported screenshot</string>
 	<string name="failure_with_code">%1$s (%2$s)</string>
 	<string name="failure_unsupported_format">Snipmood can open PNG, JPG, WebP, and HEIF images.</string>

@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
 				onPickScreenshot = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
 				onResume = viewModel::resume,
 				onClose = viewModel::close,
+				onExport = viewModel::export,
+				onShare = { artifact -> startActivity(viewModel.shareIntent(this, artifact)) },
 			)
 		}
 	}

@@ -1,11 +1,20 @@
 package io.github.michalkonwiak.snipmood
 
 import android.app.Application
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.FailureReason
+import io.github.michalkonwiak.snipmood.core.SessionEvent
+import io.github.michalkonwiak.snipmood.core.Transition
+import io.github.michalkonwiak.snipmood.core.on
+import io.github.michalkonwiak.snipmood.export.ExportResult
+import io.github.michalkonwiak.snipmood.export.exportSession
+import io.github.michalkonwiak.snipmood.export.shareIntent
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.importing.OpenResult
@@ -29,7 +38,15 @@ sealed interface HomeState {
 
 	data object Importing : HomeState
 
-	class Editing(val session: SessionState.Editing, val preview: Bitmap) : HomeState
+	class Open(val session: SessionState, val preview: Bitmap, val exportFailure: FailureReason? = null) : HomeState {
+		val sessionId: SessionId
+			get() = when (session) {
+				is SessionState.Editing -> session.source.sessionId
+				is SessionState.Exporting -> session.editing.source.sessionId
+				is SessionState.Exported -> session.editing.source.sessionId
+				else -> error("open screen without an open session: $session")
+			}
+	}
 
 	data class Failed(val reason: FailureReason) : HomeState
 }
@@ -57,7 +74,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			}
 			HomeState.Importing -> return
 			is HomeState.Idle -> current.resumable?.let(::deleteInBackground)
-			is HomeState.Editing -> deleteInBackground(current.session.source.sessionId)
+			is HomeState.Open -> deleteInBackground(current.sessionId)
 			is HomeState.Failed -> Unit
 		}
 		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide) }
@@ -69,10 +86,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun close() {
-		val editing = mutableState.value as? HomeState.Editing ?: return
-		deleteInBackground(editing.session.source.sessionId)
+		val open = mutableState.value as? HomeState.Open ?: return
+		deleteInBackground(open.sessionId)
 		mutableState.value = HomeState.Idle(resumable = null)
 	}
+
+	fun export() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val exporting = (open.session.on(SessionEvent.ExportRequested) as? Transition.Moved)?.state as? SessionState.Exporting ?: return
+		mutableState.value = HomeState.Open(exporting, open.preview)
+		viewModelScope.launch {
+			val result = withContext(Dispatchers.Default) { exportSession(exporting, store) }
+			val event = when (result) {
+				is ExportResult.Exported -> SessionEvent.ExportSucceeded(result.artifact)
+				is ExportResult.Failed -> SessionEvent.ExportFailed(result.reason)
+			}
+			val next = (exporting.on(event) as Transition.Moved).state
+			mutableState.value = when (next) {
+				is SessionState.Failed -> {
+					SafeLog.warn(LogEvent.EXPORT_FAILED, next.reason.ordinal.toLong())
+					HomeState.Open(next.resume!!, open.preview, exportFailure = next.reason)
+				}
+				else -> {
+					SafeLog.info(LogEvent.EXPORT_DONE)
+					HomeState.Open(next, open.preview)
+				}
+			}
+		}
+	}
+
+	fun shareIntent(context: Context, artifact: ExportArtifact): Intent = shareIntent(context, store, artifact)
 
 	private fun open(block: (Int) -> OpenResult) {
 		mutableState.value = HomeState.Importing
@@ -84,7 +127,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				is OpenResult.Opened -> {
 					val size = result.editing.source.size
 					SafeLog.info(LogEvent.IMPORT_OPENED, size.width.toLong(), size.height.toLong(), result.editing.source.byteLength)
-					HomeState.Editing(result.editing, result.preview)
+					HomeState.Open(result.editing, result.preview)
 				}
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())

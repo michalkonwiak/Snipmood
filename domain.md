@@ -205,6 +205,8 @@ fun planRender(document: EditDocument, target: RenderTarget): RenderPlan
 // RenderTarget.Preview(previewScale) or RenderTarget.Export
 ```
 
+Fields arrive with the tasks that need them. Today `RenderPlan` holds `inputSize`, `crop`, and `outputSize` (SNIP-M1-005). Redactions come in SNIP-M2-003, and placement, background, and caption in M3.
+
 Preview and export use the same `planRender` and the same executor. Only the scale differs. There is one renderer, so the preview cannot show something the export does not do.
 
 Order of operations inside the executor, which the security invariants depend on:

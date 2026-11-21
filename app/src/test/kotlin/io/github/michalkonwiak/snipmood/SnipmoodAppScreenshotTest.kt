@@ -19,7 +19,7 @@ class SnipmoodAppScreenshotTest {
 
 	@Test
 	fun appNameScreen() {
-		compose.setContent { SnipmoodApp(HomeState.Idle(resumable = null), onPickScreenshot = {}, onResume = {}, onClose = {}) }
+		compose.setContent { SnipmoodApp(HomeState.Idle(resumable = null), onPickScreenshot = {}, onResume = {}, onClose = {}, onExport = {}, onShare = {}) }
 		compose.onRoot().captureRoboImage("src/test/snapshots/SnipmoodApp.png")
 	}
 }

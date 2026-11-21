@@ -1,11 +1,13 @@
 package io.github.michalkonwiak.snipmood.session
 
+import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SourceLimits
 import java.io.File
 import java.io.InputStream
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
 sealed interface CopyResult {
 	data class Copied(val byteLength: Long) : CopyResult
@@ -54,6 +56,16 @@ class SessionStore(
 
 	fun sourceFile(id: SessionId): File = File(sessionDir(id), "source")
 
+	fun newExportFile(id: SessionId): File {
+		val dir = File(exportsDir, sessionDir(id).name).apply { mkdirs() }
+		return File(dir, "${UUID.randomUUID()}.png")
+	}
+
+	fun exportFile(artifact: ExportArtifact): File {
+		require(artifact.fileName.matches(EXPORT_NAME_PATTERN)) { "invalid export file name" }
+		return File(File(exportsDir, sessionDir(artifact.sessionId).name), artifact.fileName)
+	}
+
 	fun exists(id: SessionId): Boolean = sessionDir(id).isDirectory
 
 	fun delete(id: SessionId) {
@@ -81,6 +93,7 @@ class SessionStore(
 
 	private companion object {
 		val SESSION_ID_PATTERN = Regex("[0-9a-f-]{36}")
+		val EXPORT_NAME_PATTERN = Regex("[0-9a-f-]{36}\\.png")
 		val MAX_SESSION_AGE: Duration = Duration.ofHours(24)
 	}
 }
