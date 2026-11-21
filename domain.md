@@ -198,7 +198,7 @@ Responsibility. A pure, device-independent description of how to produce output 
 ```kotlin
 data class RenderPlan(
 	val outputSize: ImageSize,
-	val redactions: List<Pair<PixelRect, OpaqueColor>>, // in the raster space of the bitmap being drawn on
+	val redactions: List<Redaction>, // Redaction(rect, color), in the raster space of the bitmap being drawn on
 	val crop: PixelRect,
 	val rotation: QuarterTurn,
 	val placement: Placement,        // destination rect in output space, corner radius
@@ -208,10 +208,10 @@ data class RenderPlan(
 )
 
 fun planRender(document: EditDocument, target: RenderTarget): RenderPlan
-// RenderTarget.Preview(previewScale) or RenderTarget.Export
+// RenderTarget.Preview(size) or RenderTarget.Export
 ```
 
-Fields arrive with the tasks that need them. Today `RenderPlan` holds `inputSize`, `crop`, and `outputSize` (SNIP-M1-005). Redactions come in SNIP-M2-003, and placement, background, and caption in M3.
+Fields arrive with the tasks that need them. Today `RenderPlan` holds `inputSize`, `redactions`, `crop`, and `outputSize` (SNIP-M2-003). Placement, background, and caption come in M3. A preview target is defined by the preview bitmap's size, not a scale factor. `previewSize(source, maxSide)` in `core` is the one function that computes it, and the decoder uses it, so the plan and the bitmap cannot disagree by a rounding pixel. The executor copies the working raster before filling, so the decoded base preview stays reusable for re-renders after each edit.
 
 Preview and export use the same `planRender` and the same executor. Only the scale differs. There is one renderer, so the preview cannot show something the export does not do.
 

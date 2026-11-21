@@ -6,9 +6,9 @@ import io.github.michalkonwiak.snipmood.core.FailureReason
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceLimits
+import io.github.michalkonwiak.snipmood.core.previewSize
 import java.io.File
 import java.io.IOException
-import kotlin.math.roundToInt
 
 public sealed interface SourceInspection {
 	public data class Ready(val format: SourceFormat, val size: ImageSize) : SourceInspection
@@ -55,13 +55,8 @@ public object SourceDecoder {
 			decoder.isMutableRequired = true
 			if (info.size.width.toLong() * info.size.height > SourceLimits.MAX_SOURCE_PIXELS) throw TooLarge()
 			if (maxSide != null) {
-				val scale = maxSide.toFloat() / maxOf(info.size.width, info.size.height)
-				if (scale < 1f) {
-					decoder.setTargetSize(
-						(info.size.width * scale).roundToInt().coerceAtLeast(1),
-						(info.size.height * scale).roundToInt().coerceAtLeast(1),
-					)
-				}
+				val target = previewSize(ImageSize(info.size.width, info.size.height), maxSide)
+				if (target.width != info.size.width) decoder.setTargetSize(target.width, target.height)
 			}
 		}
 		DecodeResult.Decoded(bitmap)

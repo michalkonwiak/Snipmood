@@ -17,18 +17,20 @@ data class FloatRect(val left: Float, val top: Float, val right: Float, val bott
 	)
 }
 
-fun PixelRect.scaledOutward(scale: Float, target: ImageSize): PixelRect {
-	require(scale > 0f && scale <= 1f) { "scale must be in (0, 1], was $scale" }
-	val s = scale.toDouble()
+fun PixelRect.scaledOutward(from: ImageSize, to: ImageSize): PixelRect {
+	require(to.width <= from.width && to.height <= from.height) { "target $to is larger than $from" }
+	val sx = to.width.toDouble() / from.width
+	val sy = to.height.toDouble() / from.height
 	return requireNotNull(
-		PixelRect.within(
-			target,
-			floor(left * s).toInt(),
-			floor(top * s).toInt(),
-			ceil(right * s).toInt(),
-			ceil(bottom * s).toInt(),
-		),
-	) { "$this scaled by $scale is empty in $target" }
+		PixelRect.within(to, floor(left * sx).toInt(), floor(top * sy).toInt(), ceil(right * sx).toInt(), ceil(bottom * sy).toInt()),
+	) { "$this scaled from $from to $to is empty" }
+}
+
+fun previewSize(source: ImageSize, maxSide: Int): ImageSize {
+	require(maxSide > 0) { "maxSide must be positive" }
+	val scale = maxSide.toDouble() / maxOf(source.width, source.height)
+	if (scale >= 1.0) return source
+	return ImageSize((source.width * scale).roundToInt().coerceAtLeast(1), (source.height * scale).roundToInt().coerceAtLeast(1))
 }
 
 fun ViewTransform.toSourceRect(a: ViewPoint, b: ViewPoint): PixelRect? {

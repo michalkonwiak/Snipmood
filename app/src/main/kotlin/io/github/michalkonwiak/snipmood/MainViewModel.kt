@@ -3,7 +3,6 @@ package io.github.michalkonwiak.snipmood
 import android.app.Application
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +12,7 @@ import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.Transition
 import io.github.michalkonwiak.snipmood.core.on
+import io.github.michalkonwiak.snipmood.editor.Previews
 import io.github.michalkonwiak.snipmood.export.ExportResult
 import io.github.michalkonwiak.snipmood.export.exportSession
 import io.github.michalkonwiak.snipmood.export.shareIntent
@@ -40,7 +40,7 @@ sealed interface HomeState {
 
 	data object Importing : HomeState
 
-	class Open(val session: SessionState, val preview: Bitmap, val exportFailure: FailureReason? = null) : HomeState {
+	class Open(val session: SessionState, val previews: Previews, val exportFailure: FailureReason? = null) : HomeState {
 		val sessionId: SessionId
 			get() = when (session) {
 				is SessionState.Editing -> session.source.sessionId
@@ -117,7 +117,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun export() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val exporting = (open.session.on(SessionEvent.ExportRequested) as? Transition.Moved)?.state as? SessionState.Exporting ?: return
-		mutableState.value = HomeState.Open(exporting, open.preview)
+		mutableState.value = HomeState.Open(exporting, open.previews)
 		viewModelScope.launch {
 			val result = withContext(Dispatchers.Default) { exportSession(exporting, store) }
 			val event = when (result) {
@@ -128,11 +128,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			mutableState.value = when (next) {
 				is SessionState.Failed -> {
 					SafeLog.warn(LogEvent.EXPORT_FAILED, next.reason.ordinal.toLong())
-					HomeState.Open(next.resume!!, open.preview, exportFailure = next.reason)
+					HomeState.Open(next.resume!!, open.previews, exportFailure = next.reason)
 				}
 				else -> {
 					SafeLog.info(LogEvent.EXPORT_DONE)
-					HomeState.Open(next, open.preview)
+					HomeState.Open(next, open.previews)
 				}
 			}
 		}
@@ -150,7 +150,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				is OpenResult.Opened -> {
 					val size = result.editing.source.size
 					SafeLog.info(LogEvent.IMPORT_OPENED, size.width.toLong(), size.height.toLong(), result.editing.source.byteLength)
-					HomeState.Open(result.editing, result.preview)
+					HomeState.Open(result.editing, result.previews)
 				}
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())

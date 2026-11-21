@@ -1,0 +1,109 @@
+package io.github.michalkonwiak.snipmood.render
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.ImageSize
+import io.github.michalkonwiak.snipmood.core.OpaqueColor
+import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.RedactionMethod
+import io.github.michalkonwiak.snipmood.core.RedactionRegion
+import io.github.michalkonwiak.snipmood.core.RegionId
+import io.github.michalkonwiak.snipmood.core.RenderTarget
+import io.github.michalkonwiak.snipmood.core.SessionId
+import io.github.michalkonwiak.snipmood.core.SourceFormat
+import io.github.michalkonwiak.snipmood.core.SourceImage
+import io.github.michalkonwiak.snipmood.core.planRender
+import io.github.michalkonwiak.snipmood.core.scaledOutward
+import java.io.ByteArrayOutputStream
+import kotlin.random.Random
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RedactionLeakTest {
+	private val fills = listOf(0xFFFE00FE.toInt(), 0xFFFD10FD.toInt(), 0xFFFC20FC.toInt()).map(::OpaqueColor)
+
+	private fun coordinateImage(size: ImageSize): Bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).apply {
+		val pixels = IntArray(size.width * size.height) { i -> 0xFF000000.toInt() or ((i / size.width) * 4096 + i % size.width) }
+		setPixels(pixels, 0, size.width, 0, 0, size.width, size.height)
+	}
+
+	private fun randomDocument(random: Random, size: ImageSize): EditDocument {
+		val base = EditDocument.empty(SourceImage(SessionId("s"), size, SourceFormat.PNG, byteLength = 1))
+		val regions = (0 until random.nextInt(1, 6)).mapNotNull { n ->
+			val rect = PixelRect.within(size, random.nextInt(size.width), random.nextInt(size.height), random.nextInt(size.width + 1), random.nextInt(size.height + 1))
+			rect?.let { RedactionRegion(RegionId("r$n"), it, RedactionMethod.SolidFill(fills[n % fills.size])) }
+		}
+		return base.copy(redactions = regions)
+	}
+
+	private fun roundTrip(bitmap: Bitmap): Bitmap {
+		val png = ByteArrayOutputStream().also { PngEncoder.encode(bitmap, it) }.toByteArray()
+		return BitmapFactory.decodeByteArray(png, 0, png.size)
+	}
+
+	private fun pixels(bitmap: Bitmap): IntArray =
+		IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+
+	@Test
+	fun exportReplacesEveryRedactedPixelAndKeepsEveryOtherPixel() {
+		val random = Random(20261121)
+		repeat(60) { case ->
+			val size = ImageSize(random.nextInt(1, 300), random.nextInt(1, 300))
+			val document = randomDocument(random, size)
+			val source = coordinateImage(size)
+			val original = pixels(source)
+			val output = pixels(roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export), source)))
+			val secret = HashSet<Int>()
+			for (y in 0 until size.height) for (x in 0 until size.width) {
+				val i = y * size.width + x
+				val top = document.redactions.lastOrNull { x >= it.rect.left && x < it.rect.right && y >= it.rect.top && y < it.rect.bottom }
+				if (top == null) {
+					assertEquals("case $case pixel ($x, $y) changed", original[i], output[i])
+				} else {
+					assertEquals("case $case pixel ($x, $y) leaked", (top.method as RedactionMethod.SolidFill).color.argb, output[i])
+					secret += original[i]
+				}
+			}
+			assertFalse("case $case: a secret pixel value appears in the output", output.any { it in secret })
+			assertArrayEquals("case $case: input bitmap was modified", original, pixels(source))
+		}
+	}
+
+	@Test
+	fun previewReplacesEveryPixelOfTheOutwardScaledRedaction() {
+		val random = Random(7)
+		repeat(60) { case ->
+			val size = ImageSize(random.nextInt(2, 400), random.nextInt(2, 400))
+			val preview = ImageSize(random.nextInt(1, size.width + 1), random.nextInt(1, size.height + 1))
+			val document = randomDocument(random, size)
+			val base = Bitmap.createScaledBitmap(coordinateImage(size), preview.width, preview.height, true)
+			val output = pixels(RenderExecutor.execute(planRender(document, RenderTarget.Preview(preview)), base))
+			for (region in document.redactions) {
+				val rect = region.rect.scaledOutward(size, preview)
+				for (y in rect.top until rect.bottom) for (x in rect.left until rect.right) {
+					val top = document.redactions.last { r ->
+						r.rect.scaledOutward(size, preview).let { x >= it.left && x < it.right && y >= it.top && y < it.bottom }
+					}
+					assertEquals("case $case preview pixel ($x, $y)", (top.method as RedactionMethod.SolidFill).color.argb, output[y * preview.width + x])
+				}
+			}
+		}
+	}
+
+	@Test
+	fun identicalInputsRenderIdenticalPngBytes() {
+		val size = ImageSize(240, 180)
+		val document = randomDocument(Random(3), size)
+		val source = coordinateImage(size)
+		fun png() = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(document, RenderTarget.Export), source), it) }.toByteArray()
+		assertArrayEquals(png(), png())
+	}
+}

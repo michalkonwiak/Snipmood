@@ -56,7 +56,7 @@ fun SnipmoodApp(
 					}
 					HomeState.Importing -> CircularProgressIndicator()
 					is HomeState.Open -> ZoomableImage(
-						preview = state.preview,
+						preview = state.previews.rendered,
 						sourceSize = state.sourceSize,
 						description = stringResource(R.string.imported_screenshot),
 						modifier = Modifier.weight(1f).fillMaxWidth(),
