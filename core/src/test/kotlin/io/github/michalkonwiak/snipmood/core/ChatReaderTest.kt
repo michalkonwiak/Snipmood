@@ -100,4 +100,31 @@ class ChatReaderTest {
 		val items = ChatReader.read(listOf(line("bardzo długa wiadomość przez cały ekran", 40, 600, 1000, gray)), size).items
 		assertEquals(listOf(Message(Side.THEM, "bardzo długa wiadomość przez cały ekran")), items)
 	}
+
+	@Test
+	fun `stray symbols, an unnamed first speaker, and the input field are handled like a real group chat`() {
+		val page = OpaqueColor(0xFF000000.toInt())
+		val bubble = OpaqueColor(0xFF333335.toInt())
+		val items = ChatReader.read(
+			listOf(
+				line("Kończymy o 14:00", 150, 300, 600, bubble),
+				line("0", 1000, 380, 1060, page, 30),
+				line("Kuba", 190, 600, 300, page, 30),
+				line("Czesc w ktorej sali", 180, 640, 720, bubble),
+				line("9", 1000, 720, 1060, page, 30),
+				line("Paulina", 190, 900, 330, page, 30),
+				line("W planie jest 26", 180, 940, 700, bubble),
+				line("Aa", 580, 2210, 660, bubble),
+			),
+			size,
+		).items
+		assertEquals(
+			listOf(
+				Message(Side.THEM, "Kończymy o 14:00", 0),
+				Message(Side.THEM, "Czesc w ktorej sali", 1),
+				Message(Side.THEM, "W planie jest 26", 2),
+			),
+			items,
+		)
+	}
 }

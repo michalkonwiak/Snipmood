@@ -24,9 +24,12 @@ data class ChatLine(val text: String, val box: PixelRect, val background: Opaque
  * only where each line sits and the color behind it. It never changes recognized text, only groups and orders it.
  */
 object ChatReader {
-	/** Lines whose middle lies in the top or bottom band are app chrome: status bar, header, input field. */
+	/**
+	 * Lines whose middle lies in the top or bottom band are app chrome: status bar and header at the top, the input
+	 * field and the home indicator at the bottom. Phones with gesture navigation put the input field about 8% up.
+	 */
 	private const val TOP_BAND = 0.09f
-	private const val BOTTOM_BAND = 0.05f
+	private const val BOTTOM_BAND = 0.09f
 
 	/** A separator sits within this fraction of the width from the middle and leaves both side margins free. */
 	private const val CENTER_TOLERANCE = 0.06f
@@ -43,9 +46,12 @@ object ChatReader {
 	/** Backgrounds closer than this summed RGB distance count as the same bubble color. */
 	private const val SAME_BACKGROUND = 48
 
+	private const val UNNAMED = "\u0000unnamed"
+
 	fun read(lines: List<ChatLine>, size: ImageSize): Transcript {
 		val content = lines
-			.filter { it.text.isNotBlank() }
+			// Read receipt avatars, reaction counts, and icons read as stray symbols; a message has two letters or digits.
+			.filter { line -> line.text.count { it.isLetterOrDigit() } >= 2 }
 			.filter { line ->
 				val middle = (line.box.top + line.box.bottom) / 2f
 				middle >= size.height * TOP_BAND && middle <= size.height * (1 - BOTTOM_BAND)
@@ -61,6 +67,8 @@ object ChatReader {
 			if (placement == Side.THEM && next != null && isSpeakerLabel(line, next, size)) {
 				// A group chat name label: it only tells speakers apart and never enters the transcript.
 				val key = line.text.trim().lowercase()
+				// Messages before the first visible name belong to someone whose name scrolled away: a speaker of their own.
+				if (speakers.isEmpty() && items.any { it is TranscriptItem.Message && it.side == Side.THEM }) speakers += UNNAMED
 				if (key !in speakers) speakers += key
 				speaker = speakers.indexOf(key)
 				previous = null
@@ -99,9 +107,10 @@ object ChatReader {
 		val middle = (line.box.left + line.box.right) / 2f
 		val centered = abs(middle - size.width / 2f) <= size.width * CENTER_TOLERANCE &&
 			line.box.left >= size.width * SIDE_MARGIN && line.box.right <= size.width * (1 - SIDE_MARGIN)
+		// A long incoming line can pass the middle of the screen, so compare the free margin on each side instead.
 		return when {
 			centered -> null
-			middle < size.width / 2f -> Side.THEM
+			line.box.left < size.width - line.box.right -> Side.THEM
 			else -> Side.ME
 		}
 	}

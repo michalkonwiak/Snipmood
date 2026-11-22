@@ -1,5 +1,5 @@
 {
- "generator": "snipmood-synth/3",
+ "generator": "snipmood-synth/4",
  "seed": 12000,
  "chats": [
   {
@@ -259,17 +259,17 @@
      ]
     },
     {
-     "text": "dziś Żart you gramy",
+     "text": "Aa",
      "box": [
-      635,
-      2121,
-      1013,
-      2167
+      80,
+      2233,
+      131,
+      2261
      ],
      "background": [
-      60,
-      90,
-      210
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -328,10 +328,6 @@
     {
      "side": "ME",
      "text": "mam późno discord.gg/examplerzu8"
-    },
-    {
-     "side": "ME",
-     "text": "dziś Żart you gramy"
     }
    ]
   },
@@ -603,6 +599,20 @@
       70,
       110,
       240
+     ]
+    },
+    {
+     "text": "Message",
+     "box": [
+      80,
+      2233,
+      248,
+      2270
+     ],
+     "background": [
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -943,6 +953,20 @@
       2110,
       672,
       2149
+     ],
+     "background": [
+      44,
+      44,
+      52
+     ]
+    },
+    {
+     "text": "Message",
+     "box": [
+      80,
+      2233,
+      248,
+      2270
      ],
      "background": [
       44,
@@ -1298,17 +1322,17 @@
      ]
     },
     {
-     "text": "się out serio",
+     "text": "Message",
      "box": [
-      775,
-      2212,
-      1014,
-      2251
+      80,
+      2233,
+      248,
+      2270
      ],
      "background": [
-      60,
-      90,
-      210
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -1370,10 +1394,6 @@
     {
      "side": "ME",
      "text": "t.me/example_dozudo źle out hej"
-    },
-    {
-     "side": "ME",
-     "text": "się out serio"
     }
    ]
   },
@@ -1659,6 +1679,20 @@
       60,
       90,
       210
+     ]
+    },
+    {
+     "text": "Wiadomość",
+     "box": [
+      80,
+      2229,
+      298,
+      2261
+     ],
+     "background": [
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -1993,26 +2027,12 @@
      ]
     },
     {
-     "text": "Pene",
+     "text": "Wiadomość",
      "box": [
-      54,
-      2174,
-      125,
-      2195
-     ],
-     "background": [
-      18,
-      18,
-      22
-     ]
-    },
-    {
-     "text": "ćwiczę +44 7700 900696 check link",
-     "box": [
-      68,
-      2239,
-      759,
-      2278
+      80,
+      2229,
+      298,
+      2261
      ],
      "background": [
       44,
@@ -2078,11 +2098,6 @@
     {
      "side": "ME",
      "text": "07700 900066 na dziś"
-    },
-    {
-     "side": "THEM",
-     "text": "ćwiczę +44 7700 900696 check link",
-     "speaker": 0
     }
    ]
   },
@@ -2354,6 +2369,20 @@
       70,
       110,
       240
+     ]
+    },
+    {
+     "text": "Wiadomość",
+     "box": [
+      80,
+      2229,
+      298,
+      2261
+     ],
+     "background": [
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -2716,6 +2745,20 @@
       44,
       52
      ]
+    },
+    {
+     "text": "Aa",
+     "box": [
+      80,
+      2233,
+      131,
+      2261
+     ],
+     "background": [
+      44,
+      44,
+      52
+     ]
     }
    ],
    "messages": [
@@ -3063,6 +3106,20 @@
       90,
       210
      ]
+    },
+    {
+     "text": "Napisz wiadomość",
+     "box": [
+      80,
+      2229,
+      433,
+      2268
+     ],
+     "background": [
+      44,
+      44,
+      52
+     ]
     }
    ],
    "messages": [
@@ -3409,6 +3466,20 @@
       70,
       110,
       240
+     ]
+    },
+    {
+     "text": "Message",
+     "box": [
+      80,
+      2233,
+      248,
+      2270
+     ],
+     "background": [
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -3770,6 +3841,20 @@
       44,
       52
      ]
+    },
+    {
+     "text": "Message",
+     "box": [
+      80,
+      2233,
+      248,
+      2270
+     ],
+     "background": [
+      44,
+      44,
+      52
+     ]
     }
    ],
    "messages": [
@@ -4116,6 +4201,20 @@
       110,
       240
      ]
+    },
+    {
+     "text": "Message",
+     "box": [
+      80,
+      2233,
+      248,
+      2270
+     ],
+     "background": [
+      225,
+      225,
+      232
+     ]
     }
    ],
    "messages": [
@@ -4448,6 +4547,20 @@
       110,
       240
      ]
+    },
+    {
+     "text": "Wiadomość",
+     "box": [
+      80,
+      2229,
+      298,
+      2261
+     ],
+     "background": [
+      225,
+      225,
+      232
+     ]
     }
    ],
    "messages": [
@@ -4771,17 +4884,17 @@
      ]
     },
     {
-     "text": "żółw mam wieczorem link ćwiczę",
+     "text": "Aa",
      "box": [
-      385,
-      2130,
-      1013,
-      2169
+      80,
+      2233,
+      131,
+      2261
      ],
      "background": [
-      60,
-      90,
-      210
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -4843,10 +4956,6 @@
      "side": "THEM",
      "text": "późno t.me/example_ramaly hej later",
      "speaker": 2
-    },
-    {
-     "side": "ME",
-     "text": "żółw mam wieczorem link ćwiczę"
     }
    ]
   },
@@ -5121,17 +5230,17 @@
      ]
     },
     {
-     "text": "Łódź www.example.net/kaly Łódź",
+     "text": "Wiadomość",
      "box": [
-      382,
-      2140,
-      1013,
-      2179
+      80,
+      2229,
+      298,
+      2261
      ],
      "background": [
-      70,
-      110,
-      240
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -5190,10 +5299,6 @@
      "side": "THEM",
      "text": "mazusa.35@example.net hej out link",
      "speaker": 1
-    },
-    {
-     "side": "ME",
-     "text": "Łódź www.example.net/kaly Łódź"
     }
    ]
   },
@@ -5488,6 +5593,20 @@
       2115,
       770,
       2156
+     ],
+     "background": [
+      44,
+      44,
+      52
+     ]
+    },
+    {
+     "text": "Napisz wiadomość",
+     "box": [
+      80,
+      2229,
+      433,
+      2268
      ],
      "background": [
       44,
@@ -5857,17 +5976,17 @@
      ]
     },
     {
-     "text": "serio Świetnie dziś co pisz serio",
+     "text": "Aa",
      "box": [
-      396,
-      2149,
-      1013,
-      2192
+      80,
+      2233,
+      131,
+      2261
      ],
      "background": [
-      70,
-      110,
-      240
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -5926,10 +6045,6 @@
      "side": "THEM",
      "text": "jutro Łódź",
      "speaker": 1
-    },
-    {
-     "side": "ME",
-     "text": "serio Świetnie dziś co pisz serio"
     }
    ]
   },
@@ -6190,26 +6305,12 @@
      ]
     },
     {
-     "text": "Newima",
+     "text": "Wiadomość",
      "box": [
-      54,
-      2130,
-      167,
-      2153
-     ],
-     "background": [
-      18,
-      18,
-      22
-     ]
-    },
-    {
-     "text": "późno dzięki discord.gg/exampleafc3",
-     "box": [
-      68,
-      2197,
-      778,
-      2238
+      80,
+      2229,
+      298,
+      2261
      ],
      "background": [
       44,
@@ -6273,11 +6374,6 @@
     {
      "side": "ME",
      "text": "this link na której @zurape669"
-    },
-    {
-     "side": "THEM",
-     "text": "późno dzięki discord.gg/exampleafc3",
-     "speaker": 1
     }
    ]
   },
@@ -6552,17 +6648,17 @@
      ]
     },
     {
-     "text": "link super",
+     "text": "Aa",
      "box": [
-      825,
-      2126,
-      1014,
-      2165
+      80,
+      2233,
+      131,
+      2261
      ],
      "background": [
-      70,
-      110,
-      240
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -6621,10 +6717,6 @@
     {
      "side": "ME",
      "text": "nice lol wieczorem +1 555-0156"
-    },
-    {
-     "side": "ME",
-     "text": "link super"
     }
    ]
   },
@@ -6899,17 +6991,17 @@
      ]
     },
     {
-     "text": "późno gramy",
+     "text": "Message",
      "box": [
-      770,
-      2125,
-      1013,
-      2166
+      80,
+      2233,
+      248,
+      2270
      ],
      "background": [
-      60,
-      90,
-      210
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -6968,10 +7060,6 @@
      "side": "THEM",
      "text": "later Świetnie lol Świetnie",
      "speaker": 2
-    },
-    {
-     "side": "ME",
-     "text": "późno gramy"
     }
    ]
   },
@@ -7252,6 +7340,20 @@
       2110,
       305,
       2149
+     ],
+     "background": [
+      225,
+      225,
+      232
+     ]
+    },
+    {
+     "text": "Aa",
+     "box": [
+      80,
+      2233,
+      131,
+      2261
      ],
      "background": [
       225,
@@ -7607,17 +7709,17 @@
      ]
     },
     {
-     "text": "nice o",
+     "text": "Napisz wiadomość",
      "box": [
-      898,
-      2185,
-      1013,
-      2217
+      80,
+      2229,
+      433,
+      2268
      ],
      "background": [
-      60,
-      90,
-      210
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -7680,10 +7782,6 @@
     {
      "side": "ME",
      "text": "game hej o @mirano314"
-    },
-    {
-     "side": "ME",
-     "text": "nice o"
     }
    ]
   },
@@ -7969,6 +8067,20 @@
       70,
       110,
       240
+     ]
+    },
+    {
+     "text": "Wiadomość",
+     "box": [
+      80,
+      2229,
+      298,
+      2261
+     ],
+     "background": [
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -8303,6 +8415,20 @@
       70,
       110,
       240
+     ]
+    },
+    {
+     "text": "Aa",
+     "box": [
+      80,
+      2233,
+      131,
+      2261
+     ],
+     "background": [
+      225,
+      225,
+      232
      ]
     }
    ],
@@ -8652,26 +8778,12 @@
      ]
     },
     {
-     "text": "Penedo",
+     "text": "Message",
      "box": [
-      54,
-      2104,
-      160,
-      2125
-     ],
-     "background": [
-      245,
-      245,
-      248
-     ]
-    },
-    {
-     "text": "żółw later hej out",
-     "box": [
-      68,
-      2169,
-      397,
-      2208
+      80,
+      2233,
+      248,
+      2270
      ],
      "background": [
       225,
@@ -8735,11 +8847,6 @@
     {
      "side": "ME",
      "text": "na ten ralo.40@example.com"
-    },
-    {
-     "side": "THEM",
-     "text": "żółw later hej out",
-     "speaker": 1
     }
    ]
   },
@@ -9014,12 +9121,12 @@
      ]
     },
     {
-     "text": "t.me/example_zuloma out Żart",
+     "text": "Aa",
      "box": [
-      68,
-      2143,
-      648,
-      2187
+      80,
+      2233,
+      131,
+      2261
      ],
      "background": [
       225,
@@ -9087,11 +9194,6 @@
     {
      "side": "THEM",
      "text": "ok tam pisz t.me/example_lomipe",
-     "speaker": 0
-    },
-    {
-     "side": "THEM",
-     "text": "t.me/example_zuloma out Żart",
      "speaker": 0
     }
    ]
@@ -9373,6 +9475,20 @@
       2098,
       396,
       2137
+     ],
+     "background": [
+      225,
+      225,
+      232
+     ]
+    },
+    {
+     "text": "Napisz wiadomość",
+     "box": [
+      80,
+      2229,
+      433,
+      2268
      ],
      "background": [
       225,
@@ -9728,17 +9844,17 @@
      ]
     },
     {
-     "text": "wieczorem się",
+     "text": "Message",
      "box": [
-      742,
-      2125,
-      1013,
-      2164
+      80,
+      2233,
+      248,
+      2270
      ],
      "background": [
-      60,
-      90,
-      210
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -9796,10 +9912,6 @@
     {
      "side": "ME",
      "text": "see nice later o game"
-    },
-    {
-     "side": "ME",
-     "text": "wieczorem się"
     }
    ]
   },
@@ -10080,6 +10192,20 @@
       2097,
       518,
       2138
+     ],
+     "background": [
+      225,
+      225,
+      232
+     ]
+    },
+    {
+     "text": "Message",
+     "box": [
+      80,
+      2233,
+      248,
+      2270
      ],
      "background": [
       225,
@@ -10420,17 +10546,17 @@
      ]
     },
     {
-     "text": "na na Świetnie t.me/example_neno",
+     "text": "Wiadomość",
      "box": [
-      354,
-      2141,
-      1014,
-      2184
+      80,
+      2229,
+      298,
+      2261
      ],
      "background": [
-      60,
-      90,
-      210
+      44,
+      44,
+      52
      ]
     }
    ],
@@ -10490,10 +10616,6 @@
     {
      "side": "ME",
      "text": "discord.gg/example7kre nowy późno"
-    },
-    {
-     "side": "ME",
-     "text": "na na Świetnie t.me/example_neno"
     }
    ]
   }
