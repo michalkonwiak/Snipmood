@@ -34,6 +34,7 @@ import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.RebuildMode
 import io.github.michalkonwiak.snipmood.RebuildState
 import io.github.michalkonwiak.snipmood.core.Side
+import io.github.michalkonwiak.snipmood.core.TextBlock
 import io.github.michalkonwiak.snipmood.core.Transcript
 import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import io.github.michalkonwiak.snipmood.render.RebuildOptions
@@ -61,7 +62,11 @@ internal fun RebuildScreen(
 			Text(stringResource(R.string.rebuild_title), style = MaterialTheme.typography.titleMedium)
 			Button(
 				onClick = onApply,
-				enabled = state is RebuildState.Review && (state.mode == RebuildMode.POST || state.transcript.items.isNotEmpty()),
+				enabled = state is RebuildState.Review && when (state.mode) {
+					RebuildMode.POST -> true
+					RebuildMode.CHAT -> state.transcript.items.isNotEmpty()
+					RebuildMode.TEXT -> state.blocks.any { it.text.isNotBlank() }
+				},
 				shape = MaterialTheme.shapes.small,
 			) { Text(stringResource(R.string.rebuild_apply)) }
 		}
@@ -87,10 +92,18 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 	val options = state.options
 	fun options(change: (RebuildOptions) -> RebuildOptions) = onEdit { it.copy(options = change(it.options)) }
 	Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-		if (state.post != null) {
+		// Every reading is offered, so a wrong automatic choice is one tap to fix.
+		val modes = RebuildMode.entries.filter { it != RebuildMode.POST || state.post != null }
+		run {
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				for (mode in RebuildMode.entries) {
-					val label = stringResource(if (mode == RebuildMode.CHAT) R.string.rebuild_mode_chat else R.string.rebuild_mode_post)
+				for (mode in modes) {
+					val label = stringResource(
+						when (mode) {
+							RebuildMode.CHAT -> R.string.rebuild_mode_chat
+							RebuildMode.POST -> R.string.rebuild_mode_post
+							RebuildMode.TEXT -> R.string.rebuild_mode_text
+						},
+					)
 					if (mode == state.mode) {
 						Button(onClick = {}, shape = MaterialTheme.shapes.small) { Text(label) }
 					} else {
@@ -108,7 +121,13 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			)
 		}
 		Text(
-			stringResource(if (state.mode == RebuildMode.POST) R.string.rebuild_explanation_post else R.string.rebuild_explanation),
+			stringResource(
+				when (state.mode) {
+					RebuildMode.POST -> R.string.rebuild_explanation_post
+					RebuildMode.TEXT -> R.string.rebuild_explanation_text
+					RebuildMode.CHAT -> R.string.rebuild_explanation
+				},
+			),
 			style = MaterialTheme.typography.bodyMedium,
 		)
 		val nameField: @Composable () -> Unit = {
@@ -120,7 +139,9 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 				modifier = Modifier.fillMaxWidth(),
 			)
 		}
-		if (state.mode == RebuildMode.POST) {
+		if (state.mode == RebuildMode.TEXT) {
+			// A text card shows no names.
+		} else if (state.mode == RebuildMode.POST) {
 			SwitchRow(stringResource(R.string.rebuild_show_name), options.showAvatars) { on -> options { it.copy(showAvatars = on) } }
 			// The name only matters when the card shows it.
 			if (options.showAvatars) nameField()
@@ -130,7 +151,9 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 		}
 		SwitchRow(stringResource(R.string.rebuild_dark), options.dark) { on -> options { it.copy(dark = on) } }
 		val post = state.post
-		if (state.mode == RebuildMode.POST && post != null) {
+		if (state.mode == RebuildMode.TEXT) {
+			TextBlocks(state.blocks) { blocks -> onEdit { it.copy(blocks = blocks) } }
+		} else if (state.mode == RebuildMode.POST && post != null) {
 			OutlinedTextField(
 				value = post.caption,
 				onValueChange = { caption -> onEdit { it.copy(post = it.post?.copy(caption = caption)) } },
@@ -203,6 +226,23 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 				},
 				modifier = Modifier.fillMaxWidth(),
 			)
+		}
+	}
+}
+
+@Composable
+private fun TextBlocks(blocks: List<TextBlock>, onChange: (List<TextBlock>) -> Unit) {
+	fun replace(index: Int, block: TextBlock?) = onChange(blocks.toMutableList().apply { if (block == null) removeAt(index) else set(index, block) })
+	if (blocks.isEmpty()) Text(stringResource(R.string.rebuild_empty))
+	blocks.forEachIndexed { index, block ->
+		Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+				OutlinedButton(onClick = { replace(index, block.copy(heading = !block.heading)) }, shape = MaterialTheme.shapes.small) {
+					Text(stringResource(if (block.heading) R.string.rebuild_block_heading else R.string.rebuild_block_paragraph))
+				}
+				TextButton(onClick = { replace(index, null) }) { Text(stringResource(R.string.rebuild_remove)) }
+			}
+			OutlinedTextField(value = block.text, onValueChange = { replace(index, block.copy(text = it)) }, modifier = Modifier.fillMaxWidth())
 		}
 	}
 }

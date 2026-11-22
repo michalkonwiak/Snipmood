@@ -156,4 +156,8 @@
 	<string name="rebuild_caption">Caption</string>
 	<string name="rebuild_speakers">People in this chat</string>
 	<string name="rebuild_speaker_label">Person %1$d</string>
+	<string name="rebuild_mode_text">Text</string>
+	<string name="rebuild_explanation_text">Only the text is kept, as headings and paragraphs on a neutral card. Icons, images, and the app around them are left out.</string>
+	<string name="rebuild_block_heading">Heading</string>
+	<string name="rebuild_block_paragraph">Paragraph</string>
 </resources>
