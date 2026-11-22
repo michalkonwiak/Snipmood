@@ -30,31 +30,23 @@ public class ChatScanner(context: Context) {
 	}
 
 	/**
-	 * The most common color in a thin ring just outside the line: the bubble or page behind the text. Colors are
-	 * bucketed by their top four bits per channel, and the bucket's average is returned.
+	 * The most common color inside the line's box: the bubble or page behind the text, because letters cover only a
+	 * minority of the box. Sampling outside the box does not work, since OCR boxes reach almost to the bubble's edge
+	 * and a ring around them lands on the page. Colors are bucketed by their top four bits per channel, and the
+	 * bucket's average is returned.
 	 */
 	private fun backgroundAround(source: Bitmap, box: PixelRect): OpaqueColor {
 		val counts = HashMap<Int, IntArray>()
-		fun sample(x: Int, y: Int) {
-			if (x !in 0 until source.width || y !in 0 until source.height) return
+		for (y in box.top until box.bottom step STEP) for (x in box.left until box.right step STEP) {
 			val pixel = source.getPixel(x, y)
 			val r = pixel shr 16 and 0xFF
 			val g = pixel shr 8 and 0xFF
 			val b = pixel and 0xFF
-			val bucket = (r shr 4 shl 8) or (g shr 4 shl 4) or (b shr 4)
-			val sums = counts.getOrPut(bucket) { IntArray(4) }
+			val sums = counts.getOrPut((r shr 4 shl 8) or (g shr 4 shl 4) or (b shr 4)) { IntArray(4) }
 			sums[0]++
 			sums[1] += r
 			sums[2] += g
 			sums[3] += b
-		}
-		for (x in box.left until box.right step STEP) {
-			sample(x, box.top - RING)
-			sample(x, box.bottom + RING - 1)
-		}
-		for (y in box.top until box.bottom step STEP) {
-			sample(box.left - RING, y)
-			sample(box.right + RING - 1, y)
 		}
 		val best = counts.values.maxByOrNull { it[0] } ?: return OpaqueColor(0xFFFFFFFF.toInt())
 		val n = best[0]
@@ -62,7 +54,6 @@ public class ChatScanner(context: Context) {
 	}
 
 	private companion object {
-		const val RING = 6
 		const val STEP = 3
 	}
 }

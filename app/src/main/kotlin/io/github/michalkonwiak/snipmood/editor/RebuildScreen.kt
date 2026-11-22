@@ -138,13 +138,32 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 				modifier = Modifier.fillMaxWidth(),
 			)
 		} else {
-			TranscriptItems(state.transcript) { transcript -> onEdit { it.copy(transcript = transcript) } }
+			val speakers = speakerCount(state.transcript)
+			if (speakers > 1) {
+				Text(stringResource(R.string.rebuild_speakers), style = MaterialTheme.typography.titleSmall)
+				for (speaker in 0 until speakers) {
+					OutlinedTextField(
+						value = options.nameOf(speaker),
+						onValueChange = { name ->
+							options { o ->
+								val names = MutableList(maxOf(speakers, o.speakerNames.size)) { o.speakerNames.getOrNull(it) ?: "" }
+								names[speaker] = name.take(30)
+								o.copy(speakerNames = names)
+							}
+						},
+						label = { Text(stringResource(R.string.rebuild_speaker_label, speaker + 1)) },
+						singleLine = true,
+						modifier = Modifier.fillMaxWidth(),
+					)
+				}
+			}
+			TranscriptItems(state.transcript, options, speakers) { transcript -> onEdit { it.copy(transcript = transcript) } }
 		}
 	}
 }
 
 @Composable
-private fun TranscriptItems(transcript: Transcript, onChange: (Transcript) -> Unit) {
+private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onChange: (Transcript) -> Unit) {
 	fun replace(index: Int, item: TranscriptItem?) =
 		onChange(Transcript(transcript.items.toMutableList().apply { if (item == null) removeAt(index) else set(index, item) }))
 	if (transcript.items.isEmpty()) Text(stringResource(R.string.rebuild_empty))
@@ -153,9 +172,17 @@ private fun TranscriptItems(transcript: Transcript, onChange: (Transcript) -> Un
 			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 				when (item) {
 					is TranscriptItem.Message -> OutlinedButton(
-						onClick = { replace(index, item.copy(side = if (item.side == Side.ME) Side.THEM else Side.ME)) },
+						onClick = { replace(index, nextSpeaker(item, speakers)) },
 						shape = MaterialTheme.shapes.small,
-					) { Text(stringResource(if (item.side == Side.ME) R.string.rebuild_side_me else R.string.rebuild_side_them)) }
+					) {
+						Text(
+							when {
+								item.side == Side.ME -> stringResource(R.string.rebuild_side_me)
+								speakers > 1 -> options.nameOf(item.speaker)
+								else -> stringResource(R.string.rebuild_side_them)
+							},
+						)
+					}
 					is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelLarge)
 				}
 				TextButton(onClick = { replace(index, null) }) { Text(stringResource(R.string.rebuild_remove)) }
@@ -178,6 +205,17 @@ private fun TranscriptItems(transcript: Transcript, onChange: (Transcript) -> Un
 			)
 		}
 	}
+}
+
+/** The number of other people in the chat: one more than the highest speaker index, at least one. */
+private fun speakerCount(transcript: Transcript): Int =
+	transcript.items.filterIsInstance<TranscriptItem.Message>().filter { it.side == Side.THEM }.maxOfOrNull { it.speaker + 1 } ?: 1
+
+/** Tapping the side button walks through the other speakers, then Me, then back to the first speaker. */
+private fun nextSpeaker(message: TranscriptItem.Message, speakers: Int): TranscriptItem.Message = when {
+	message.side == Side.ME -> message.copy(side = Side.THEM, speaker = 0)
+	message.speaker + 1 < speakers -> message.copy(speaker = message.speaker + 1)
+	else -> message.copy(side = Side.ME, speaker = 0)
 }
 
 @Composable

@@ -6,7 +6,8 @@ import kotlin.math.abs
 enum class Side { THEM, ME }
 
 sealed interface TranscriptItem {
-	data class Message(val side: Side, val text: String) : TranscriptItem
+	/** [speaker] numbers the other people in a group chat in order of appearance. It is 0 in a two-person chat and for `ME`. */
+	data class Message(val side: Side, val text: String, val speaker: Int = 0) : TranscriptItem
 
 	/** A line that belongs to no one, such as a date between messages. */
 	data class Separator(val text: String) : TranscriptItem
@@ -34,6 +35,11 @@ object ChatReader {
 	/** Two lines join one message when the gap between them is under this many line heights. */
 	private const val JOIN_GAP = 0.8f
 
+	/** A speaker label is set no larger than message text and holds a short name. */
+	private const val LABEL_HEIGHT = 1.0f
+	private const val LABEL_WORDS = 4
+	private const val LABEL_GAP = 2.5f
+
 	/** Backgrounds closer than this summed RGB distance count as the same bubble color. */
 	private const val SAME_BACKGROUND = 48
 
@@ -46,20 +52,46 @@ object ChatReader {
 			}
 			.sortedWith(compareBy({ it.box.top }, { it.box.left }))
 		val items = mutableListOf<TranscriptItem>()
+		val speakers = mutableListOf<String>()
+		var speaker = 0
 		var previous: ChatLine? = null
-		for (line in content) {
+		for ((index, line) in content.withIndex()) {
 			val placement = placementOf(line, size)
+			val next = content.getOrNull(index + 1)
+			if (placement == Side.THEM && next != null && isSpeakerLabel(line, next, size)) {
+				// A group chat name label: it only tells speakers apart and never enters the transcript.
+				val key = line.text.trim().lowercase()
+				if (key !in speakers) speakers += key
+				speaker = speakers.indexOf(key)
+				previous = null
+				continue
+			}
 			val last = items.lastOrNull()
 			if (placement == null) {
 				items += TranscriptItem.Separator(line.text)
 			} else if (last is TranscriptItem.Message && last.side == placement && previous != null && continues(previous, line)) {
 				items[items.lastIndex] = last.copy(text = last.text + " " + line.text)
 			} else {
-				items += TranscriptItem.Message(placement, line.text)
+				items += TranscriptItem.Message(placement, line.text, if (placement == Side.THEM) speaker else 0)
 			}
 			previous = line
 		}
 		return Transcript(items)
+	}
+
+	/** A short line on the incoming side, on another background, right above the first line of an incoming bubble. */
+	private fun isSpeakerLabel(line: ChatLine, next: ChatLine, size: ImageSize): Boolean {
+		if (placementOf(next, size) != Side.THEM) return false
+		val height = line.box.bottom - line.box.top
+		val nextHeight = next.box.bottom - next.box.top
+		val gap = next.box.top - line.box.bottom
+		// Ink boxes vary with the letters in a line, so the label only has to be no taller than the line below it,
+		// and short. The background test is what tells it from a line inside a bubble.
+		return height <= nextHeight * LABEL_HEIGHT &&
+			line.text.trim().split(Regex("\\s+")).size <= LABEL_WORDS &&
+			// The gap includes the bubble's inner padding, so it is measured against the taller of the two lines.
+			gap in 0..(maxOf(height, nextHeight) * LABEL_GAP).toInt() &&
+			distance(line.background, next.background) >= SAME_BACKGROUND
 	}
 
 	/** The side a line belongs to, or null for a centered separator. */

@@ -154,4 +154,6 @@
 	<string name="rebuild_author_name">Name shown on the card</string>
 	<string name="rebuild_show_name">Show a name on the card</string>
 	<string name="rebuild_caption">Caption</string>
+	<string name="rebuild_speakers">People in this chat</string>
+	<string name="rebuild_speaker_label">Person %1$d</string>
 </resources>

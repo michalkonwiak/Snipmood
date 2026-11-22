@@ -1152,6 +1152,48 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 - Evidence: `MediaLocator` and `FeedReader` with `FeedPost` in `core`, `PostCardRenderer` in `render`, and a Post mode in Rebuild. `MediaLocator` finds the tallest band of rows that nearly all differ from the page color: 3 of 3 JVM tests (feed media found and text not, a bubble chat gives none, a framed photo keeps its margins), and 30 of 30 synthetic feed screenshots within 3 pixels in a one-off probe. `FeedReader` keeps caption lines below the media that are not counters, comment links, times, or letterless icon noise, and drops a leading word that appears in the header: 5 of 5 tests, including 30 synthetic posts from the new `snipmood-feedsynth` (a made-up feed app, Polish and English chrome). Tests found three defects: a caption line starting with "see" was dropped as chrome, the app bar title was taken for the author, and on the device the action icons read as "00" and the avatar as a letter next to the name. `PostCardRenderer` draws a card with an optional name and initial, the media with rounded corners at its aspect ratio (at most 1,600 pixels tall), and the caption: 2 of 2 tests and two reviewed goldens. Rebuild now reads every screenshot both ways and opens as Post when the media covers at least 20% of it, with Chat and Post buttons to switch. The editor button became "Rebuild". `RebuildFlowTest` 2 of 2 on `snip36`: the chat case still passes, and a synthetic post fixture rebuilds into a card whose caption has no author, likes, comments, or time, with the media kept and the original session removed. Emulator screenshots of the review and the result were checked by eye, which led to hiding the name field while the name is switched off. Tools: 34 tests including two for the feed generator. Local verification at `7bdaa2d` (GitHub Actions minutes used up): `./gradlew check assembleRelease verifyRoborazziDebug`, docs, and tools passed, and the instrumented suite passed 38 of 38 on `snip36` (API 36).
 ---
 
+---
+
+## M8: Rebuild for real conversations
+
+Extends rebuild mode ([ADR-0007](docs/adr/0007-neutral-rebuild.md)) to the conversations people actually share: group chats and conversations longer than one screen.
+
+### SNIP-M8-001: Group chat speakers
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M7-004
+- Objective: Read the name labels of group chats and keep each speaker apart, under an anonymous name.
+- Value: Group chats are a large share of shared screenshots, and two sides lose who said what.
+- Scope: `ChatReader` treats a short page-colored line just above an incoming bubble as a speaker label. Incoming messages carry a speaker index in order of appearance. The renderer shows "Person A", "Person B", and so on, with a distinct initial for each. The review lets the user rename each speaker and reassign a message. `snipmood-synth` gains group chats.
+- Out of scope: Recognizing the same person across screenshots.
+- Modules: `core`, `render`, `app`, `tools/`
+- Guidance: Names read from the screenshot are only used to tell speakers apart. They are never shown or stored.
+- Acceptance criteria: Synthetic group chats read back with every message assigned to the right speaker, and no name from the screenshot appears in the transcript.
+- Tests: Fixture tests, renderer tests, golden, flow test.
+- Security and privacy: Speaker labels are dropped after grouping.
+- Done when: project DoD.
+- References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
+- Evidence: `TranscriptItem.Message` gains a `speaker` index. `ChatReader` treats a short incoming line (at most four words, no taller than the line below) on another background, right above an incoming bubble, as a speaker's name: it numbers speakers in order of appearance and drops the name. `snipmood-synth --group` draws group chats with two to four speakers and name labels, while its other output stays the same. `ChatReaderTest` 5 of 5, including 30 synthetic group chats read back with the right speaker for every message and no name in the transcript. The first attempts failed on height and gap rules that ink-tight boxes break, and the rules were relaxed to what the fixture shows. `RebuildOptions` gains `speakerNames` and `nameOf`, defaulting to Person A, B, C. The renderer starts a new run at each change of speaker, with that speaker's name and initial: `TranscriptRendererTest` 5 of 5 and the reviewed golden `RebuildGroupLight.png`. The review lists a name field per speaker when there are several, and each message button walks through the speakers and Me. `RebuildFlowTest` 3 of 3 on `snip36`, adding a synthetic group chat: Person A and Person B are kept apart and no screenshot name appears. On the device this exposed that `ChatScanner` sampled the background outside the OCR box, which lands on the page because the box nearly reaches the bubble edge, so it now takes the most common color inside the box.
+
+### SNIP-M8-002: One conversation from several screenshots
+
+- Status: TODO
+- Priority: P1
+- Depends on: SNIP-M8-001
+- Objective: Rebuild a conversation that spans several screenshots as one image.
+- Value: Most conversations worth sharing are longer than one screen.
+- Scope: Pick several images in the photo picker, read each, and join the transcripts in order, dropping messages repeated where screenshots overlap.
+- Out of scope: Reordering screenshots automatically.
+- Modules: `core`, `app`
+- Guidance: The overlap rule lives in `core` as a pure function.
+- Acceptance criteria: Three overlapping synthetic screenshots of one chat rebuild into the full conversation once.
+- Tests: JVM tests for the join, flow test with several images.
+- Security and privacy: All screenshots are copied into the one session and deleted with it.
+- Done when: project DoD.
+- References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
+- Evidence: pending
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1179,6 +1221,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | Keep the interface monochrome and let the user choose light or dark without leaving the current edit. | SNIP-M6-010 |
 | 2026-11-22 | Encrypt My Identity rules with AES-GCM and a key generated by Android Keystore. | [ADR-0006](docs/adr/0006-my-identity-storage.md), SNIP-M5-006 |
 | 2026-11-22 | Build M7 before the remaining M6 tasks, at the owner's request. M6 still gates the public beta. | SNIP-M7-001 |
+| 2026-11-22 | Add M8: group chats and conversations across several screenshots, ahead of M6 at the owner's request. | SNIP-M8-001 |
 
 ## Progress summary
 
@@ -1194,5 +1237,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 10 | 10 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
+| M8 | 2 | 1 | 0 | 0 | 1 |
 
-Next executable task: SNIP-M6-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M8-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

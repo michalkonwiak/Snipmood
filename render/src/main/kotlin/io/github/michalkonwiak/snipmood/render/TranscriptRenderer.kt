@@ -18,10 +18,16 @@ import kotlin.math.min
 /** How a rebuilt chat looks. Names are what the user chose; the screenshot's names are never used. */
 public data class RebuildOptions(
 	public val themName: String = "Person A",
+	/** Names for the other speakers of a group chat, by speaker index. Missing or blank entries use a default. */
+	public val speakerNames: List<String> = emptyList(),
 	public val showSeparators: Boolean = false,
 	public val showAvatars: Boolean = true,
 	public val dark: Boolean = false,
-)
+) {
+	/** The name shown for a speaker: the user's choice, or "Person A", "Person B", and so on. */
+	public fun nameOf(speaker: Int): String =
+		speakerNames.getOrNull(speaker)?.takeIf { it.isNotBlank() } ?: if (speaker == 0) themName else "Person ${'A' + speaker % 26}"
+}
 
 /** Where one item ended up, for tests and for the review screen. */
 public data class PlacedItem(public val item: TranscriptItem, public val bubble: RectF, public val text: RectF)
@@ -66,6 +72,7 @@ public object TranscriptRenderer {
 		val planned = mutableListOf<Planned>()
 		var y = PADDING
 		var previousSide: Side? = null
+		var previousSpeaker = -1
 		for (item in items) {
 			when (item) {
 				is TranscriptItem.Separator -> {
@@ -74,9 +81,10 @@ public object TranscriptRenderer {
 					planned += Planned(item, layout, false, y)
 					y += layout.height
 					previousSide = null
+					previousSpeaker = -1
 				}
 				is TranscriptItem.Message -> {
-					val newRun = item.side != previousSide
+					val newRun = item.side != previousSide || (item.side == Side.THEM && item.speaker != previousSpeaker)
 					y += if (planned.isEmpty()) 0f else if (newRun) GAP_CHANGE else GAP_SAME
 					val label = newRun && item.side == Side.THEM
 					if (label) y += small.fontSpacing + 6f
@@ -84,6 +92,7 @@ public object TranscriptRenderer {
 					planned += Planned(item, layout, label, y)
 					y += layout.height + 2 * BUBBLE_PAD_Y
 					previousSide = item.side
+					previousSpeaker = item.speaker
 				}
 			}
 		}
@@ -106,7 +115,7 @@ public object TranscriptRenderer {
 					val bubbleWidth = textWidth + 2 * BUBBLE_PAD_X
 					val left = if (item.side == Side.ME) WIDTH - PADDING - bubbleWidth else PADDING + indent
 					val bubble = RectF(left, p.top, left + bubbleWidth, p.top + p.layout.height + 2 * BUBBLE_PAD_Y)
-					if (p.label) canvas.drawText(options.themName, PADDING + indent + 4f, p.top - 10f, small)
+					if (p.label) canvas.drawText(options.nameOf(item.speaker), PADDING + indent + 4f, p.top - 10f, small)
 					if (item.side == Side.THEM) {
 						fill.color = palette.themBorder
 						canvas.drawRoundRect(bubble.left - 2, bubble.top - 2, bubble.right + 2, bubble.bottom + 2, RADIUS + 2, RADIUS + 2, fill)
@@ -118,8 +127,8 @@ public object TranscriptRenderer {
 					body.color = if (item.side == Side.ME) palette.meText else palette.themText
 					val text = RectF(bubble.left + BUBBLE_PAD_X, bubble.top + BUBBLE_PAD_Y, bubble.left + BUBBLE_PAD_X + textWidth, bubble.bottom - BUBBLE_PAD_Y)
 					draw(canvas, p.layout, text.left, text.top)
-					val lastOfRun = planned.getOrNull(index + 1)?.item.let { it !is TranscriptItem.Message || it.side != item.side }
-					if (options.showAvatars && item.side == Side.THEM && lastOfRun) avatar(canvas, options.themName, bubble.bottom, palette, typeface)
+					val lastOfRun = planned.getOrNull(index + 1)?.item.let { it !is TranscriptItem.Message || it.side != item.side || it.speaker != item.speaker }
+					if (options.showAvatars && item.side == Side.THEM && lastOfRun) avatar(canvas, options.nameOf(item.speaker), bubble.bottom, palette, typeface)
 					placed += PlacedItem(item, bubble, text)
 				}
 			}

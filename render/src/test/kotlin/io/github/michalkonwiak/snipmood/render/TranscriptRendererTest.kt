@@ -71,4 +71,25 @@ class TranscriptRendererTest {
 		}
 		assertEquals(Color.alpha(rendered.bitmap.getPixel(0, 0)), 255)
 	}
+
+	@Test
+	fun groupSpeakersGetTheirOwnNamesAndRuns() {
+		val group = Transcript(
+			listOf(
+				Message(Side.THEM, "hej wszystkim", 0),
+				Message(Side.THEM, "kto idzie?", 1),
+				Message(Side.THEM, "ja!", 1),
+				Message(Side.ME, "ja też"),
+			),
+		)
+		val placed = TranscriptRenderer.render(group, RebuildOptions(speakerNames = listOf("", "Ola")), Typeface.DEFAULT).placed
+		assertEquals(4, placed.size)
+		// A new speaker starts a new run, so the gap before "kto idzie?" is wider than between Ola's two messages.
+		val gapNewSpeaker = placed[1].bubble.top - placed[0].bubble.bottom
+		val gapSameSpeaker = placed[2].bubble.top - placed[1].bubble.bottom
+		assertTrue(gapNewSpeaker > gapSameSpeaker)
+		assertEquals("Person A", RebuildOptions().nameOf(0))
+		assertEquals("Person C", RebuildOptions().nameOf(2))
+		assertEquals("Ola", RebuildOptions(speakerNames = listOf("", "Ola")).nameOf(1))
+	}
 }

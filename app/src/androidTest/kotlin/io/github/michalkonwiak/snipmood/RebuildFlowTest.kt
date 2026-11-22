@@ -107,4 +107,26 @@ class RebuildFlowTest {
 			assertTrue("media missing from the card", sun > 100)
 		}
 	}
+
+	@Test
+	fun aGroupChatKeepsItsSpeakersApartUnderAnonymousNames() {
+		val intent = Intent(Intent.ACTION_SEND)
+			.setClass(context, MainActivity::class.java)
+			.setType("image/png")
+			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("group.png"))
+			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		ActivityScenario.launch<MainActivity>(intent).use {
+			waitFor("Rebuild")
+			compose.onNodeWithText("Rebuild").performClick()
+			waitFor("Use this image")
+			waitFor("People in this chat")
+			waitFor("kto jutro na rowery")
+			// Olaf speaks twice and Kuba once; each message button shows the anonymous name of its speaker.
+			// Each name shows in its field and on every message by that speaker.
+			assertTrue(compose.onAllNodesWithText("Person A").fetchSemanticsNodes().size >= 3)
+			assertTrue(compose.onAllNodesWithText("Person B").fetchSemanticsNodes().size >= 2)
+			assertEquals(1, compose.onAllNodesWithText("Me").fetchSemanticsNodes().size)
+			assertTrue(compose.onAllNodesWithText("Example", substring = true).fetchSemanticsNodes().isEmpty())
+		}
+	}
 }
