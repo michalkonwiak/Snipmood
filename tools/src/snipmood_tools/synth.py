@@ -156,8 +156,8 @@ TEXT_CATEGORIES = ("EMAIL", "PHONE", "URL", "INVITE_LINK", "HANDLE")
 def generate(
     seed: int, width: int = 1080, height: int = 2400, faces: Sequence[Image.Image] = (), group: bool = False
 ) -> tuple[Image.Image, Sample]:
-    """Without faces or group the output is identical to generator version 2. Face and group choices use their own
-    random streams. In a group chat, incoming runs from 2 to 4 people start with a small name label, and incoming
+    """Version 4 adds the input field at the bottom. Face, group, and input field choices use their own random
+    streams. In a group chat, incoming runs from 2 to 4 people start with a small name label, and incoming
     messages record their speaker in order of first appearance."""
     rnd = random.Random(seed)
     face_rnd = random.Random(seed * 7919 + 17)
@@ -204,10 +204,10 @@ def generate(
     margin = int(40 * scale)
     pad = int(28 * scale)
     max_text = int(width * 0.68)
-    while y < height - int(220 * scale):
+    while y < height - int(320 * scale):
         if faces and face_rnd.random() < PHOTO_SHARE:
             side = int(face_rnd.randint(260, 440) * scale)
-            if y + side >= height - int(220 * scale):
+            if y + side >= height - int(320 * scale):
                 break
             left = width - margin - side if face_rnd.random() < 0.5 else margin
             photo = (left, y, left + side, y + side)
@@ -266,6 +266,14 @@ def generate(
             token_box = draw.textbbox((origin[0] + prefix_width, origin[1]), token, font=font)
             sample.labels.append(Label(category or "", _box(token_box), token))
         y += bubble_height + int(rnd.randint(18, 40) * scale)
+    # The input field, as chat apps draw it above the navigation area. Its placeholder is app chrome, not a message.
+    chrome_rnd = random.Random(seed * 31337 + 3)
+    composer = (margin, height - int(200 * scale), width - margin, height - int(110 * scale))
+    draw.rounded_rectangle(composer, radius=int(45 * scale), fill=theme.incoming)
+    placeholder = chrome_rnd.choice(("Message", "Aa", "Napisz wiadomość", "Wiadomość"))
+    placeholder_xy = (composer[0] + int(40 * scale), composer[1] + int(22 * scale))
+    draw.text(placeholder_xy, placeholder, font=font, fill=theme.text)
+    sample.chrome.append(Line(_box(draw.textbbox(placeholder_xy, placeholder, font=font)), placeholder, theme.incoming))
     return image, sample
 
 
@@ -301,7 +309,7 @@ def write_dataset(out: Path, count: int, seed: int, faces: Sequence[Image.Image]
     labels = out / "labels.json"
     labels.write_text(
         json.dumps(
-            {"generator": "snipmood-synth/3" if faces else "snipmood-synth/2", "seed": seed, "samples": manifest},
+            {"generator": "snipmood-synth/4", "seed": seed, "samples": manifest},
             indent=1,
         )
     )
@@ -330,7 +338,7 @@ def write_chat_fixture(path: Path, count: int, seed: int, group: bool = False) -
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        json.dumps({"generator": "snipmood-synth/3", "seed": seed, "chats": chats}, ensure_ascii=False, indent=1)
+        json.dumps({"generator": "snipmood-synth/4", "seed": seed, "chats": chats}, ensure_ascii=False, indent=1)
     )
     return path
 

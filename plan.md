@@ -1194,6 +1194,23 @@ Extends rebuild mode ([ADR-0007](docs/adr/0007-neutral-rebuild.md)) to the conve
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
 - Evidence: pending
 
+### SNIP-M8-003: Rebuild on real chat layouts
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M8-001
+- Objective: Read real chat screenshots correctly: group chats whose first name scrolled away, read receipts, reactions, input fields, and long incoming lines.
+- Value: The owner's Messenger group chat screenshot was misread: bubbles went to the wrong person.
+- Scope: `ChatReader` rules and `snipmood-synth` realism. No UI change.
+- Out of scope: Square avatars, chats with no bubbles.
+- Modules: `core`, `tools/`
+- Guidance: Reproduce each failure with synthetic data before fixing it. The owner's screenshot is used only on the local emulator and is never committed.
+- Acceptance criteria: The owner's screenshot reads into the right speakers, separators, and texts, and the synthetic fixtures still read exactly.
+- Tests: `ChatReaderTest` and the flow tests.
+- Security and privacy: The owner's screenshot holds real names and faces; it stays out of the repository.
+- Done when: project DoD.
+- References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
+- Evidence: Diagnosed on the owner's Messenger screenshot (dark, group, 465 by 1006), run only on the local `snip36` emulator through a temporary probe that was deleted before commit. Four defects: the speaker before the first visible name label got index 0, which the first label then reused, so two people merged; read receipt avatars and the reaction count read as "0", "9", and "." and became my messages; the input field placeholder "Aa" sat at 92.6% of the height, above the 5% bottom band, and became a separator; and the side came from the line's middle, which a long incoming line can pass. Fixes in `ChatReader`: a message before any name gets its own unnamed speaker, lines need two letters or digits, the bottom band is 9% like the top band, and the side is the one with the smaller free margin. `snipmood-synth` version 4 draws an input field with a placeholder above the navigation area, so the synthetic chats exercise the bottom band; both fixtures were regenerated. `ChatReaderTest` 6 of 6, with a new case built from the four defects, and all 40 chats and 30 group chats still read exactly. On the owner's screenshot the reader now gives Person A, B, C, D in the right places, the three times as separators, and no stray item. The one remaining difference is OCR reading "w 3" as "w3".
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1237,6 +1254,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 10 | 10 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
-| M8 | 2 | 1 | 0 | 0 | 1 |
+| M8 | 3 | 2 | 0 | 0 | 1 |
 
 Next executable task: SNIP-M8-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
