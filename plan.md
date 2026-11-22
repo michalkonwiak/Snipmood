@@ -1296,7 +1296,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 
 ### SNIP-M10-002: Direct manipulation of covers
 
-- Status: IN_PROGRESS
+- Status: DONE
 - Priority: P0
 - Depends on: none
 - Objective: Move and resize covers directly and instantly with a finger.
@@ -1310,7 +1310,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - Security and privacy: The export path is unchanged. On-screen covers are drawn from the same source rects, and the export rounds outward, so it never covers less than the editor showed.
 - Done when: project DoD.
 - References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
-- Evidence: pending
+- Evidence: `beginGesture`, `handleAt`, `handlePoint`, and the resize with a minimum size in `core/EditorGesture.kt`. `Previews.render` leaves covers out and `Previews.burned` keeps them for the resume thumbnail. `EditorCanvas` draws covers from the document, the live rect under the finger, and eight handles. `MainViewModel` selects the region a gesture returns and skips the preview render when only covers changed. `EditorGestureTest` 18 of 18, including one drag moving an unselected cover, each of the eight handles, a handle grabbed outside the cover, and the 16 dp minimum. `ImportSourceTest`: the editor preview has no burned cover, and the resume thumbnail has one. Editor goldens `OpenScreenshot`, `OpenScreenshotLight`, and `WideEditorLight` re-recorded and reviewed: the cover is solid with eight handles. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0 on `a170c51`, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean. `connectedDebugAndroidTest` on `snip36` on `4dfcad0`: 42 tests, 0 failures. The new `aCoverMovesWithOneDragAndResizesFromItsEdge` draws a cover, deselects it, moves it with one drag, narrows it from its right edge, and widens it until it stops at the image edge, each checked in the exported PNG. Its first run failed because the test expected widening past the image edge. The cover stopped at the edge, which is correct, so the test now narrows first.
 
 ## Risks and blockers
 
@@ -1360,6 +1360,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 2 | 1 | 1 | 0 | 0 |
+| M10 | 2 | 2 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M10-002, then SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
