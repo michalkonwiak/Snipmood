@@ -43,7 +43,8 @@ These were written from general knowledge, not from a source checked during this
 
 ## Dependency network review
 
-Record every dependency that contains network code or merges a network permission into the manifest, and how the app handles it. 
+Record every dependency that contains network code or merges a network permission into the manifest, and how the app handles it.
+
 | Dependency | Version | Network behavior | Handling | Checked |
 |---|---|---|---|---|
 | `com.googlecode.libphonenumber:libphonenumber` | 9.0.44 | None. A pure Java library with bundled metadata, and it makes no network calls. | Used in `core` by `TextMatchers`. | 2026-11-21 |

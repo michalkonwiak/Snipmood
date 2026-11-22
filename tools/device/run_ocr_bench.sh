@@ -25,7 +25,7 @@ for sample in data["samples"]:
     shutil.copy(f"{dataset}/images/{sample['name']}", f"{stage}/images/{sample['name']}")
 PY
 adb shell "run-as $PKG rm -rf files/dataset files/results"
-tar -C "$STAGE" -cf - . | adb exec-in run-as $PKG sh -c 'mkdir -p files/dataset && tar -x -C files/dataset' 
+tar -C "$STAGE" -cf - . | adb exec-in run-as $PKG sh -c 'mkdir -p files/dataset && tar -x -C files/dataset'
 adb shell am instrument -w -e class io.github.michalkonwiak.snipmood.ocrbench.OcrBenchmark "$PKG/androidx.test.runner.AndroidJUnitRunner"
 mkdir -p "$OUT"
 cp "$STAGE/labels.json" "$OUT/labels.json"
