@@ -25,6 +25,7 @@ import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RegionOrigin
 import io.github.michalkonwiak.snipmood.core.UserDecision
+import io.github.michalkonwiak.snipmood.detect.Detector
 import io.github.michalkonwiak.snipmood.detect.QrDetector
 import io.github.michalkonwiak.snipmood.detect.SmartHide
 import io.github.michalkonwiak.snipmood.detect.TextDetector
@@ -143,7 +144,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private var exportJob: Job? = null
 	private var detectionJob: Job? = null
 	private val phoneRegions = listOf(Locale.getDefault().country, "PL").filter { it.isNotEmpty() }.distinct()
-	private val smartHide = SmartHide(listOf(TextDetector(application, phoneRegions), QrDetector()), timeoutMillis = 10_000)
+	private val smartHide = SmartHide(timeoutMillis = 10_000)
+
+	/** Every detector Smart Hide runs. My Identity rules only change the text detector; the others always run. */
+	private fun detectors(rules: List<PrivacyRule>?): List<Detector> = listOf(
+		if (rules.isNullOrEmpty()) TextDetector(getApplication<Application>(), phoneRegions)
+		else TextDetector(getApplication<Application>(), phoneRegions, rules),
+		QrDetector(),
+	)
 	private val identityStore = IdentityRuleStore(application.noBackupFilesDir)
 	private var identityJob: Job? = null
 	private val mutableIdentity = MutableStateFlow<IdentityState>(IdentityState.Closed)
@@ -335,8 +343,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			val rules = readIdentity(identityStore::read)
 			val run = runInterruptible(Dispatchers.Default) {
 				when (val decoded = SourceDecoder.decode(source)) {
-					is DecodeResult.Decoded -> if (rules.isNullOrEmpty()) smartHide.run(decoded.bitmap)
-					else smartHide.run(decoded.bitmap, TextDetector(getApplication<Application>(), phoneRegions, rules))
+					is DecodeResult.Decoded -> smartHide.run(decoded.bitmap, detectors(rules))
 					is DecodeResult.Failed -> DetectionRun.Failed(DetectionFailure.ENGINE_ERROR)
 				}
 			}

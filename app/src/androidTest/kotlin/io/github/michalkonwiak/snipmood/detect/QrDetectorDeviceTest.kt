@@ -28,7 +28,7 @@ class QrDetectorDeviceTest {
 		for (y in 0 until matrix.height * module) for (x in 0 until matrix.width * module) {
 			if (matrix[x / module, y / module]) screen.setPixel(left + x, top + y, Color.BLACK)
 		}
-		val run = SmartHide(listOf(QrDetector()), timeoutMillis = 10_000).use { it.run(screen) }
+		val run = SmartHide(10_000).use { it.run(screen, listOf(QrDetector())) }
 		run as DetectionRun.Completed
 		assertTrue(SensitiveCategory.QR_CODE in run.coverage.evaluated)
 		val rect = run.findings.single().rect
