@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 class EditorGestureTest {
 	private val size = ImageSize(1000, 2000)
 	private val transform = EditorProjection.of(ViewTransform.fit(size, ViewportSize(500f, 1000f)), size, crop = null, rotation = QuarterTurn.R0)
-	private val rules = GestureRules(handleRadius = 24f, tapSlop = 8f)
+	private val rules = GestureRules(handleRadius = 24f, tapSlop = 8f, minSize = 16f)
 	private val fill = OpaqueColor.Black
 	private val a = RegionId("a")
 	private val regionA = RedactionRegion(a, PixelRect.within(size, 100, 200, 300, 400)!!, RedactionMethod.SolidFill(fill))
@@ -19,9 +19,9 @@ class EditorGestureTest {
 	private fun rect(l: Int, t: Int, r: Int, b: Int) = PixelRect.within(size, l, t, r, b)!!
 
 	@Test
-	fun `a drag on empty space adds one region in source pixels`() {
+	fun `a drag on empty space adds one region in source pixels and selects it`() {
 		val result = run(null, ViewPoint(200f, 300f), ViewPoint(260f, 350f))
-		assertEquals(GestureResult.Command(EditCommand.AddRegion(RegionId("new"), rect(400, 600, 520, 700), RedactionMethod.SolidFill(fill))), result)
+		assertEquals(GestureResult.Command(EditCommand.AddRegion(RegionId("new"), rect(400, 600, 520, 700), RedactionMethod.SolidFill(fill)), select = RegionId("new")), result)
 	}
 
 	@Test
@@ -43,40 +43,66 @@ class EditorGestureTest {
 	}
 
 	@Test
-	fun `dragging an unselected region draws instead of moving it`() {
-		val result = run(null, ViewPoint(100f, 150f), ViewPoint(140f, 190f))
-		assertTrue((result as GestureResult.Command).command is EditCommand.AddRegion)
+	fun `dragging an unselected region moves it and selects it, with no tap first`() {
+		val result = run(null, ViewPoint(100f, 150f), ViewPoint(130f, 170f))
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(160, 240, 360, 440)), select = a), result)
+	}
+
+	@Test
+	fun `a drag on overlapping regions moves the selected one, or else the topmost`() {
+		val b = RegionId("b")
+		val regionB = RedactionRegion(b, rect(200, 300, 400, 500), RedactionMethod.SolidFill(fill))
+		val both = doc.copy(redactions = listOf(regionA, regionB))
+		val overlap = ViewPoint(125f, 175f)
+		assertEquals(b, (beginGesture(both, null, transform, overlap, rules) as Gesture.Move).region.id)
+		assertEquals(a, (beginGesture(both, a, transform, overlap, rules) as Gesture.Move).region.id)
 	}
 
 	@Test
 	fun `dragging the selected body moves it by the drag in source pixels`() {
 		val result = run(a, ViewPoint(100f, 150f), ViewPoint(130f, 170f))
-		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(160, 240, 360, 440))), result)
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(160, 240, 360, 440)), select = a), result)
 	}
 
 	@Test
 	fun `a move keeps the region size and stops at the image edge`() {
 		val result = run(a, ViewPoint(100f, 150f), ViewPoint(-400f, -400f))
-		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(0, 0, 200, 200))), result)
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(0, 0, 200, 200)), select = a), result)
 	}
 
 	@Test
-	fun `each corner handle resizes from that corner`() {
-		val cases = listOf(
-			Triple(ViewPoint(50f, 100f), ViewPoint(30f, 80f), rect(60, 160, 300, 400)),
-			Triple(ViewPoint(150f, 100f), ViewPoint(180f, 80f), rect(100, 160, 360, 400)),
-			Triple(ViewPoint(50f, 200f), ViewPoint(30f, 230f), rect(60, 200, 300, 460)),
-			Triple(ViewPoint(150f, 200f), ViewPoint(180f, 230f), rect(100, 200, 360, 460)),
+	fun `each of the eight handles resizes only its own edges`() {
+		// Region a is 100..300 by 200..400 in source pixels, 50..150 by 100..200 on screen. Each drag is 20 px right and
+		// 20 px down on screen, which is 40 source pixels.
+		val cases = mapOf(
+			ViewPoint(50f, 100f) to rect(140, 240, 300, 400),
+			ViewPoint(100f, 100f) to rect(100, 240, 300, 400),
+			ViewPoint(150f, 100f) to rect(100, 240, 340, 400),
+			ViewPoint(150f, 150f) to rect(100, 200, 340, 400),
+			ViewPoint(150f, 200f) to rect(100, 200, 340, 440),
+			ViewPoint(100f, 200f) to rect(100, 200, 300, 440),
+			ViewPoint(50f, 200f) to rect(140, 200, 300, 440),
+			ViewPoint(50f, 150f) to rect(140, 200, 300, 400),
 		)
-		for ((corner, target, expected) in cases) {
-			assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, expected)), run(a, corner, target), corner.toString())
+		for ((handle, expected) in cases) {
+			val to = ViewPoint(handle.x + 20f, handle.y + 20f)
+			assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, expected), select = a), run(a, handle, to), handle.toString())
 		}
 	}
 
 	@Test
-	fun `dragging a corner past the opposite corner flips into a normalized rect`() {
+	fun `a handle can be grabbed just outside the cover and follows the finger without jumping`() {
+		val gesture = beginGesture(doc, a, transform, ViewPoint(40f, 90f), rules)
+		assertEquals(Handle.TOP_LEFT, (gesture as Gesture.Resize).handle)
+		val result = gesture.movedTo(ViewPoint(30f, 90f)).finish(doc, transform, rules, fill) { RegionId("x") }
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(80, 200, 300, 400)), select = a), result)
+	}
+
+	@Test
+	fun `a resize stops at the minimum size instead of flipping`() {
 		val result = run(a, ViewPoint(50f, 100f), ViewPoint(200f, 250f))
-		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(300, 400, 400, 500))), result)
+		// 16 px on screen is 32 source pixels.
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(268, 368, 300, 400)), select = a), result)
 	}
 
 	@Test
@@ -94,13 +120,13 @@ class EditorGestureTest {
 	}
 
 	@Test
-	fun `a move blocked by the image edge changes nothing`() {
+	fun `a move blocked by the image edge changes nothing and selects the region`() {
 		val corner = RedactionRegion(a, rect(0, 0, 200, 200), RedactionMethod.SolidFill(fill))
 		val atEdge = doc.copy(redactions = listOf(corner))
 		val result = beginGesture(atEdge, a, transform, ViewPoint(50f, 50f), rules)
 			.movedTo(ViewPoint(10f, 10f))
 			.finish(atEdge, transform, rules, fill) { RegionId("x") }
-		assertEquals(GestureResult.Nothing, result)
+		assertEquals(GestureResult.Select(a), result)
 	}
 
 	private val rotated = EditorProjection.of(ViewTransform.fit(ImageSize(2000, 1000), ViewportSize(1000f, 500f)), size, crop = null, rotation = QuarterTurn.R90)
@@ -117,7 +143,7 @@ class EditorGestureTest {
 		val center = rotated.toViewport(ViewPoint(200f, 300f))
 		val result = beginGesture(doc, a, rotated, center, rules).movedTo(ViewPoint(center.x + 50f, center.y))
 			.finish(doc, rotated, rules, fill) { RegionId("x") }
-		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(100, 100, 300, 300))), result)
+		assertEquals(GestureResult.Command(EditCommand.UpdateRegion(a, rect(100, 100, 300, 300)), select = a), result)
 	}
 
 	@Test

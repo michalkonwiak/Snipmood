@@ -24,11 +24,11 @@ How do decoding, editing, rendering, and export fit together so that the privacy
 2. **Inspect before decoding.** Use `ImageDecoder` with an `OnHeaderDecodedListener` to read the format and dimensions. Reject formats outside `PNG`, `JPEG`, `WEBP`, and `HEIF`. Reject animated images. If width times height is above `MAX_SOURCE_PIXELS`, fail with `TooLarge` in MVP. Downsampled import is a possible later option and would need a visible warning.
 3. **Decode once into source space.** Software allocator, `ARGB_8888`, EXIF orientation applied by the decoder. Decode a separate preview bitmap with a target size bounded by the screen.
 4. **Edit.** The UI changes only the `EditDocument` through `EditCommand`. Pixels are never changed during editing.
-5. **Render.** `core.planRender(document, target)` returns a `RenderPlan`. `render.execute(plan, bitmap)` follows the fixed order in [domain.md](../../domain.md#renderplan-mvp): redactions on a mutable copy of the working bitmap with anti-aliasing off, then crop and rotation, then template composition, then encode. Preview and export call the same two functions.
+5. **Render.** `core.planRender(document, target)` returns a `RenderPlan`. `render.execute(plan, bitmap)` follows the fixed order in [domain.md](../../domain.md#renderplan-mvp): redactions on a mutable copy of the working bitmap with anti-aliasing off, then crop and rotation, then template composition, then encode. Preview and export call the same two functions. The editor preview leaves the covers out and draws them live on the canvas ([ADR-0009](0009-live-covers-in-the-editor.md)).
 6. **Encode.** `Bitmap.compress(PNG)` to a new file with a random name in `cacheDir/exports/<sessionId>/`. No EXIF, no text chunks.
 7. **Verify, then share.** Hash the file into `ExportArtifact.sha256`. Share through `FileProvider` with `FLAG_GRANT_READ_URI_PERMISSION` and a URI for that file only. Save through `MediaStore` (`IS_PENDING` while writing) or `ACTION_CREATE_DOCUMENT`.
 
-Threading. Decode, render, and encode run on `Dispatchers.Default` with cancellation checks between plan steps. The main thread only draws the preview bitmap and the transient drag rect.
+Threading. Decode, render, and encode run on `Dispatchers.Default` with cancellation checks between plan steps. The main thread only draws the preview bitmap and the covers on top of it ([ADR-0009](0009-live-covers-in-the-editor.md)).
 
 Redaction method. `SolidFill` only, as defined in [domain.md](../../domain.md#redactionmethod-mvp-one-variant).
 

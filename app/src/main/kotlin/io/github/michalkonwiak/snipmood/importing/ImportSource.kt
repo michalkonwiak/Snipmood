@@ -138,5 +138,5 @@ fun resumeThumbnail(id: SessionId, store: SessionStore, maxSide: Int, captionTyp
 		RestoredDocument.Unreadable -> return null
 	}
 	val base = (SourceDecoder.decode(file, maxSide) as? DecodeResult.Decoded)?.bitmap ?: return null
-	return Previews.render(base, document, template = true, captionTypeface).rendered
+	return Previews.burned(base, document, template = true, captionTypeface)
 }

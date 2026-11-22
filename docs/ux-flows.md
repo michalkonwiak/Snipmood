@@ -50,9 +50,10 @@ One button, "Got it".
 
 ## Editor interactions
 
-- **Draw.** With the redaction tool active (default), one finger drag draws a rect. Lifting the finger commits it as one `AddRegion` command.
+- **Draw.** With the redaction tool active (default), a one-finger drag on empty space draws a rect. Lifting the finger commits it as one `AddRegion` command and selects the new cover.
 - **Pan and zoom.** Two fingers pan and pinch. One-finger drag never pans while the redaction tool is active, so drawing is predictable.
-- **Select.** Tap a redaction to select it. Handles appear. Drag the body to move, drag a handle to resize. Delete button appears on the selection.
+- **Move.** Drag any cover to move it. It follows the finger and becomes selected. No tap is needed first.
+- **Select and resize.** Tap a cover to select it. Eight handles appear: four corners and four edge midpoints. A handle can be grabbed up to 24 dp outside the cover. Inside the cover a handle only reaches a quarter of the shorter side, so the middle of a small cover always moves it. A resize stops at 16 dp on screen. The Delete button appears on the selection.
 - **Undo and redo.** Always visible in the top bar.
 - **Minimum size.** A drag shorter than 8 dp in both directions is treated as a tap, not a redaction.
 

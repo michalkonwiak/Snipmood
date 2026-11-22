@@ -29,7 +29,9 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -58,7 +60,10 @@ import io.github.michalkonwiak.snipmood.core.RegionId
 import io.github.michalkonwiak.snipmood.core.ViewPoint
 import io.github.michalkonwiak.snipmood.core.ViewTransform
 import io.github.michalkonwiak.snipmood.core.ViewportSize
+import io.github.michalkonwiak.snipmood.core.Handle
+import io.github.michalkonwiak.snipmood.core.RedactionRegion
 import io.github.michalkonwiak.snipmood.core.beginGesture
+import io.github.michalkonwiak.snipmood.core.handlePoint
 import io.github.michalkonwiak.snipmood.core.currentRect
 import io.github.michalkonwiak.snipmood.core.finish
 import io.github.michalkonwiak.snipmood.core.movedTo
@@ -79,12 +84,15 @@ fun EditorCanvas(
 	editingEnabled: Boolean = true,
 	findings: List<DetectionFinding> = emptyList(),
 	focusedFinding: FindingId? = null,
+	/** The covers drawn over the preview (ADR-0009). In crop mode [document] holds only the crop rect, so they differ. */
+	covers: List<RedactionRegion> = if (dimOutsideSelection) emptyList() else document.redactions,
 ) {
 	val frame = editorFrame(document, template)
 	val content = frame.size
 	val image = remember(rendered) { rendered.asImageBitmap() }
 	val density = LocalDensity.current
-	val rules = remember(density) { with(density) { GestureRules(handleRadius = 24.dp.toPx(), tapSlop = 8.dp.toPx()) } }
+	val rules = remember(density) { with(density) { GestureRules(handleRadius = 24.dp.toPx(), tapSlop = 8.dp.toPx(), minSize = 16.dp.toPx()) } }
+	val haptics = LocalHapticFeedback.current
 	var viewport by remember { mutableStateOf<ViewportSize?>(null) }
 	var transform by remember(content, viewport) { mutableStateOf(viewport?.let { ViewTransform.fit(content, it) }) }
 	var gesture by remember { mutableStateOf<Gesture?>(null) }
@@ -148,6 +156,10 @@ fun EditorCanvas(
 					onEditStart = { at ->
 						gesture = transform?.takeIf { editingEnabled }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
 					},
+					onEditDrag = {
+						// A light tick when a cover or handle is picked up, so the finger knows it has hold of it.
+						if (gesture is Gesture.Move || gesture is Gesture.Resize) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+					},
 					onEditMove = { at -> gesture = gesture?.movedTo(ViewPoint(at.x, at.y)) },
 					onEditEnd = {
 						val g = gesture
@@ -184,10 +196,16 @@ fun EditorCanvas(
 		}
 		val g = gesture
 		val moving = (g as? Gesture.Move)?.region?.id ?: (g as? Gesture.Resize)?.region?.id
-		val live = g?.currentRect(projection)
-		if (g is Gesture.Draw && live != null) drawRegion(projection, live, Color(currentFill.argb), selected = false)
-		document.redactions.firstOrNull { it.id == selected && it.id != moving }?.let { drawRegion(projection, it.rect, null, selected = true) }
-		if (moving != null && live != null) drawRegion(projection, live, null, selected = true)
+		val live = g?.currentRect(projection, rules)
+		val visible = projection.mapping.crop
+		// Covers are solid on screen as in the export. The one under the finger is drawn at its live place.
+		for (cover in covers) {
+			val rect = if (cover.id == moving && live != null) live else cover.rect
+			rect.intersect(visible)?.let { drawCover(projection, it, Color(cover.fill().argb)) }
+		}
+		if (g is Gesture.Draw && live != null) live.intersect(visible)?.let { drawCover(projection, it, Color(currentFill.argb)) }
+		val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
+		if (outlined != null) drawSelection(projection, outlined)
 	}
 }
 
@@ -221,25 +239,41 @@ private fun DrawScope.dimOutside(projection: EditorProjection, rect: PixelRect) 
 	drawRect(shade, Offset(offset.x + size.width, offset.y), Size(this.size.width - offset.x - size.width, size.height))
 }
 
-private fun DrawScope.drawRegion(projection: EditorProjection, rect: PixelRect, fill: Color?, selected: Boolean) {
+private fun RedactionRegion.fill(): OpaqueColor = when (val m = method) {
+	is RedactionMethod.SolidFill -> m.color
+}
+
+private fun DrawScope.drawCover(projection: EditorProjection, rect: PixelRect, fill: Color) {
 	val (offset, size) = viewportRect(projection, rect)
-	val bottomRight = Offset(offset.x + size.width, offset.y + size.height)
-	if (fill != null) drawRect(fill, offset, size)
+	drawRect(fill, offset, size)
+}
+
+/** A two-tone outline that shows on any image, with square corner handles and round edge handles. */
+private fun DrawScope.drawSelection(projection: EditorProjection, rect: PixelRect) {
+	val (offset, size) = viewportRect(projection, rect)
 	val outer = 3.dp.toPx()
 	drawRect(Color.White, offset, size, style = Stroke(outer))
 	drawRect(Color.Black, offset, size, style = Stroke(outer / 2))
-	if (!selected) return
-	val handle = 10.dp.toPx()
-	for (corner in listOf(offset, Offset(bottomRight.x, offset.y), Offset(offset.x, bottomRight.y), bottomRight)) {
-		val handleOffset = Offset(corner.x - handle / 2, corner.y - handle / 2)
-		drawRect(Color.White, handleOffset, Size(handle, handle))
-		drawRect(Color.Black, handleOffset, Size(handle, handle), style = Stroke(outer / 2))
+	val corner = 12.dp.toPx()
+	val edge = 5.dp.toPx()
+	for (handle in Handle.entries) {
+		val p = projection.toViewport(handlePoint(rect, handle))
+		val center = Offset(p.x, p.y)
+		if (handle.x != 0 && handle.y != 0) {
+			val topLeft = Offset(center.x - corner / 2, center.y - corner / 2)
+			drawRect(Color.White, topLeft, Size(corner, corner))
+			drawRect(Color.Black, topLeft, Size(corner, corner), style = Stroke(outer / 2))
+		} else {
+			drawCircle(Color.White, edge, center)
+			drawCircle(Color.Black, edge, center, style = Stroke(outer / 2))
+		}
 	}
 }
 
 internal suspend fun PointerInputScope.detectEditorGestures(
 	onTransform: (centroid: Offset, pan: Offset, zoom: Float) -> Unit,
 	onEditStart: (Offset) -> Unit,
+	onEditDrag: () -> Unit = {},
 	onEditMove: (Offset) -> Unit,
 	onEditEnd: () -> Unit,
 	onEditCancel: () -> Unit,
@@ -247,6 +281,7 @@ internal suspend fun PointerInputScope.detectEditorGestures(
 	awaitEachGesture {
 		val down = awaitFirstDown(requireUnconsumed = false)
 		var editing = true
+		var dragging = false
 		onEditStart(down.position)
 		do {
 			val event = awaitPointerEvent()
@@ -263,6 +298,10 @@ internal suspend fun PointerInputScope.detectEditorGestures(
 				}
 			} else if (editing) {
 				event.changes.firstOrNull { it.id == down.id && it.positionChanged() }?.let {
+					if (!dragging && (it.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+						dragging = true
+						onEditDrag()
+					}
 					onEditMove(it.position)
 					it.consume()
 				}
