@@ -31,6 +31,14 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" > /dev/null
       - name: Check
         run: ./gradlew check assembleRelease verifyRoborazziDebug ${{ github.event_name == 'schedule' && '-Psnipmood.seed=random' || '' }}
+      - name: Start the managed AVD by hand on failure
+        if: failure()
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
+          ls ~/.android/avd/gradle-managed/ || true
+          avd_home=~/.android/avd/gradle-managed
+          name=$(ls "$avd_home" | grep '\.ini$' | head -1 | sed 's/\.ini$//')
+          ANDROID_AVD_HOME="$avd_home" timeout 120 "$ANDROID_HOME/emulator/emulator" -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -verbose 2>&1 | tail -80 || true
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -104,6 +112,14 @@ jobs:
           grep -cE 'vmx|svm' /proc/cpuinfo || true
       - name: Managed device tests
         run: ./gradlew :app:api36DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect -Pandroid.testoptions.manageddevices.emulator.showKernelLogging=true
+      - name: Start the managed AVD by hand on failure
+        if: failure()
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
+          ls ~/.android/avd/gradle-managed/ || true
+          avd_home=~/.android/avd/gradle-managed
+          name=$(ls "$avd_home" | grep '\.ini$' | head -1 | sed 's/\.ini$//')
+          ANDROID_AVD_HOME="$avd_home" timeout 120 "$ANDROID_HOME/emulator/emulator" -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -verbose 2>&1 | tail -80 || true
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
