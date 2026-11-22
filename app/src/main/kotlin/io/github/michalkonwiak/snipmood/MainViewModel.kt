@@ -342,6 +342,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		open.copy(showingExport = visible && open.session is SessionState.Exported && open.exportView != null)
 	}
 
+	private val mutableSettingsVisible = MutableStateFlow(false)
+	val settingsVisible: StateFlow<Boolean> = mutableSettingsVisible.asStateFlow()
+
+	fun showSettings() {
+		mutableSettingsVisible.value = true
+	}
+
+	fun closeSettings() {
+		mutableSettingsVisible.value = false
+	}
+
 	fun showIdentity() {
 		if (mutableIdentity.value is IdentityState.Updating) return
 		closeDetection()
@@ -417,7 +428,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private var rebuildJob: Job? = null
 	private var rebuildPreviewJob: Job? = null
 
-	fun startRebuild() {
+	/** [person] is the word for an anonymous speaker in the interface language, such as "Person" or "Osoba". */
+	fun startRebuild(person: String = "Person") {
 		val open = mutableState.value as? HomeState.Open ?: return
 		if (open.rebuild != RebuildState.Closed || open.detection != DetectionRun.NotRun) return
 		val source = store.sourceFile(open.sessionId)
@@ -426,7 +438,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			val review = runInterruptible(Dispatchers.Default) {
 				when (val decoded = SourceDecoder.decode(source)) {
 					is DecodeResult.Decoded -> try {
-						read(decoded.bitmap)
+						read(decoded.bitmap, person)
 					} catch (failure: InterruptedException) {
 						throw failure
 					} catch (_: Exception) {
@@ -445,7 +457,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	/** Reads the screenshot both as a chat and, when it has a media region, as a feed post. */
-	private fun read(bitmap: Bitmap): RebuildState.Review {
+	private fun read(bitmap: Bitmap, person: String): RebuildState.Review {
 		val size = ImageSize(bitmap.width, bitmap.height)
 		val lines = ChatScanner(getApplication()).scan(bitmap)
 		val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
@@ -460,7 +472,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			ScreenKind.POST -> if (post != null) RebuildMode.POST else RebuildMode.TEXT
 			ScreenKind.HOME, ScreenKind.TEXT -> RebuildMode.TEXT
 		}
-		return RebuildState.Review(ChatReader.read(lines, size), post, DocumentReader.read(lines, size), mode, RebuildOptions())
+		return RebuildState.Review(ChatReader.read(lines, size), post, DocumentReader.read(lines, size), mode, RebuildOptions(person = person))
 	}
 
 	/** Applies a change to the review and redraws the preview in the background. */
