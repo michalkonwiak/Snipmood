@@ -2,6 +2,7 @@ package io.github.michalkonwiak.snipmood
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
@@ -27,15 +28,26 @@ private val firstRunPoints = listOf(
 @Composable
 fun FirstRunScreen(onDone: () -> Unit) {
 	Column(
-		modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+		modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight().padding(24.dp),
 		verticalArrangement = Arrangement.spacedBy(20.dp),
 	) {
-		Text(
-			stringResource(R.string.first_run_title),
-			style = MaterialTheme.typography.headlineSmall,
-			modifier = Modifier.semantics { heading() },
-		)
-		firstRunPoints.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
-		Button(onClick = onDone) { Text(stringResource(R.string.first_run_done)) }
+		Column(
+			Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+			verticalArrangement = Arrangement.spacedBy(20.dp),
+		) {
+			Text(
+				stringResource(R.string.first_run_title),
+				style = MaterialTheme.typography.headlineMedium,
+				modifier = Modifier.semantics { heading() },
+			)
+			firstRunPoints.forEach {
+				Text(
+					stringResource(it),
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
+		}
+		Button(onClick = onDone, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.first_run_done)) }
 	}
 }

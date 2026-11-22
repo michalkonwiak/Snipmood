@@ -13,7 +13,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -70,9 +71,17 @@ val fillOptions: List<FillOption> = listOf(
 fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorActions) {
 	var panel by rememberSaveable { mutableStateOf(EditorPanel.COVER) }
 	if (!state.cropping) {
-		FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-			FilterChip(selected = panel == EditorPanel.COVER, onClick = { panel = EditorPanel.COVER }, label = { Text(stringResource(R.string.panel_cover)) })
-			FilterChip(selected = panel == EditorPanel.STYLE, onClick = { panel = EditorPanel.STYLE }, label = { Text(stringResource(R.string.panel_style)) })
+		SecondaryTabRow(selectedTabIndex = panel.ordinal, divider = {}) {
+			Tab(
+				selected = panel == EditorPanel.COVER,
+				onClick = { panel = EditorPanel.COVER },
+				text = { Text(stringResource(R.string.panel_cover)) },
+			)
+			Tab(
+				selected = panel == EditorPanel.STYLE,
+				onClick = { panel = EditorPanel.STYLE },
+				text = { Text(stringResource(R.string.panel_style)) },
+			)
 		}
 	}
 	FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -93,7 +102,7 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 	}
 }
 
-enum class EditorPanel { COVER, STYLE }
+private enum class EditorPanel { COVER, STYLE }
 
 @Composable
 private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
@@ -118,10 +127,10 @@ private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
 				contentAlignment = Alignment.Center,
 			) {
 				Box(
-					Modifier.size(34.dp).clip(CircleShape)
+					Modifier.size(26.dp).clip(CircleShape)
 						.background(Color(option.color.argb))
 						.border(
-							if (chosen) 3.dp else 1.dp,
+							if (chosen) 2.dp else 1.dp,
 							if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
 							CircleShape,
 						),
