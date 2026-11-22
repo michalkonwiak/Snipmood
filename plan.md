@@ -1099,7 +1099,7 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 
 ### SNIP-M7-002: Neutral chat renderer
 
-- Status: TODO
+- Status: DONE
 - Priority: P1
 - Depends on: SNIP-M7-001
 - Objective: Draw a transcript as a neutral chat image in Snipmood's own style.
@@ -1113,7 +1113,7 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 - Security and privacy: The renderer reads only the transcript.
 - Done when: project DoD.
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
-- Evidence: pending
+- Evidence: `TranscriptRenderer` in `render` draws a `Transcript` 1080 pixels wide, as tall as the conversation up to 20,000 pixels: plain background, white bordered bubbles on the left and near-black ones on the right (inverted in the dark option), the bundled Atkinson font, a "Person A" label at the start of each incoming run and an initials circle at its end. Separators are hidden unless `RebuildOptions.showSeparators` is set. It reads only the transcript. `TranscriptRendererTest` 4 of 4 (text inside every bubble, sides at their edges, bubbles under 70% of the width and in order, a long Polish message wraps, the bitmap fits the conversation, separators hidden by default, ink present in every bubble). Goldens `RebuildChatLight.png` and `RebuildChatDark.png` were reviewed by eye. The review changed the avatar initial from the first letter of "Person A" to the last word's, so it reads "A".
 
 ### SNIP-M7-003: Rebuild flow
 
@@ -1193,6 +1193,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 10 | 10 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
-| M7 | 4 | 1 | 0 | 0 | 3 |
+| M7 | 4 | 2 | 0 | 0 | 2 |
 
-Next executable task: SNIP-M7-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M7-003, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
