@@ -1,19 +1,13 @@
 package io.github.michalkonwiak.snipmood.editor
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -35,11 +29,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -90,6 +82,7 @@ fun StylePanel(
 		Modifier.fillMaxWidth(),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
+		Text(stringResource(R.string.style_format), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 		FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 			for (option in Presets.all) {
 				FilterChip(
@@ -99,25 +92,15 @@ fun StylePanel(
 				)
 			}
 		}
+		Text(stringResource(R.string.style_background), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 		Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 			for (option in backgroundOptions) {
-				val name = stringResource(option.name)
-				val chosen = option.background == style.background
-				Box(
-					Modifier.size(48.dp).clip(CircleShape)
-						.selectable(selected = chosen, role = Role.RadioButton, onClick = { onStyle(style.copy(background = option.background)) })
-						.semantics { contentDescription = name },
-					contentAlignment = Alignment.Center,
-				) {
-					Box(
-						Modifier.size(26.dp).clip(CircleShape).background(option.background.brush())
-							.border(
-								if (chosen) 2.dp else 1.dp,
-								if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-								CircleShape,
-							),
-					)
-				}
+				EditorSwatch(
+					name = stringResource(option.name),
+					chosen = option.background == style.background,
+					brush = option.background.brush(),
+					onClick = { onStyle(style.copy(background = option.background)) },
+				)
 			}
 		}
 		StyleSlider(R.string.style_padding, style.paddingFraction, Style.MAX_PADDING) { onStyle(style.copy(paddingFraction = it)) }

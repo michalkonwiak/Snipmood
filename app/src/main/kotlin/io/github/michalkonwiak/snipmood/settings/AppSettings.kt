@@ -3,6 +3,8 @@ package io.github.michalkonwiak.snipmood.settings
 import android.content.Context
 import io.github.michalkonwiak.snipmood.core.PresetId
 
+enum class Appearance { LIGHT, DARK }
+
 class AppSettings(context: Context) {
 	private val preferences = context.getSharedPreferences("snipmood_settings", Context.MODE_PRIVATE)
 
@@ -20,8 +22,18 @@ class AppSettings(context: Context) {
 		preferences.edit().putString(KEY_LAST_PRESET, preset.name).apply()
 	}
 
+	fun appearance(): Appearance {
+		val saved = preferences.getString(KEY_APPEARANCE, null)
+		return Appearance.entries.firstOrNull { it.name == saved } ?: Appearance.DARK
+	}
+
+	fun setAppearance(appearance: Appearance) {
+		preferences.edit().putString(KEY_APPEARANCE, appearance.name).apply()
+	}
+
 	private companion object {
 		const val KEY_FIRST_RUN_SEEN = "first_run_seen"
 		const val KEY_LAST_PRESET = "last_preset"
+		const val KEY_APPEARANCE = "appearance"
 	}
 }

@@ -112,4 +112,12 @@
 	<string name="smart_hide_face">Face</string>
 	<string name="smart_hide_avatar">Avatar</string>
 	<string name="smart_hide_identity">My Identity match</string>
+	<string name="home_title">Edit a screenshot</string>
+	<string name="appearance">Appearance</string>
+	<string name="appearance_light">Light</string>
+	<string name="appearance_dark">Dark</string>
+	<string name="style_format">Format</string>
+	<string name="style_background">Background</string>
+	<string name="more_style_options">More style options ↓</string>
+	<string name="style_back_to_top">Back to top ↑</string>
 </resources>
