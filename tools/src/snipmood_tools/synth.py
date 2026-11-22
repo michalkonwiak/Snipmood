@@ -84,6 +84,15 @@ class Label:
 class Line:
     box: tuple[int, int, int, int]
     text: str
+    background: tuple[int, int, int] | None = None
+
+
+@dataclass(frozen=True)
+class Message:
+    """A message as the chat holds it: ME for outgoing bubbles, THEM for incoming ones."""
+
+    side: str
+    text: str
 
 
 @dataclass
@@ -94,6 +103,8 @@ class Sample:
     dark: bool
     labels: list[Label] = field(default_factory=list)
     lines: list[Line] = field(default_factory=list)
+    messages: list[Message] = field(default_factory=list)
+    chrome: list[Line] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -157,12 +168,10 @@ def generate(
     sample = Sample(name=f"chat-{seed:06d}.png", width=width, height=height, dark=dark)
 
     status_height = int(70 * scale)
-    draw.text(
-        (int(40 * scale), int(18 * scale)),
-        f"{rnd.randint(0, 23):02d}:{rnd.randint(0, 59):02d}",
-        font=small,
-        fill=theme.text,
-    )
+    clock = f"{rnd.randint(0, 23):02d}:{rnd.randint(0, 59):02d}"
+    clock_xy = (int(40 * scale), int(18 * scale))
+    draw.text(clock_xy, clock, font=small, fill=theme.text)
+    sample.chrome.append(Line(_box(draw.textbbox(clock_xy, clock, font=small)), clock, theme.background))
     for i in range(3):
         x = width - int((60 + 50 * i) * scale)
         draw.rectangle((x, int(24 * scale), x + int(30 * scale), int(48 * scale)), fill=theme.text)
@@ -182,7 +191,7 @@ def generate(
     name_box = draw.textbbox(name_xy, display_name, font=font)
     draw.text(name_xy, display_name, font=font, fill=theme.text)
     sample.labels.append(Label("DISPLAY_NAME", _box(name_box), display_name))
-    sample.lines.append(Line(_box(name_box), display_name))
+    sample.lines.append(Line(_box(name_box), display_name, theme.header))
 
     y = header_bottom + int(40 * scale)
     margin = int(40 * scale)
@@ -221,7 +230,9 @@ def generate(
         origin = (left + pad, y + pad)
         color = theme.outgoing_text if mine else theme.text
         draw.text(origin, text, font=font, fill=color)
-        sample.lines.append(Line(_box(draw.textbbox(origin, text, font=font)), text))
+        fill = theme.outgoing if mine else theme.incoming
+        sample.lines.append(Line(_box(draw.textbbox(origin, text, font=font)), text, fill))
+        sample.messages.append(Message("ME" if mine else "THEM", text))
         if token:
             start = text.index(token)
             prefix_width = draw.textlength(text[:start], font=font)
@@ -270,13 +281,46 @@ def write_dataset(out: Path, count: int, seed: int, faces: Sequence[Image.Image]
     return labels
 
 
+def write_chat_fixture(path: Path, count: int, seed: int) -> Path:
+    """Writes the line positions, texts, and backgrounds of synthetic chats, with their true messages, as JSON.
+
+    The fixture holds text only, no images, so the chat reader in `core` can be tested on the JVM.
+    """
+    chats = []
+    for index in range(count):
+        _, sample = generate(seed + index)
+        lines = sorted([*sample.chrome, *sample.lines], key=lambda line: (line.box[1], line.box[0]))
+        chats.append(
+            {
+                "width": sample.width,
+                "height": sample.height,
+                "lines": [
+                    {"text": line.text, "box": list(line.box), "background": list(line.background or (0, 0, 0))}
+                    for line in lines
+                ],
+                "messages": [asdict(m) for m in sample.messages],
+            }
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"generator": "snipmood-synth/3", "seed": seed, "chats": chats}, ensure_ascii=False, indent=1)
+    )
+    return path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate labeled synthetic chat screenshots.")
     parser.add_argument("out", type=Path)
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--faces", type=Path, help="directory from snipmood-faces; adds face avatars and photos")
+    parser.add_argument(
+        "--chat-fixture", action="store_true", help="write OUT as a JSON chat fixture instead of images"
+    )
     args = parser.parse_args(argv)
+    if args.chat_fixture:
+        print(f"wrote {write_chat_fixture(args.out, args.count, args.seed)}")
+        return 0
     labels = write_dataset(args.out, args.count, args.seed, load_faces(args.faces))
     print(f"wrote {args.count} images and {labels}")
     return 0

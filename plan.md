@@ -1075,6 +1075,83 @@ A task is `DONE` only when all of these hold:
 
 ---
 
+## M7: Neutral rebuild
+
+The owner's request of 2026-11-22: keep only the content of a chat or feed screenshot and present it in a layout that does not reveal the platform ([ADR-0007](docs/adr/0007-neutral-rebuild.md)).
+
+### SNIP-M7-001: Chat reader
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M5-004
+- Objective: Turn OCR lines with positions and background colors into an ordered transcript of messages and separators.
+- Value: The foundation of rebuild mode, measurable without any UI.
+- Scope: `Transcript`, `TranscriptItem`, `Side`, `ChatLine`, and a pure `ChatReader` in `core`. `snipmood-synth` records each chat's true messages and the background behind each line, and writes a small line fixture for tests.
+- Out of scope: OCR, rendering, UI.
+- Modules: `core`, `tools/`
+- Guidance: Follow [domain.md](domain.md#neutral-rebuild). Keep the recognized text unchanged.
+- Acceptance criteria: On synthetic chats with true line positions, the reader recovers every message with its side and text.
+- Tests: JVM tests on the generated fixture and hand-built edge cases.
+- Security and privacy: The fixture is synthetic text only.
+- Done when: project DoD.
+- References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
+- Evidence: `Transcript`, `TranscriptItem`, `Side`, `ChatLine`, and `ChatReader` in `core` (`Transcript.kt`), following [domain.md](domain.md#neutral-rebuild). The reader drops lines in the top 9% and bottom 5% as app chrome, treats short lines centered with free side margins as separators, assigns sides by line center, and joins consecutive lines of one side with the same background and a gap under 0.8 line heights. `snipmood-synth` now records each line's background, the chat's true messages with sides, and the clock and header as chrome. Its images, labels, and lines are byte-identical to the previous version on three seeds. `snipmood-synth OUT --chat-fixture --count 40 --seed 9000` wrote `core/src/test/resources/chat-fixture.json` (169 KB, text only). `ChatReaderTest` 4 of 4: all 40 synthetic chats read back to their true messages, multi-line bubbles join while a gap or a new color splits them, a centered date is a separator and the header and input field are dropped, and a long line from the left edge stays a message. The first run read chat 17 wrong: its last bubble sat inside a 7% bottom band, so the band became 5%. Limit: the fixture uses exact line boxes. How real OCR splits lines is checked in SNIP-M7-003.
+
+### SNIP-M7-002: Neutral chat renderer
+
+- Status: TODO
+- Priority: P1
+- Depends on: SNIP-M7-001
+- Objective: Draw a transcript as a neutral chat image in Snipmood's own style.
+- Value: The visible result of rebuild mode.
+- Scope: A renderer in `render` that draws messages, separators, speaker labels, and optional initials avatars in the bundled font, at 1080 pixels wide.
+- Out of scope: Images inside messages, group chats.
+- Modules: `render`
+- Guidance: The style must not copy any chat app. Monochrome bubbles, generous spacing, the app's own font.
+- Acceptance criteria: Long, short, and Polish messages wrap inside their bubbles. Golden images reviewed by eye.
+- Tests: Roborazzi or Robolectric goldens.
+- Security and privacy: The renderer reads only the transcript.
+- Done when: project DoD.
+- References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
+- Evidence: pending
+
+### SNIP-M7-003: Rebuild flow
+
+- Status: TODO
+- Priority: P1
+- Depends on: SNIP-M7-001, SNIP-M7-002
+- Objective: Let the user rebuild the open screenshot as a neutral chat, after reviewing the transcript.
+- Value: The feature end to end.
+- Scope: A scanner in `detect` that returns lines with background colors, an editor action, a review screen (edit text, swap side, remove item, show times), and a new session source from the rendered image.
+- Out of scope: Feed posts.
+- Modules: `detect`, `app`
+- Guidance: The rebuilt image replaces the session source through the session store. Undo returns to the original.
+- Acceptance criteria: A synthetic chat screenshot rebuilds into an image whose text matches the reviewed transcript, and exporting it works.
+- Tests: Instrumented flow test on a synthetic chat. T-SEC-LOGS still passes.
+- Security and privacy: No transcript text is logged or persisted beyond the session.
+- Done when: project DoD.
+- References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
+- Evidence: pending
+
+### SNIP-M7-004: Feed post rebuild
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M7-003
+- Objective: Rebuild a feed post screenshot as a neutral card with the post's media and caption.
+- Value: Covers the owner's Instagram example.
+- Scope: Find the largest image region and the caption lines, crop the media, and draw a neutral card.
+- Out of scope: Video, carousels, comments.
+- Modules: `core`, `detect`, `render`, `app`
+- Guidance: The media crop is the only part of the original that reaches the output, and the user sees it before export.
+- Acceptance criteria: A synthetic feed screenshot rebuilds into a card with the media and caption and none of the surrounding interface.
+- Tests: Synthetic feed fixtures and goldens.
+- Security and privacy: Smart Hide runs on the result as usual.
+- Done when: project DoD.
+- References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
+- Evidence: pending
+---
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1096,11 +1173,12 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | Prioritize the reported display cutout and compact layout defects before the next Smart Hide task. | SNIP-M6-008 |
 | 2026-11-21 | Adopt a black interface with white primary actions after review of the adaptive layout. | SNIP-M6-009 |
 | 2026-11-21 | Text detection ships with the first detection module. The QR decoder is tracked as SNIP-M5-008 and stays unevaluated until installed. | SNIP-M5-004 |
+| 2026-11-22 | Add rebuild mode as M7: chats and feed posts are read into structured content and drawn again in a neutral layout. | [ADR-0007](docs/adr/0007-neutral-rebuild.md) |
 | 2026-11-22 | Add Aztec, PDF417, and Data Matrix detection as SNIP-M5-010 after the owner's boarding pass was missed. | SNIP-M5-010 |
 | 2026-11-22 | Faces and avatars use YuNet on ONNX Runtime with a 1.6 times square cover. Shipping it is the new SNIP-M5-009. | [ADR-0005](docs/adr/0005-local-ai-strategy.md), SNIP-M5-007 |
-
 | 2026-11-21 | Keep the interface monochrome and let the user choose light or dark without leaving the current edit. | SNIP-M6-010 |
 | 2026-11-22 | Encrypt My Identity rules with AES-GCM and a key generated by Android Keystore. | [ADR-0006](docs/adr/0006-my-identity-storage.md), SNIP-M5-006 |
+| 2026-11-22 | Build M7 before the remaining M6 tasks, at the owner's request. M6 still gates the public beta. | SNIP-M7-001 |
 
 ## Progress summary
 
@@ -1115,5 +1193,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 10 | 10 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
+| M7 | 4 | 1 | 0 | 0 | 3 |
 
-Next executable task: SNIP-M6-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M7-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

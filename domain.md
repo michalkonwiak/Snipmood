@@ -381,6 +381,36 @@ Invariants.
 
 Rules are encrypted at rest in app-private, no-backup storage with an Android Keystore key. A handle is stored without its optional leading `@`. Matches are case-insensitive and use one OCR line at a time. The matcher returns source rectangles without rule text. Rules are never synced, exported, or logged. [ADR-0006](docs/adr/0006-my-identity-storage.md)
 
+## Neutral rebuild
+
+Rebuild mode turns a chat screenshot into a neutral image ([ADR-0007](docs/adr/0007-neutral-rebuild.md)). These types live in `core`.
+
+```kotlin
+enum class Side { THEM, ME }
+
+sealed interface TranscriptItem {
+	data class Message(val side: Side, val text: String) : TranscriptItem
+	data class Separator(val text: String) : TranscriptItem
+}
+
+data class Transcript(val items: List<TranscriptItem>)
+
+data class ChatLine(val text: String, val box: PixelRect, val background: OpaqueColor)
+```
+
+`ChatReader.read(lines, size)` turns OCR lines into a `Transcript`:
+
+- Lines in the top and bottom bands of the screen are app chrome (status bar, header, input field) and are dropped.
+- A short line centered on the screen is a `Separator`, such as a date.
+- A line whose center lies left of the middle is `THEM`, right of it is `ME`.
+- Consecutive lines on the same side, with the same background color and a small vertical gap, form one `Message`. Their texts are joined with a space.
+
+Invariants.
+
+- The reader never changes the recognized text. It only groups and orders it.
+- The rebuilt image is drawn from a `Transcript` the user has reviewed. No pixel of the original screenshot reaches it.
+- Speakers are shown as "Me" and "Person A" unless the user renames them. Names are never taken from the screenshot automatically.
+
 ## Critical invariants
 
 Each invariant names where it is enforced and which test proves it. Test ids refer to [docs/testing-strategy.md](docs/testing-strategy.md).
