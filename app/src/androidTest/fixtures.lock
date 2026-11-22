@@ -1,0 +1,4 @@
+# Synthetic fixtures for instrumented tests, fetched at build time into the test APK's assets and never committed.
+# The SFHQ sample grid holds 32 generated faces (MIT, no real person). See docs/evaluations/faces-2026-11-22.md.
+# file sha256 url
+sfhq-grid.jpg 9c7c9be40199f5628efd0c5baa44a2f856e7a728ac2532aba266dcc2416ed3b8 https://raw.githubusercontent.com/SelfishGene/SFHQ-dataset/4c898bc7936c19c201a163c4d636943e80d7bc19/images/SFHQ_sample_4x8.jpg

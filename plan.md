@@ -853,7 +853,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M5-009: Face and avatar detector
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M5-004, SNIP-M5-007
 - Objective: Propose covers for faces and avatars with the detector chosen in SNIP-M5-007.
@@ -867,7 +867,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: No face data stored or logged.
 - Done when: project DoD.
 - References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
-- Evidence: pending
+- Evidence: `FaceDetector` in `detect` runs YuNet 2023mar (MIT, 0.23 MB, pinned in `detect/models.lock`) in overlapping 640 by 640 tiles of the source scaled to 640 wide, with telemetry off and ORT logs at ERROR. Each face becomes a square cover 1.6 times its longer side. Smart Hide runs it next to OCR and QR through the single detector list from SNIP-M5-008. Deviation: only `FACE` is reported as checked. `AVATAR` stays not checked, because an avatar without a face, such as a logo, is not found, and claiming it checked would imply safety. Faces in avatars are proposed as `FACE`. Tests: `FaceGeometryTest` 3 of 3 (tiles reach both edges with overlap, the cover is a centered and clipped square, NMS keeps the best of overlapping tile hits). `FaceDetectorTest` on the device: an SFHQ face as a 360-pixel photo and another as a 90-pixel round avatar are both covered at 90% or more, with exactly two findings, and a text-only screen has no findings and FACE checked. The SFHQ grid (MIT, synthetic) is fetched by SHA-256 through `app/src/androidTest/fixtures.lock` into the test APK only. Coverage counts in the flow tests move to 7 and 8 checked. Local verification on commit `7a90a56` (GitHub Actions minutes used up): `./gradlew check assembleRelease verifyRoborazziDebug` passed, docs and 32 tool tests passed, and the instrumented suite passed 35 of 35 on the `snip36` API 36 emulator.
 
 ---
 
@@ -1094,7 +1094,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
-| M5 | 9 | 8 | 0 | 0 | 1 |
+| M5 | 9 | 9 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M5-009. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M6-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

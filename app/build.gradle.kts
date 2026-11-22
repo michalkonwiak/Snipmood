@@ -111,8 +111,16 @@ dependencies {
 	debugImplementation(libs.compose.ui.test.manifest)
 }
 
+val fetchTestFixtures = tasks.register<FetchModelsTask>("fetchTestFixtures") {
+	description = "Downloads the synthetic instrumented-test fixtures in src/androidTest/fixtures.lock and verifies their SHA-256."
+	lockFile.set(layout.projectDirectory.file("src/androidTest/fixtures.lock"))
+	cacheDirectory.set(rootProject.layout.projectDirectory.dir(".cache/models"))
+	outputDirectory.set(layout.buildDirectory.dir("generated/testFixtures"))
+}
+
 androidComponents {
 	onVariants { variant ->
+		variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(fetchTestFixtures, FetchModelsTask::outputDirectory)
 		val variantName = variant.name.replaceFirstChar { it.uppercase() }
 		tasks.register<CheckManifestTask>("verify${variantName}Manifest") {
 			description = "Checks permissions, exported components, debuggable, and backup rules in the merged manifest."
