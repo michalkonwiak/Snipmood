@@ -1,0 +1,29 @@
+{
+ "detector": "ultraface-rfb320-onnxruntime-1.32.0",
+ "iou_threshold": 0.5,
+ "coverage_threshold": 0.9,
+ "categories": [
+  {
+   "category": "AVATAR",
+   "true_positives": 200,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "FACE",
+   "true_positives": 259,
+   "false_negatives": 1,
+   "false_positives": 33,
+   "images": 200,
+   "recall": 0.9961538461538462,
+   "precision": 0.886986301369863,
+   "false_negative_rate": 0.0038461538461538325,
+   "false_positives_per_image": 0.165
+  }
+ ]
+}

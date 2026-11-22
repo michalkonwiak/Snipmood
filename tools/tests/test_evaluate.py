@@ -76,3 +76,22 @@ def test_cer_joins_split_lines_and_counts_missing_text() -> None:
     assert rates["polish_diacritics"].characters == 12
     assert rates["all"].errors == 4 + 5
     assert rates["all"].cer == 9 / 17
+
+
+def test_an_alias_lets_leftover_findings_cover_another_category() -> None:
+    labels = {"a.png": [("AVATAR", (0, 0, 90, 90)), ("FACE", (200, 200, 300, 300))]}
+    findings = {"a.png": [("FACE", (0, 0, 92, 92)), ("FACE", (198, 198, 302, 302)), ("FACE", (500, 500, 540, 540))]}
+    plain = score(labels, findings)
+    assert plain["AVATAR"].true_positives == 0
+    assert plain["FACE"].false_positives == 2
+    aliased = score(labels, findings, {"AVATAR": "FACE"})
+    assert (aliased["AVATAR"].true_positives, aliased["AVATAR"].false_negatives) == (1, 0)
+    assert (aliased["FACE"].true_positives, aliased["FACE"].false_positives) == (1, 1)
+
+
+def test_a_finding_used_by_its_own_category_is_not_lent_to_an_alias() -> None:
+    labels = {"a.png": [("FACE", (0, 0, 90, 90)), ("AVATAR", (0, 0, 90, 90))]}
+    findings = {"a.png": [("FACE", (0, 0, 90, 90))]}
+    result = score(labels, findings, {"AVATAR": "FACE"})
+    assert result["FACE"].true_positives == 1
+    assert (result["AVATAR"].true_positives, result["AVATAR"].false_negatives) == (0, 1)

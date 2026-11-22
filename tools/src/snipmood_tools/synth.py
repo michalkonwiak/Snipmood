@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -18,7 +19,11 @@ from PIL import Image, ImageDraw, ImageFont
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FONT_PATH = REPO_ROOT / "app" / "src" / "main" / "res" / "font" / "atkinson_hyperlegible_bold.ttf"
 
-CATEGORIES = ("EMAIL", "PHONE", "URL", "INVITE_LINK", "HANDLE", "AVATAR", "DISPLAY_NAME")
+CATEGORIES = ("EMAIL", "PHONE", "URL", "INVITE_LINK", "HANDLE", "AVATAR", "DISPLAY_NAME", "FACE")
+# Share of messages that are a photo when faces are supplied.
+PHOTO_SHARE = 0.12
+# Where the face sits inside an aligned SFHQ crop, as fractions of the crop.
+FACE_IN_CROP = (0.2, 0.18, 0.8, 0.9)
 EXAMPLE_DOMAINS = ("example.com", "example.org", "example.net")
 
 SYLLABLES = ("ka", "lo", "mi", "ra", "zu", "te", "no", "wi", "sa", "pe", "do", "ly", "ne", "ko", "ma")
@@ -136,8 +141,12 @@ def fake_identifier(category: str, rnd: random.Random) -> str:
 TEXT_CATEGORIES = ("EMAIL", "PHONE", "URL", "INVITE_LINK", "HANDLE")
 
 
-def generate(seed: int, width: int = 1080, height: int = 2400) -> tuple[Image.Image, Sample]:
+def generate(
+    seed: int, width: int = 1080, height: int = 2400, faces: Sequence[Image.Image] = ()
+) -> tuple[Image.Image, Sample]:
+    """Without faces the output is identical to generator version 2. Face choices use their own random stream."""
     rnd = random.Random(seed)
+    face_rnd = random.Random(seed * 7919 + 17)
     dark = rnd.random() < 0.5
     theme = DARK if dark else LIGHT
     scale = width / 1080
@@ -162,7 +171,11 @@ def generate(seed: int, width: int = 1080, height: int = 2400) -> tuple[Image.Im
     header_bottom = header_top + int(140 * scale)
     draw.rectangle((0, header_top, width, header_bottom), fill=theme.header)
     avatar = (int(40 * scale), header_top + int(25 * scale), int(130 * scale), header_top + int(115 * scale))
-    draw.ellipse(avatar, fill=tuple(rnd.randint(60, 220) for _ in range(3)))
+    avatar_fill = tuple(rnd.randint(60, 220) for _ in range(3))
+    if faces:
+        _paste_circle(image, face_rnd.choice(faces), avatar)
+    else:
+        draw.ellipse(avatar, fill=avatar_fill)
     sample.labels.append(Label("AVATAR", avatar))
     display_name = f"{fake_name(rnd)} {fake_name(rnd)}"
     name_xy = (int(160 * scale), header_top + int(45 * scale))
@@ -176,6 +189,19 @@ def generate(seed: int, width: int = 1080, height: int = 2400) -> tuple[Image.Im
     pad = int(28 * scale)
     max_text = int(width * 0.68)
     while y < height - int(220 * scale):
+        if faces and face_rnd.random() < PHOTO_SHARE:
+            side = int(face_rnd.randint(260, 440) * scale)
+            if y + side >= height - int(220 * scale):
+                break
+            left = width - margin - side if face_rnd.random() < 0.5 else margin
+            photo = (left, y, left + side, y + side)
+            image.paste(face_rnd.choice(faces).resize((side, side)), photo[:2])
+            fl, ft, fr, fb = FACE_IN_CROP
+            sample.labels.append(
+                Label("FACE", (left + int(fl * side), y + int(ft * side), left + int(fr * side), y + int(fb * side)))
+            )
+            y += side + int(face_rnd.randint(18, 40) * scale)
+            continue
         mine = rnd.random() < 0.5
         category = rnd.choice(TEXT_CATEGORIES) if rnd.random() < 0.45 else None
         words = [rnd.choice(WORDS) for _ in range(rnd.randint(2, 6))]
@@ -205,21 +231,42 @@ def generate(seed: int, width: int = 1080, height: int = 2400) -> tuple[Image.Im
     return image, sample
 
 
+def _paste_circle(image: Image.Image, face: Image.Image, box: tuple[int, int, int, int]) -> None:
+    size = (box[2] - box[0], box[3] - box[1])
+    mask = Image.new("L", size, 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size[0] - 1, size[1] - 1), fill=255)
+    image.paste(face.resize(size), box[:2], mask)
+
+
 def _box(box: tuple[float, float, float, float]) -> tuple[int, int, int, int]:
     left, top, right, bottom = box
     return int(left), int(top), int(right) + 1, int(bottom) + 1
 
 
-def write_dataset(out: Path, count: int, seed: int) -> Path:
+def load_faces(directory: Path | None) -> list[Image.Image]:
+    if directory is None:
+        return []
+    faces = [Image.open(path).convert("RGB") for path in sorted(directory.glob("face-*.png"))]
+    if not faces:
+        raise ValueError(f"no face-*.png in {directory}; run snipmood-faces first")
+    return faces
+
+
+def write_dataset(out: Path, count: int, seed: int, faces: Sequence[Image.Image] = ()) -> Path:
     images = out / "images"
     images.mkdir(parents=True, exist_ok=True)
     manifest = []
     for index in range(count):
-        image, sample = generate(seed + index)
+        image, sample = generate(seed + index, faces=faces)
         image.save(images / sample.name, optimize=False)
         manifest.append(asdict(sample))
     labels = out / "labels.json"
-    labels.write_text(json.dumps({"generator": "snipmood-synth/2", "seed": seed, "samples": manifest}, indent=1))
+    labels.write_text(
+        json.dumps(
+            {"generator": "snipmood-synth/3" if faces else "snipmood-synth/2", "seed": seed, "samples": manifest},
+            indent=1,
+        )
+    )
     return labels
 
 
@@ -228,7 +275,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("out", type=Path)
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--faces", type=Path, help="directory from snipmood-faces; adds face avatars and photos")
     args = parser.parse_args(argv)
-    labels = write_dataset(args.out, args.count, args.seed)
+    labels = write_dataset(args.out, args.count, args.seed, load_faces(args.faces))
     print(f"wrote {args.count} images and {labels}")
     return 0

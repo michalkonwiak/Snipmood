@@ -25,7 +25,7 @@ Non-OCR detectors, all of which run on recognized text or pixels on the device:
 - Email, URL, invite link, and handle patterns. Deterministic code in `core`.
 - Phone numbers. `libphonenumber` (Apache-2.0) for validation.
 - QR codes. ZXing (Apache-2.0).
-- Faces and avatars. Candidates are ML Kit face detection and MediaPipe face detection. Both need the same network and license review as OCR.
+- Faces and avatars. Measured candidates: YuNet and UltraFace on ONNX Runtime, and ML Kit face detection as a baseline. MediaPipe was not measured because it needs LiteRT, a second runtime.
 
 ## Decision
 
@@ -38,7 +38,7 @@ Accepted 2026-11-21 after the SNIP-M5-002 evaluation ([report](../evaluations/oc
 5. Detection only proposes `DetectionFinding` values. It never writes pixels and never changes the export without a user decision.
 6. Word boxes from the CTC decoder extend half a character past the first and last character peaks, so a box never cuts a glyph edge.
 
-Face and avatar detection is not decided here. SNIP-M5-007 evaluates it.
+7. Faces and avatars use YuNet 2023mar (OpenCV Zoo, MIT, 0.23 MB) on the same ONNX Runtime, run in overlapping tiles on the screenshot scaled to 640 pixels wide. Each box grows 1.6 times into a square before it is proposed, so the cover hides hair and the rim of a round avatar. Measured in SNIP-M5-007 ([report](../evaluations/faces-2026-11-22.md)): face recall 1.000, avatar recall 0.980, no false positives, 283 ms median on the emulator. UltraFace had 0.165 false positives per image from tile-edge boxes, and ML Kit missed 22 of 200 avatars.
 
 No LLM runs in the app. Contextual identification (indirect identifiers in conversation text) stays research until there is evidence it works.
 

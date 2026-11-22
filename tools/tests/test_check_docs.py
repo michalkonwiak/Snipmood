@@ -60,6 +60,17 @@ def test_reports_stale_progress_summary(repo_copy: Path) -> None:
     assert any("progress summary for M1" in p for p in problems)
 
 
+def test_reports_duplicate_and_missing_progress_rows(repo_copy: Path) -> None:
+    plan = repo_copy / "plan.md"
+    text = plan.read_text(encoding="utf-8")
+    m1 = next(row for row in text.splitlines() if row.startswith("| M1 |"))
+    m2 = next(row for row in text.splitlines() if row.startswith("| M2 |"))
+    plan.write_text(text.replace(m2, m1), encoding="utf-8")
+    problems, _, _ = check(repo_copy)
+    assert any("lists M1 twice" in p for p in problems)
+    assert any("no row for M2" in p for p in problems)
+
+
 def test_reports_done_task_without_evidence(repo_copy: Path) -> None:
     plan = repo_copy / "plan.md"
     text = plan.read_text(encoding="utf-8")
