@@ -66,7 +66,7 @@ class SmartHideFlowTest {
 			click("Back")
 			click("Smart Hide")
 			compose.waitUntil(20_000) { compose.onAllNodesWithTextCount("1 of 3 · Email") == 1 }
-			compose.onNodeWithText("Checked 6 · Failed 0 · Not checked 3").assertIsDisplayed()
+			compose.onNodeWithText("Checked 7 · Failed 0 · Not checked 2").assertIsDisplayed()
 			compose.onNodeWithText("Reject").performScrollTo().performClick()
 			compose.onNodeWithText("Accept all high-confidence").performScrollTo().performClick()
 			compose.onNodeWithText("1 of 1 · Link").performScrollTo().assertIsDisplayed()

@@ -1,6 +1,7 @@
 # Models bundled in the app for Smart Hide (ADR-0005). FetchModelsTask downloads them at build time and fails on any
-# SHA-256 mismatch. The files are not committed. Apache-2.0, from the official PaddlePaddle Hugging Face repositories.
+# SHA-256 mismatch. The files are not committed. PP-OCRv5 is Apache-2.0 from PaddlePaddle on Hugging Face. YuNet is MIT from OpenCV Zoo on Hugging Face.
 # file sha256 url
 det.onnx a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx
 rec-latin.onnx 7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498 https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.onnx
 rec-latin.yml 0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84 https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.yml
+yunet.onnx 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4 https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx

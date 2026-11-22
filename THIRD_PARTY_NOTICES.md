@@ -25,6 +25,7 @@ Library dependencies are listed in full in SNIP-M0-007. Entries are added here a
 | Model | License | Source |
 |---|---|---|
 | PP-OCRv5 mobile detection | Apache License 2.0 | [PaddlePaddle](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/tree/e6f4fa85f00e168c862bc462aebca69eef9b3d3d) |
+| YuNet 2023mar face detection | MIT | [OpenCV Zoo](https://huggingface.co/opencv/face_detection_yunet/tree/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310) |
 | PP-OCRv5 mobile Latin recognition and dictionary | Apache License 2.0 | [PaddlePaddle](https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/tree/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f) |
 
 Android provides no bundled OCR runtime for these models. The build pins each asset by revision and SHA-256 in `detect/models.lock`. See the [dependency network review](docs/research-and-sources.md#dependency-network-review) for the runtime's telemetry handling.
