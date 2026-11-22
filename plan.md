@@ -1314,7 +1314,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 
 ### SNIP-M10-003: Trash and zoom gestures
 
-- Status: IN_PROGRESS
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M10-002
 - Objective: Delete a cover by dropping it on a trash, and zoom with a double tap as well as a pinch.
@@ -1328,7 +1328,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - Security and privacy: Deleting a cover is an ordinary undoable command, so the export follows the document as before.
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md#editor-interactions), [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md)
-- Evidence: pending
+- Evidence: `TrashZone`, `isOverTrash`, and the trash branch of `finish` in `core/EditorGesture.kt`. `ViewTransform.zoomedTo` and `doubleTapZoom`. `EditorCanvas` draws the trash while a cover is dragged, ticks when the cover reaches it, animates double-tap zoom in 260 ms, and shows "Fit to screen" while zoomed in. Strings in English and Polish ("Dopasuj"). `EditorGestureTest` 21 of 21 and `ViewTransformTest` 7 of 7. `EditorCanvasTest` 14 of 14: a drop on the trash gives one `RemoveRegion`, a double tap zooms to 250% without an edit and "Fit to screen" returns to 100%, a pinch zooms past 300%, and goldens `EditorTrashShown` and `EditorTrashActive` were reviewed. Negative control: passing no trash to `finish` makes the trash test fail. Local verification of `b67aa94` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean. `connectedDebugAndroidTest` on `snip36`: 43 tests, 0 failures, including `aCoverDroppedOnTheTrashIsGoneAndUndoBringsItBack` with real touch input. The emulator ran out of memory once during `gradle check`, and the instrumented suite was rerun on its own.
 
 ## Risks and blockers
 
@@ -1378,6 +1378,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 3 | 2 | 1 | 0 | 0 |
+| M10 | 3 | 3 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M10-003, then SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
