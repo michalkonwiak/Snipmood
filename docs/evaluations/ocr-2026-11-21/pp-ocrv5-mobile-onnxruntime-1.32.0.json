@@ -1,0 +1,96 @@
+{
+ "detector": "pp-ocrv5-mobile-onnxruntime-1.32.0",
+ "iou_threshold": 0.5,
+ "coverage_threshold": 0.9,
+ "categories": [
+  {
+   "category": "AVATAR",
+   "true_positives": 0,
+   "false_negatives": 200,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.0,
+   "precision": null,
+   "false_negative_rate": 1.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "DISPLAY_NAME",
+   "true_positives": 0,
+   "false_negatives": 200,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.0,
+   "precision": null,
+   "false_negative_rate": 1.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "EMAIL",
+   "true_positives": 248,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "HANDLE",
+   "true_positives": 246,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "INVITE_LINK",
+   "true_positives": 251,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "PHONE",
+   "true_positives": 172,
+   "false_negatives": 96,
+   "false_positives": 96,
+   "images": 200,
+   "recall": 0.6417910447761194,
+   "precision": 0.6417910447761194,
+   "false_negative_rate": 0.35820895522388063,
+   "false_positives_per_image": 0.48
+  },
+  {
+   "category": "URL",
+   "true_positives": 273,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  }
+ ],
+ "character_error_rate": {
+  "all": {
+   "characters": 75969,
+   "errors": 3096,
+   "cer": 0.04075346522923824
+  },
+  "polish_diacritics": {
+   "characters": 49077,
+   "errors": 3062,
+   "cer": 0.062391751737066244
+  }
+ }
+}

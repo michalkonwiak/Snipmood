@@ -726,7 +726,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M5-002: OCR candidate evaluation
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M5-001, SNIP-M4-005
 - Objective: Run the OCR candidates on the reference device against the dataset and choose one.
@@ -740,7 +740,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Record every candidate's network behavior in [docs/research-and-sources.md](docs/research-and-sources.md#dependency-network-review).
 - Done when: project DoD.
 - References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
-- Evidence: pending
+- Evidence: Report in [docs/evaluations/ocr-2026-11-21.md](docs/evaluations/ocr-2026-11-21.md), `snipmood-eval` JSON for each engine next to it. New `:ocrbench` Android library (benchmark only, not a dependency of `app`) with `MlKitOcr` and `PaddleOcr` (DB detection postprocess, CTC decode, word boxes) and an instrumented `OcrBenchmark`. `tools/device/run_ocr_bench.sh` streams a dataset into the test app's private storage with `run-as`, because the app cannot read files that `adb push` puts in its external folder (`EACCES`). Models are pinned in `ocrbench/models.lock` and fetched with SHA-256 checks. `snipmood-eval` gains CER for all lines and for lines with Polish letters. Run on `snip36` (API 36 emulator), 200 images, with network permissions and telemetry components removed from the test manifest. The Latin PP-OCRv5 pair: recall 1.000 for email, URL, invite link, and handle, international phones 174 of 174, CER 0.003 on Polish lines, 480 ms median, 264 MB peak PSS. ML Kit: 0.896 to 1.000, CER 0.014, 623 ms. General PP-OCRv5: CER 0.062 on Polish lines. UK national phones score 0 of 94 on every engine because of the matcher region, not OCR. Three findings changed the work. First, `snipmood-synth` had no Polish letters at all, so it was fixed (generator version 2) before the CER numbers meant anything. Second, PP-OCR word boxes cut half a glyph at each end. Third, ONNX Runtime 1.32.0 ships Microsoft 1DS telemetry, and ML Kit ships `datatransport` metrics. Both run without `INTERNET` once their components are removed, recorded in [docs/research-and-sources.md](docs/research-and-sources.md#dependency-network-review). Size estimate for the chosen pair: about 25.5 MB compressed for one arm64 split. ADR-0005 is Accepted. Tests in `tools`: 27 pass, two new for CER (edit distance, split lines joined by position), and the synth line test now picks the line at the label's height, because a repeated fake identifier made it check the wrong line. `./gradlew check` passes. Deviations: measured on the emulator because the reference device is not chosen (SNIP-M0-001), so latency and memory are relative only. Tesseract was not run (JitPack only). Face detection moved to SNIP-M5-007.
 
 ### SNIP-M5-003: Deterministic matchers
 
@@ -770,8 +770,8 @@ A task is `DONE` only when all of these hold:
 - Scope: `detect` module, bundled model with hash lock, `DetectionRun` states, timeouts.
 - Out of scope: Review UI.
 - Modules: `detect`, `core`
-- Guidance: A detector failure produces `Failed` coverage, never an empty finding list.
-- Acceptance criteria: Coverage correct when a detector throws or times out. Merged manifest still has no permissions.
+- Guidance: A detector failure produces `Failed` coverage, never an empty finding list. Use the engine chosen in [ADR-0005](docs/adr/0005-local-ai-strategy.md) and port `PaddleOcr` from `:ocrbench`, keeping the half-character word box extension. Remove the ONNX Runtime telemetry provider and call `OrtEnvironment.setTelemetry(false)`. Decide how phone numbers in another country's national format are matched: the evaluation missed all UK national numbers with region PL.
+- Acceptance criteria: Coverage correct when a detector throws or times out. Merged manifest still has no permissions and no `ai.onnxruntime.TelemetryInitializer`. `bundletool get-size total` stays under the M5 target.
 - Tests: T-DET-COVERAGE, T-SEC-MANIFEST.
 - Security and privacy: ADR-0002.
 - Done when: project DoD.
@@ -814,6 +814,24 @@ A task is `DONE` only when all of these hold:
 - References: [domain.md](domain.md#privacyrule-my-identity)
 - Evidence: pending
 
+
+### SNIP-M5-007: Face and avatar detector evaluation
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M5-002
+- Objective: Measure on-device face and avatar detection candidates and choose one, or record that none fits.
+- Value: Avatars and faces are a high-risk category (recall target 0.90) that SNIP-M5-002 did not cover.
+- Scope: Candidates that run on ONNX Runtime or LiteRT with open weights, plus ML Kit face detection as a baseline. Recall and false positives on the `AVATAR` labels, latency, memory, size, network behavior without `INTERNET`. Synthetic faces only.
+- Out of scope: Shipping integration. Recognizing who a face belongs to.
+- Modules: `ocrbench`, `tools/`
+- Guidance: Reuse `run_ocr_bench.sh` and `snipmood-eval`. The synthetic avatars are drawn circles, so add generated synthetic faces to `snipmood-synth` first, never real photos.
+- Acceptance criteria: Report with numbers for each candidate. ADR-0005 updated with the face decision.
+- Tests: Eval reports stored.
+- Security and privacy: Record every candidate's network behavior in [docs/research-and-sources.md](docs/research-and-sources.md#dependency-network-review).
+- Done when: project DoD.
+- References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: pending
 ---
 
 ## M6: Security and public beta
@@ -961,6 +979,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | One render pipeline. Redaction is solid fill only and runs before scaling. | [ADR-0003](docs/adr/0003-image-processing-pipeline.md) |
 | 2026-11-21 | Session copy in `noBackupFilesDir`, 24-hour sweep, no project history. | [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md) |
 | 2026-11-21 | Smart Hide runtime chosen by measurement in M5 (proposed). | [ADR-0005](docs/adr/0005-local-ai-strategy.md) |
+| 2026-11-21 | Smart Hide text recognition uses PP-OCRv5 mobile detection with the Latin recognizer on ONNX Runtime, with its telemetry removed. ML Kit is a baseline only. Face detection moves out of SNIP-M5-002 into the new SNIP-M5-007. | [ADR-0005](docs/adr/0005-local-ai-strategy.md), SNIP-M5-002 |
 | 2026-11-21 | Walking-skeleton export moved into M1 so export security tests run from the first exportable build. | This file, M1 |
 | 2026-11-21 | Provisional application id `io.github.michalkonwiak.snipmood`, based on the owner's GitHub account. SNIP-M0-001 confirms or replaces it. | SNIP-M0-002 |
 | 2026-11-21 | `compileSdk` 37.1, because current AndroidX libraries require it. `targetSdk` stays 36. | [ADR-0001](docs/adr/0001-technology-stack.md) |
@@ -977,7 +996,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
-| M5 | 6 | 2 | 0 | 0 | 4 |
+| M5 | 7 | 3 | 0 | 0 | 4 |
 | M6 | 7 | 0 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M5-002. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M5-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

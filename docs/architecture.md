@@ -25,6 +25,7 @@ app ──▶ render ──▶ core
  └──────────────────┘
 detect (M5) ──▶ core
 app ──▶ detect (M5)
+ocrbench ──▶ core
 ```
 
 Arrows point from the dependent module to its dependency. `core` depends on nothing in the project and on no Android API.
@@ -50,6 +51,7 @@ This is three modules, not nine layers. A concern gets its own module only when 
 - Only the session store in `app` creates or deletes files under `sessions/` and `exports/`.
 - Share and save functions accept `ExportArtifact`. No public function accepts a source `Bitmap` or source file and returns a URI.
 - View models hold `SessionState` and send `EditCommand` to `core`. Compose code does not compute geometry. It calls `ViewTransform`.
+- `ocrbench` is a benchmark library for OCR candidates. No module depends on it, so its dependencies, including ML Kit and its telemetry, never reach the app. Its test manifest removes network permissions so candidates run as they would ship.
 
 ## Runtime flow
 
@@ -94,6 +96,7 @@ docs/                Explanations, strategies, ADRs
 app/                 Android application module
 render/              Android library: decode, execute, encode
 core/                Kotlin JVM library: domain
+ocrbench/            Android library: OCR candidate benchmark, never shipped
 tools/               Python tools (uv project), docs checker
 fixtures/            Synthetic test images and their generators' outputs
 .github/workflows/   CI

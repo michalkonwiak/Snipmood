@@ -1,0 +1,96 @@
+{
+ "detector": "mlkit-text-recognition-16.0.1-bundled",
+ "iou_threshold": 0.5,
+ "coverage_threshold": 0.9,
+ "categories": [
+  {
+   "category": "AVATAR",
+   "true_positives": 0,
+   "false_negatives": 200,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.0,
+   "precision": null,
+   "false_negative_rate": 1.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "DISPLAY_NAME",
+   "true_positives": 0,
+   "false_negatives": 200,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.0,
+   "precision": null,
+   "false_negative_rate": 1.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "EMAIL",
+   "true_positives": 237,
+   "false_negatives": 11,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.9556451612903226,
+   "precision": 1.0,
+   "false_negative_rate": 0.04435483870967738,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "HANDLE",
+   "true_positives": 240,
+   "false_negatives": 6,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.975609756097561,
+   "precision": 1.0,
+   "false_negative_rate": 0.024390243902439046,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "INVITE_LINK",
+   "true_positives": 225,
+   "false_negatives": 26,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.896414342629482,
+   "precision": 1.0,
+   "false_negative_rate": 0.10358565737051795,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "PHONE",
+   "true_positives": 175,
+   "false_negatives": 93,
+   "false_positives": 92,
+   "images": 200,
+   "recall": 0.6529850746268657,
+   "precision": 0.6554307116104869,
+   "false_negative_rate": 0.3470149253731343,
+   "false_positives_per_image": 0.46
+  },
+  {
+   "category": "URL",
+   "true_positives": 273,
+   "false_negatives": 0,
+   "false_positives": 9,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 0.9680851063829787,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.045
+  }
+ ],
+ "character_error_rate": {
+  "all": {
+   "characters": 75969,
+   "errors": 834,
+   "cer": 0.010978162145085495
+  },
+  "polish_diacritics": {
+   "characters": 49077,
+   "errors": 681,
+   "cer": 0.013876153799131976
+  }
+ }
+}

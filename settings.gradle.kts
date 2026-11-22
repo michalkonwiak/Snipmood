@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "snipmood"
 
-include(":core", ":render", ":app")
+include(":core", ":render", ":app", ":ocrbench")

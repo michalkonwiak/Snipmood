@@ -10,7 +10,7 @@ This is the risk register for Snipmood. [plan.md](../plan.md#risks-and-blockers)
 | A-2 | The creative templates are the main reason users would install the app, and privacy is the reason they keep using it. | Same study. Ask which feature they would miss. | Unverified |
 | A-3 | Mid-range phones can hold a 25 MP source plus copies in memory during export. | SNIP-M4-004 memory measurement. | Unverified |
 | A-4 | Robolectric native graphics can run `ImageDecoder` and `Bitmap.compress` for JVM render tests. | SNIP-M0-006 spike. | Verified 2026-11-21 on Linux with Robolectric 4.18.1, SDK 36 |
-| A-5 | An open-source OCR model reaches the recall targets on screenshot text. | SNIP-M5-002 evaluation. | Unverified |
+| A-5 | An open-source OCR model reaches the recall targets on screenshot text. | SNIP-M5-002 evaluation. | Holds on synthetic screenshots: the Latin PP-OCRv5 pair scores recall 1.000 on emails, URLs, invite links, and handles ([report](evaluations/ocr-2026-11-21.md)). Unverified on real screenshots. |
 | A-6 | Users understand that solid blocks hide content, and do not ask for blur. | M6 usability test. | Unverified |
 | A-7 | The Photo Picker backport is present on most API 28 to 29 devices with Google Play services. AndroidX falls back to `ACTION_OPEN_DOCUMENT` otherwise. | Device matrix row E1. | Partly verified (documented behavior, checked 2026-11-21) |
 | A-8 | Android 9 and later covers enough active devices in the target group. | Check current distribution data before M6. | Unverified |

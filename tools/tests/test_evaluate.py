@@ -1,7 +1,7 @@
 from hypothesis import given
 from hypothesis import strategies as st
 
-from snipmood_tools.evaluate import Box, coverage, iou, score
+from snipmood_tools.evaluate import Box, character_error_rates, coverage, edit_distance, iou, score
 
 coordinate = st.integers(min_value=0, max_value=500)
 
@@ -60,3 +60,19 @@ def test_one_finding_cannot_match_two_labels() -> None:
     findings = {"a.png": [("EMAIL", (0, 0, 50, 20))]}
     result = score(labels, findings)
     assert (result["EMAIL"].true_positives, result["EMAIL"].false_negatives) == (1, 1)
+
+
+def test_edit_distance_counts_insertions_deletions_and_substitutions() -> None:
+    assert edit_distance("kitten", "sitting") == 3
+    assert edit_distance("", "abc") == 3
+    assert edit_distance("same", "same") == 0
+
+
+def test_cer_joins_split_lines_and_counts_missing_text() -> None:
+    truth = {"a.png": [("Zażółć gęślą", (0, 0, 200, 20)), ("hello", (0, 40, 100, 60))]}
+    recognized = {"a.png": [("gęślą", (110, 0, 200, 20)), ("Zazolc", (0, 0, 100, 20))]}
+    rates = character_error_rates(truth, recognized)
+    assert rates["polish_diacritics"].errors == 4
+    assert rates["polish_diacritics"].characters == 12
+    assert rates["all"].errors == 4 + 5
+    assert rates["all"].cer == 9 / 17

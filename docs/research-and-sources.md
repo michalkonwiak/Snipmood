@@ -43,8 +43,10 @@ These were written from general knowledge, not from a source checked during this
 
 ## Dependency network review
 
-Record every dependency that contains network code or merges a network permission into the manifest, and how the app handles it. The list is empty because there are no dependencies yet.
-
+Record every dependency that contains network code or merges a network permission into the manifest, and how the app handles it. 
 | Dependency | Version | Network behavior | Handling | Checked |
 |---|---|---|---|---|
 | `com.googlecode.libphonenumber:libphonenumber` | 9.0.44 | None. A pure Java library with bundled metadata, and it makes no network calls. | Used in `core` by `TextMatchers`. | 2026-11-21 |
+| `com.microsoft.onnxruntime:onnxruntime-android` | 1.32.0 | Microsoft 1DS telemetry to `https://mobile.events.data.microsoft.com/OneCollector/1.0`. The AAR merges `INTERNET`, `ACCESS_NETWORK_STATE`, and the `ai.onnxruntime.TelemetryInitializer` provider, which starts the Java HTTP client at process start. | Benchmark only for now (`:ocrbench`). The shipped engine removes the provider and both permissions with `tools:node="remove"` and calls `OrtEnvironment.setTelemetry(false)` ([ADR-0005](adr/0005-local-ai-strategy.md)). Verified: with the provider removed, the native library logs that telemetry is unavailable, and inference works. | 2026-11-21 |
+| `com.google.mlkit:text-recognition` | 16.0.1 | Usage and performance metrics to Google through `com.google.android.datatransport` (`transport-backend-cct` 2.3.3, `transport-runtime` 2.2.6), which merge `INTERNET`, `ACCESS_NETWORK_STATE`, two services, and a receiver. | Benchmark baseline only, never shipped. With the components removed it logs "Transport backend 'cct' is not registered" about every 30 seconds and still recognizes text. | 2026-11-21 |
+| PP-OCRv5 models (`PP-OCRv5_mobile_det`, `latin_PP-OCRv5_mobile_rec`, `PP-OCRv5_mobile_rec`) | Hugging Face commits pinned in `ocrbench/models.lock` | None. ONNX files are data. | Downloaded by `tools/device/fetch_ocr_models.sh` and checked by SHA-256. Not committed. | 2026-11-21 |

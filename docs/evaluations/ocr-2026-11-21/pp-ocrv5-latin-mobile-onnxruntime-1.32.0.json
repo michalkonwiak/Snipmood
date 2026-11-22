@@ -1,0 +1,96 @@
+{
+ "detector": "pp-ocrv5-latin-mobile-onnxruntime-1.32.0",
+ "iou_threshold": 0.5,
+ "coverage_threshold": 0.9,
+ "categories": [
+  {
+   "category": "AVATAR",
+   "true_positives": 0,
+   "false_negatives": 200,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.0,
+   "precision": null,
+   "false_negative_rate": 1.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "DISPLAY_NAME",
+   "true_positives": 0,
+   "false_negatives": 200,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.0,
+   "precision": null,
+   "false_negative_rate": 1.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "EMAIL",
+   "true_positives": 248,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "HANDLE",
+   "true_positives": 246,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "INVITE_LINK",
+   "true_positives": 251,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "PHONE",
+   "true_positives": 174,
+   "false_negatives": 94,
+   "false_positives": 94,
+   "images": 200,
+   "recall": 0.6492537313432836,
+   "precision": 0.6492537313432836,
+   "false_negative_rate": 0.35074626865671643,
+   "false_positives_per_image": 0.47
+  },
+  {
+   "category": "URL",
+   "true_positives": 273,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  }
+ ],
+ "character_error_rate": {
+  "all": {
+   "characters": 75969,
+   "errors": 169,
+   "cer": 0.00222459160973555
+  },
+  "polish_diacritics": {
+   "characters": 49077,
+   "errors": 158,
+   "cer": 0.003219430690547507
+  }
+ }
+}
