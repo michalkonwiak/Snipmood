@@ -81,4 +81,20 @@ class ViewTransformTest {
 			assertTrue(abs(sourceBack.x - sourcePoint.x) <= 1f && abs(sourceBack.y - sourcePoint.y) <= 1f, "$sourcePoint -> $sourceBack")
 		}
 	}
+
+	@Test
+	fun `a double tap zooms in on the tapped point, and a second one fits the image again`() {
+		val fit = ViewTransform.fit(source, viewport)
+		val tap = ViewPoint(300f, 500f)
+		assertEquals(ViewTransform.DOUBLE_TAP_ZOOM, fit.doubleTapZoom())
+		val zoomed = fit.zoomedTo(fit.doubleTapZoom(), tap)
+		assertEquals(2.5f, zoomed.zoom, 1e-4f)
+		// The tapped content stays under the finger.
+		val before = fit.toContent(tap)
+		val after = zoomed.toContent(tap)
+		assertEquals(before.x, after.x, 0.5f)
+		assertEquals(before.y, after.y, 0.5f)
+		assertEquals(1f, zoomed.doubleTapZoom())
+		assertEquals(fit, zoomed.zoomedTo(zoomed.doubleTapZoom(), tap))
+	}
 }

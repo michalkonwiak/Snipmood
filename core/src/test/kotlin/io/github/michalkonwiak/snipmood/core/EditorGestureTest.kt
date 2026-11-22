@@ -173,4 +173,29 @@ class EditorGestureTest {
 		val result = beginGesture(story, null, projection, start, rules).movedTo(end).finish(story, projection, rules, fill) { RegionId("t") }
 		assertEquals(rect(200, 400, 600, 800), ((result as GestureResult.Command).command as EditCommand.AddRegion).rect)
 	}
+
+	private val trash = TrashZone(ViewPoint(250f, 940f), radius = 40f)
+
+	@Test
+	fun `dropping a dragged cover on the trash deletes it`() {
+		val gesture = beginGesture(doc, null, transform, ViewPoint(100f, 150f), rules).movedTo(ViewPoint(260f, 930f))
+		assertTrue(gesture.isOverTrash(trash, rules))
+		assertEquals(GestureResult.Command(EditCommand.RemoveRegion(a)), gesture.finish(doc, transform, rules, fill, trash) { RegionId("x") })
+	}
+
+	@Test
+	fun `a cover dropped next to the trash only moves`() {
+		val gesture = beginGesture(doc, null, transform, ViewPoint(100f, 150f), rules).movedTo(ViewPoint(250f, 880f))
+		assertEquals(false, gesture.isOverTrash(trash, rules))
+		assertTrue((gesture.finish(doc, transform, rules, fill, trash) { RegionId("x") } as GestureResult.Command).command is EditCommand.UpdateRegion)
+	}
+
+	@Test
+	fun `drawing or resizing over the trash never deletes`() {
+		val drawn = beginGesture(doc, null, transform, ViewPoint(240f, 800f), rules).movedTo(ViewPoint(250f, 940f))
+		assertEquals(false, drawn.isOverTrash(trash, rules))
+		assertTrue((drawn.finish(doc, transform, rules, fill, trash) { RegionId("x") } as GestureResult.Command).command is EditCommand.AddRegion)
+		val resized = beginGesture(doc, a, transform, ViewPoint(150f, 200f), rules).movedTo(ViewPoint(250f, 940f))
+		assertEquals(false, resized.isOverTrash(trash, rules))
+	}
 }

@@ -165,4 +165,5 @@
 	<string name="settings">Ustawienia</string>
 	<string name="language">Język</string>
 	<string name="language_system">Jak w telefonie</string>
+	<string name="zoom_fit">Dopasuj</string>
 </resources>

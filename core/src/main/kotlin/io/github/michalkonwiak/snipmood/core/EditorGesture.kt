@@ -41,6 +41,19 @@ sealed interface GestureResult {
  */
 data class GestureRules(val handleRadius: Float, val tapSlop: Float, val minSize: Float = 0f)
 
+/** The trash shown while a cover is dragged: dropping the cover with the finger inside it deletes the cover. */
+data class TrashZone(val center: ViewPoint, val radius: Float) {
+	fun contains(point: ViewPoint): Boolean {
+		val dx = point.x - center.x
+		val dy = point.y - center.y
+		return dx * dx + dy * dy <= radius * radius
+	}
+}
+
+/** True while a cover is dragged with the finger over the trash, so letting go would delete it. */
+fun Gesture.isOverTrash(trash: TrashZone?, rules: GestureRules): Boolean =
+	this is Gesture.Move && trash != null && !isTap(rules) && trash.contains(currentView)
+
 /**
  * Decides what a finger that lands at [at] will do (ADR-0009). A handle of the selected cover resizes it. Otherwise a
  * finger on any cover moves it, the selected one first, then the topmost. Anywhere else, it draws a new cover.
@@ -117,8 +130,10 @@ fun Gesture.finish(
 	projection: EditorProjection,
 	rules: GestureRules,
 	fill: OpaqueColor,
+	trash: TrashZone? = null,
 	newId: () -> RegionId,
 ): GestureResult {
+	if (this is Gesture.Move && isOverTrash(trash, rules)) return GestureResult.Command(EditCommand.RemoveRegion(region.id))
 	if (isTap(rules)) {
 		val point = projection.toSource(startView)
 		return GestureResult.Select(document.redactions.lastOrNull { it.rect.contains(point) }?.id)

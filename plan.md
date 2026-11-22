@@ -1312,6 +1312,24 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
 - Evidence: `beginGesture`, `handleAt`, `handlePoint`, and the resize with a minimum size in `core/EditorGesture.kt`. `Previews.render` leaves covers out and `Previews.burned` keeps them for the resume thumbnail. `EditorCanvas` draws covers from the document, the live rect under the finger, and eight handles. `MainViewModel` selects the region a gesture returns and skips the preview render when only covers changed. `EditorGestureTest` 18 of 18, including one drag moving an unselected cover, each of the eight handles, a handle grabbed outside the cover, and the 16 dp minimum. `ImportSourceTest`: the editor preview has no burned cover, and the resume thumbnail has one. Editor goldens `OpenScreenshot`, `OpenScreenshotLight`, and `WideEditorLight` re-recorded and reviewed: the cover is solid with eight handles. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0 on `a170c51`, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean. `connectedDebugAndroidTest` on `snip36` on `4dfcad0`: 42 tests, 0 failures. The new `aCoverMovesWithOneDragAndResizesFromItsEdge` draws a cover, deselects it, moves it with one drag, narrows it from its right edge, and widens it until it stops at the image edge, each checked in the exported PNG. Its first run failed because the test expected widening past the image edge. The cover stopped at the edge, which is correct, so the test now narrows first.
 
+### SNIP-M10-003: Trash and zoom gestures
+
+- Status: IN_PROGRESS
+- Priority: P0
+- Depends on: SNIP-M10-002
+- Objective: Delete a cover by dropping it on a trash, and zoom with a double tap as well as a pinch.
+- Value: The owner asked for the most comfortable editor possible after testing on a phone.
+- Scope: A trash target shown while a cover is dragged, with hover feedback and a haptic tick, that deletes the cover on drop. A double tap that zooms in on the tapped point or back to fit, animated. A "Fit to screen" button while zoomed in.
+- Out of scope: One-finger pan, snapping, multi-select.
+- Modules: `core`, `app`
+- Guidance: The drop decision lives in `core` (`TrashZone`, `isOverTrash`, `finish`). The zoom target lives in `ViewTransform`.
+- Acceptance criteria: Dropping a dragged cover on the trash deletes it, and Undo restores it. Drawing or resizing over the trash never deletes. A double tap zooms to 2.5 times and a second one fits again. A pinch still never edits.
+- Tests: `EditorGestureTest`, `ViewTransformTest`, `EditorCanvasTest` with trash goldens, and an instrumented test that drops a cover on the trash and checks the export.
+- Security and privacy: Deleting a cover is an ordinary undoable command, so the export follows the document as before.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#editor-interactions), [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md)
+- Evidence: pending
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1360,6 +1378,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 2 | 2 | 0 | 0 | 0 |
+| M10 | 3 | 2 | 1 | 0 | 0 |
 
-Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M10-003, then SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

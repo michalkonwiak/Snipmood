@@ -2,6 +2,12 @@ package io.github.michalkonwiak.snipmood.editor
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -62,12 +68,23 @@ import io.github.michalkonwiak.snipmood.core.ViewTransform
 import io.github.michalkonwiak.snipmood.core.ViewportSize
 import io.github.michalkonwiak.snipmood.core.Handle
 import io.github.michalkonwiak.snipmood.core.RedactionRegion
+import io.github.michalkonwiak.snipmood.core.TrashZone
 import io.github.michalkonwiak.snipmood.core.beginGesture
+import io.github.michalkonwiak.snipmood.core.isOverTrash
+import io.github.michalkonwiak.snipmood.core.isTap
 import io.github.michalkonwiak.snipmood.core.handlePoint
 import io.github.michalkonwiak.snipmood.core.currentRect
 import io.github.michalkonwiak.snipmood.core.finish
 import io.github.michalkonwiak.snipmood.core.movedTo
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 
 @Composable
 fun EditorCanvas(
@@ -96,6 +113,22 @@ fun EditorCanvas(
 	var viewport by remember { mutableStateOf<ViewportSize?>(null) }
 	var transform by remember(content, viewport) { mutableStateOf(viewport?.let { ViewTransform.fit(content, it) }) }
 	var gesture by remember { mutableStateOf<Gesture?>(null) }
+	val scope = rememberCoroutineScope()
+	var zoomAnimation by remember { mutableStateOf<Job?>(null) }
+	// The trash sits at the bottom middle of the canvas and appears only while a cover is dragged.
+	val trash = viewport?.takeIf { coverActions }?.let { v -> with(density) { TrashZone(ViewPoint(v.width / 2f, v.height - 64.dp.toPx()), 44.dp.toPx()) } }
+	val currentTrash by rememberUpdatedState(trash)
+	var overTrash by remember { mutableStateOf(false) }
+	/** Zooms smoothly to [target], keeping [focus] still. A pinch cancels it. */
+	fun animateZoom(target: Float, focus: ViewPoint) {
+		val start = transform ?: return
+		zoomAnimation?.cancel()
+		zoomAnimation = scope.launch {
+			animate(0f, 1f, animationSpec = tween(260)) { t, _ ->
+				transform = start.zoomedTo(start.zoom * (target / start.zoom).pow(t), focus)
+			}
+		}
+	}
 	val currentDocument by rememberUpdatedState(document)
 	val currentSelected by rememberUpdatedState(selected)
 	val currentFill by rememberUpdatedState(fill)
@@ -138,74 +171,107 @@ fun EditorCanvas(
 			}
 		}
 	}
-	Canvas(
-		modifier
-			.handleGestureExclusion(0) { handleZones }
-			.handleGestureExclusion(1) { handleZones }
-			.handleGestureExclusion(2) { handleZones }
-			.handleGestureExclusion(3) { handleZones }
-			.clipToBounds()
-			.onSizeChanged { size ->
-				if (size.width > 0 && size.height > 0) viewport = ViewportSize(size.width.toFloat(), size.height.toFloat())
+	Box(modifier) {
+		Canvas(
+			Modifier
+				.matchParentSize()
+				.handleGestureExclusion(0) { handleZones }
+				.handleGestureExclusion(1) { handleZones }
+				.handleGestureExclusion(2) { handleZones }
+				.handleGestureExclusion(3) { handleZones }
+				.clipToBounds()
+				.onSizeChanged { size ->
+					if (size.width > 0 && size.height > 0) viewport = ViewportSize(size.width.toFloat(), size.height.toFloat())
+				}
+				.pointerInput(rules, template, editingEnabled) {
+					detectEditorGestures(
+						onTransform = { centroid, pan, zoom ->
+							zoomAnimation?.cancel()
+							transform = transform?.zoomedBy(zoom, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
+						},
+						onDoubleTap = { at -> transform?.let { animateZoom(it.doubleTapZoom(), ViewPoint(at.x, at.y)) } },
+						onEditStart = { at ->
+							gesture = transform?.takeIf { editingEnabled }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
+						},
+						onEditDrag = {
+							// A light tick when a cover or handle is picked up, so the finger knows it has hold of it.
+							if (gesture is Gesture.Move || gesture is Gesture.Resize) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+						},
+						onEditMove = { at ->
+							val moved = gesture?.movedTo(ViewPoint(at.x, at.y))
+							gesture = moved
+							val over = moved?.isOverTrash(currentTrash, rules) == true
+							// A tick when the cover reaches the trash, so letting go is a clear decision.
+							if (over && !overTrash) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+							overTrash = over
+						},
+						onEditEnd = {
+							val g = gesture
+							val t = transform
+							gesture = null
+							overTrash = false
+							if (g != null && t != null) {
+								currentOnGesture(g.finish(currentDocument, projectionOf(t, currentDocument, template), rules, currentFill, currentTrash) { RegionId.random() })
+							}
+						},
+						onEditCancel = {
+							gesture = null
+							overTrash = false
+						},
+					)
+				}
+				.semantics {
+					contentDescription = description
+					stateDescription = "$zoomLabel. $coversLabel"
+					customActions = actions
+				},
+		) {
+			val t = transform ?: return@Canvas
+			val projection = projectionOf(t, document, template)
+			withTransform({
+				translate(t.offsetX, t.offsetY)
+				scale(t.scale * content.width / rendered.width, t.scale * content.height / rendered.height, pivot = Offset.Zero)
+			}) {
+				drawImage(image, filterQuality = if (t.zoom > 2f) FilterQuality.None else FilterQuality.Low)
 			}
-			.pointerInput(rules, template, editingEnabled) {
-				detectEditorGestures(
-					onTransform = { centroid, pan, zoom ->
-						transform = transform?.zoomedBy(zoom, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
-					},
-					onEditStart = { at ->
-						gesture = transform?.takeIf { editingEnabled }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
-					},
-					onEditDrag = {
-						// A light tick when a cover or handle is picked up, so the finger knows it has hold of it.
-						if (gesture is Gesture.Move || gesture is Gesture.Resize) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-					},
-					onEditMove = { at -> gesture = gesture?.movedTo(ViewPoint(at.x, at.y)) },
-					onEditEnd = {
-						val g = gesture
-						val t = transform
-						gesture = null
-						if (g != null && t != null) {
-							currentOnGesture(g.finish(currentDocument, projectionOf(t, currentDocument, template), rules, currentFill) { RegionId.random() })
-						}
-					},
-					onEditCancel = { gesture = null },
-				)
+			if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, it.rect) }
+			for (finding in findings) {
+				val visible = finding.rect.intersect(projection.mapping.crop) ?: continue
+				val (offset, size) = viewportRect(projection, visible)
+				val width = if (finding.id == focusedFinding) 4.dp.toPx() else 2.dp.toPx()
+				drawRect(Color.Black, offset, size, style = Stroke(width))
+				drawRect(Color.White, offset, size, style = Stroke(width / 2))
 			}
-			.semantics {
-				contentDescription = description
-				stateDescription = "$zoomLabel. $coversLabel"
-				customActions = actions
-			},
-	) {
-		val t = transform ?: return@Canvas
-		val projection = projectionOf(t, document, template)
-		withTransform({
-			translate(t.offsetX, t.offsetY)
-			scale(t.scale * content.width / rendered.width, t.scale * content.height / rendered.height, pivot = Offset.Zero)
-		}) {
-			drawImage(image, filterQuality = if (t.zoom > 2f) FilterQuality.None else FilterQuality.Low)
+			val g = gesture
+			val moving = (g as? Gesture.Move)?.region?.id ?: (g as? Gesture.Resize)?.region?.id
+			val live = g?.currentRect(projection, rules)
+			val visible = projection.mapping.crop
+			val dropping = g?.isOverTrash(trash, rules) == true
+			// Covers are solid on screen as in the export. The one under the finger is drawn at its live place, and is
+			// hidden while it is over the trash, which lights up instead.
+			for (cover in covers) {
+				if (cover.id == moving && dropping) continue
+				val rect = if (cover.id == moving && live != null) live else cover.rect
+				rect.intersect(visible)?.let { drawCover(projection, it, Color(cover.fill().argb)) }
+			}
+			if (g is Gesture.Draw && live != null) live.intersect(visible)?.let { drawCover(projection, it, Color(currentFill.argb)) }
+			val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
+			if (outlined != null && !dropping) drawSelection(projection, outlined)
+			if (g is Gesture.Move && trash != null && !g.isTap(rules)) drawTrash(trash, dropping)
 		}
-		if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, it.rect) }
-		for (finding in findings) {
-			val visible = finding.rect.intersect(projection.mapping.crop) ?: continue
-			val (offset, size) = viewportRect(projection, visible)
-			val width = if (finding.id == focusedFinding) 4.dp.toPx() else 2.dp.toPx()
-			drawRect(Color.Black, offset, size, style = Stroke(width))
-			drawRect(Color.White, offset, size, style = Stroke(width / 2))
+		val zoomed = (transform?.zoom ?: 1f) > 1.05f
+		if (zoomed) {
+			// Back to the whole image in one tap; a double tap on the image does the same.
+			Surface(
+				onClick = { animateZoom(1f, ViewPoint((viewport?.width ?: 0f) / 2f, (viewport?.height ?: 0f) / 2f)) },
+				modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+				shape = MaterialTheme.shapes.small,
+				color = Color(0xE6151515),
+				contentColor = Color.White,
+			) {
+				Text(stringResource(R.string.zoom_fit), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+			}
 		}
-		val g = gesture
-		val moving = (g as? Gesture.Move)?.region?.id ?: (g as? Gesture.Resize)?.region?.id
-		val live = g?.currentRect(projection, rules)
-		val visible = projection.mapping.crop
-		// Covers are solid on screen as in the export. The one under the finger is drawn at its live place.
-		for (cover in covers) {
-			val rect = if (cover.id == moving && live != null) live else cover.rect
-			rect.intersect(visible)?.let { drawCover(projection, it, Color(cover.fill().argb)) }
-		}
-		if (g is Gesture.Draw && live != null) live.intersect(visible)?.let { drawCover(projection, it, Color(currentFill.argb)) }
-		val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
-		if (outlined != null) drawSelection(projection, outlined)
 	}
 }
 
@@ -237,6 +303,29 @@ private fun DrawScope.dimOutside(projection: EditorProjection, rect: PixelRect) 
 	drawRect(shade, Offset(0f, offset.y + size.height), Size(this.size.width, this.size.height - offset.y - size.height))
 	drawRect(shade, Offset(0f, offset.y), Size(offset.x, size.height))
 	drawRect(shade, Offset(offset.x + size.width, offset.y), Size(this.size.width - offset.x - size.width, size.height))
+}
+
+/** A round trash target with a drawn bin. It grows and turns light when a cover is over it. */
+private fun DrawScope.drawTrash(trash: TrashZone, active: Boolean) {
+	val center = Offset(trash.center.x, trash.center.y)
+	val radius = if (active) 34.dp.toPx() else 28.dp.toPx()
+	val background = if (active) Color.White else Color(0xE6151515)
+	val ink = if (active) Color(0xFF151515) else Color.White
+	drawCircle(Color.Black.copy(alpha = 0.25f), radius + 2.dp.toPx(), center)
+	drawCircle(background, radius, center)
+	val unit = radius / 28.dp.toPx() * 1.dp.toPx()
+	val stroke = Stroke(2f * unit, cap = StrokeCap.Round)
+	// Lid with a handle, then the can with three ribs.
+	drawLine(ink, Offset(center.x - 9 * unit, center.y - 8 * unit), Offset(center.x + 9 * unit, center.y - 8 * unit), stroke.width, StrokeCap.Round)
+	drawLine(ink, Offset(center.x - 3 * unit, center.y - 11 * unit), Offset(center.x + 3 * unit, center.y - 11 * unit), stroke.width, StrokeCap.Round)
+	val can = Path().apply {
+		moveTo(center.x - 7 * unit, center.y - 5 * unit)
+		lineTo(center.x - 6 * unit, center.y + 10 * unit)
+		lineTo(center.x + 6 * unit, center.y + 10 * unit)
+		lineTo(center.x + 7 * unit, center.y - 5 * unit)
+	}
+	drawPath(can, ink, style = stroke)
+	for (x in listOf(-3f, 0f, 3f)) drawLine(ink, Offset(center.x + x * unit, center.y - 2 * unit), Offset(center.x + x * unit, center.y + 7 * unit), 1.5f * unit, StrokeCap.Round)
 }
 
 private fun RedactionRegion.fill(): OpaqueColor = when (val m = method) {
@@ -273,11 +362,14 @@ private fun DrawScope.drawSelection(projection: EditorProjection, rect: PixelRec
 internal suspend fun PointerInputScope.detectEditorGestures(
 	onTransform: (centroid: Offset, pan: Offset, zoom: Float) -> Unit,
 	onEditStart: (Offset) -> Unit,
+	onDoubleTap: (Offset) -> Unit = {},
 	onEditDrag: () -> Unit = {},
 	onEditMove: (Offset) -> Unit,
 	onEditEnd: () -> Unit,
 	onEditCancel: () -> Unit,
 ) {
+	// Time and place of the last plain tap, to recognize a double tap.
+	var lastTap: Pair<Long, Offset>? = null
 	awaitEachGesture {
 		val down = awaitFirstDown(requireUnconsumed = false)
 		var editing = true
@@ -308,5 +400,11 @@ internal suspend fun PointerInputScope.detectEditorGestures(
 			}
 		} while (event.changes.any { it.pressed })
 		if (editing) onEditEnd()
+		// Two quick taps close together zoom. Each tap still selects as usual, so a double tap never edits.
+		val previous = lastTap
+		val quick = previous != null && down.uptimeMillis - previous.first <= viewConfiguration.doubleTapTimeoutMillis &&
+			(down.position - previous.second).getDistance() <= viewConfiguration.touchSlop * 4
+		lastTap = if (editing && !dragging && !quick) down.uptimeMillis to down.position else null
+		if (editing && !dragging && quick) onDoubleTap(down.position)
 	}
 }

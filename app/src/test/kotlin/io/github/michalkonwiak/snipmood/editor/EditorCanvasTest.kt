@@ -5,6 +5,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -55,7 +62,7 @@ class EditorCanvasTest {
 	private val results = mutableListOf<GestureResult>()
 
 	private fun show(selected: RegionId?) {
-		val rendered = Bitmap.createBitmap(250, 500, Bitmap.Config.ARGB_8888)
+		val rendered = Bitmap.createBitmap(250, 500, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(200, 205, 215)) }
 		compose.setContent {
 			EditorCanvas(rendered, document, selected, OpaqueColor.Black, "editor", { results += it }, Modifier.size(250.dp, 500.dp))
 		}
@@ -102,6 +109,55 @@ class EditorCanvasTest {
 	}
 
 	@Test
+	fun droppingACoverOnTheTrashDeletesIt() {
+		show(selected = null)
+		// The trash is centered 64 dp above the bottom of the 500 dp canvas.
+		node().performTouchInput { swipe(percentOffset(0.2f, 0.15f), percentOffset(0.5f, 436f / 500f), durationMillis = 400) }
+		compose.waitForIdle()
+		assertEquals(listOf<GestureResult>(GestureResult.Command(EditCommand.RemoveRegion(a))), results)
+	}
+
+	@Test
+	fun theTrashShowsWhileACoverIsDragged() {
+		show(selected = null)
+		node().performTouchInput {
+			down(percentOffset(0.2f, 0.15f))
+			moveTo(percentOffset(0.35f, 0.5f))
+			moveTo(percentOffset(0.5f, 0.6f))
+		}
+		compose.waitForIdle()
+		compose.onRoot().captureRoboImage("src/test/snapshots/EditorTrashShown.png")
+		node().performTouchInput { moveTo(percentOffset(0.5f, 436f / 500f)) }
+		compose.waitForIdle()
+		compose.onRoot().captureRoboImage("src/test/snapshots/EditorTrashActive.png")
+		node().performTouchInput { up() }
+	}
+
+		@Test
+	fun aDoubleTapZoomsInAndFitToScreenZoomsBackOut() {
+		show(selected = null)
+		node().performTouchInput { doubleClick(percentOffset(0.6f, 0.6f)) }
+		compose.waitForIdle()
+		assertTrue(zoomState(), zoomState().startsWith("Zoom 250%"))
+		assertTrue("a double tap never edits: $results", results.none { it is GestureResult.Command })
+		compose.onNodeWithText("Fit to screen").performClick()
+		compose.waitForIdle()
+		assertTrue(zoomState(), zoomState().startsWith("Zoom 100%"))
+		assertEquals(0, compose.onAllNodesWithText("Fit to screen").fetchSemanticsNodes().size)
+	}
+
+	@Test
+	fun aPinchZoomsIn() {
+		show(selected = null)
+		node().performTouchInput { pinch(center - Offset(10f, 0f), center - Offset(150f, 0f), center + Offset(10f, 0f), center + Offset(150f, 0f)) }
+		compose.waitForIdle()
+		val percent = Regex("Zoom (\\d+)%").find(zoomState())!!.groupValues[1].toInt()
+		assertTrue(zoomState(), percent > 300)
+	}
+
+	private fun zoomState(): String = node().fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+
+		@Test
 	fun pinchingNeverEdits() {
 		show(selected = null)
 		node().performTouchInput { pinch(center - Offset(10f, 0f), center - Offset(150f, 0f), center + Offset(10f, 0f), center + Offset(150f, 0f)) }
@@ -125,7 +181,7 @@ class EditorCanvasTest {
 	@Test
 	fun cropModeCornerDragResizesTheCrop() {
 		val cropping = document.copy(redactions = emptyList()).asCropEditing()
-		val rendered = Bitmap.createBitmap(250, 500, Bitmap.Config.ARGB_8888)
+		val rendered = Bitmap.createBitmap(250, 500, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(200, 205, 215)) }
 		compose.setContent {
 			EditorCanvas(rendered, cropping, CROP_REGION_ID, OpaqueColor.Black, "editor", { results += it }, Modifier.size(250.dp, 500.dp), dimOutsideSelection = true)
 		}
