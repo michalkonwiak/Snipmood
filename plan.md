@@ -1096,6 +1096,5 @@ Derived from task statuses above. Update it whenever a status changes.
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 9 | 7 | 0 | 0 | 2 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
-| M5 | 9 | 7 | 0 | 0 | 2 |
 
-Next executable task: SNIP-M5-007. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M5-008. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

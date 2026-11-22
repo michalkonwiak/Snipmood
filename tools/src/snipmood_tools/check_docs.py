@@ -223,14 +223,20 @@ def check_progress(plan: Path, tasks: list[Task], problems: list[str]) -> None:
     for task in tasks:
         milestone = task.task_id.split("-")[1]
         actual.setdefault(milestone, Counter())[task.fields.get("Status", "")] += 1
+    seen: set[str] = set()
     for line in section[1].splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) != 6 or not re.fullmatch(r"M\d", cells[0]):
             continue
+        if cells[0] in seen:
+            problems.append(f"plan.md: progress summary lists {cells[0]} twice")
+        seen.add(cells[0])
         counts = actual.get(cells[0], Counter())
         expected = [sum(counts.values()), counts["DONE"], counts["IN_PROGRESS"], counts["BLOCKED"], counts["TODO"]]
         if [int(c) for c in cells[1:]] != expected:
             problems.append(f"plan.md: progress summary for {cells[0]} is {cells[1:]}, statuses give {expected}")
+    for milestone in sorted(set(actual) - seen):
+        problems.append(f"plan.md: progress summary has no row for {milestone}")
 
 
 def check_test_ids(root: Path, files: list[Path], problems: list[str]) -> None:
