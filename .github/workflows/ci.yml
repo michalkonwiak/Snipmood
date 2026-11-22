@@ -31,14 +31,6 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" > /dev/null
       - name: Check
         run: ./gradlew check assembleRelease verifyRoborazziDebug ${{ github.event_name == 'schedule' && '-Psnipmood.seed=random' || '' }}
-      - name: Start the managed AVD by hand on failure
-        if: failure()
-        run: |
-          "$ANDROID_HOME/emulator/emulator" -accel-check || true
-          ini=$(find "$HOME" "$GITHUB_WORKSPACE" -name 'dev36*.ini' -path '*avd*' 2>/dev/null | head -1)
-          echo "AVD ini: $ini"
-          [ -n "$ini" ] || exit 0
-          ANDROID_AVD_HOME=$(dirname "$ini") timeout 120 "$ANDROID_HOME/emulator/emulator" -avd "$(basename "$ini" .ini)" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -verbose 2>&1 | grep -vE '^(VERBOSE|DEBUG)' | tail -60 || true
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -103,16 +95,16 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install Android platform 37.1
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" > /dev/null
-      - name: Emulator host diagnostics
+      - name: Free disk space for the emulator
+        # The emulator needs about 7.4 GB for its userdata partition. The runner image leaves less than that,
+        # and Gradle reports the failure only as "Unable to start Android emulator". Drop toolchains this job never uses.
         run: |
-          ls -l /dev/kvm || true
-          nproc
-          free -m
-          df -h / /mnt || true
-          grep -cE 'vmx|svm' /proc/cpuinfo || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/powershell /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL"
+          df -h /
       - name: Managed device tests
-        run: ./gradlew :app:api36DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect -Pandroid.testoptions.manageddevices.emulator.showKernelLogging=true
+        run: ./gradlew :app:api36DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
       - name: Start the managed AVD by hand on failure
+        # Gradle hides the emulator's own error message. Starting the same AVD directly prints it.
         if: failure()
         run: |
           "$ANDROID_HOME/emulator/emulator" -accel-check || true
