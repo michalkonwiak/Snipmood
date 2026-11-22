@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -124,6 +126,22 @@ class DrawAndExportTest {
 			canvas.performTouchInput { swipe(percentOffset(0.55f, 0.6f), percentOffset(0.98f, 0.6f), durationMillis = 400) }
 			val widest = assertSolidCover(exportAgain(), placement)
 			assertTrue("stops at the image: $widest in $placement", widest.right <= kotlin.math.ceil(placement.right).toInt() && widest.right > narrower.right)
+		}
+	}
+
+	@Test
+	fun aCoverDroppedOnTheTrashIsGoneAndUndoBringsItBack() {
+		openWhiteScreenshot {
+			val canvas = compose.onNodeWithContentDescription("Imported screenshot")
+			canvas.performTouchInput { swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400) }
+			// The trash appears 64 dp above the bottom of the canvas while a cover is dragged.
+			canvas.performTouchInput { swipe(percentOffset(0.5f, 0.4f), Offset(width / 2f, height - 64.dp.toPx()), durationMillis = 600) }
+			compose.waitForIdle()
+			val placement = defaultPlacement(ImageSize(540, 1200))
+			assertEquals(null, blackBoundsIn(exportAgain(), innerArea(placement)))
+			compose.onNodeWithText("Back").performClick()
+			compose.onNodeWithText("Undo").performClick()
+			assertSolidCover(exportAgain(), placement)
 		}
 	}
 

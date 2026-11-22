@@ -29,7 +29,13 @@ data class ViewTransform private constructor(
 		return copy(scale = newScale, offsetX = focus.x - anchor.x * newScale, offsetY = focus.y - anchor.y * newScale).clamped()
 	}
 
-	fun pannedBy(dx: Float, dy: Float): ViewTransform = copy(offsetX = offsetX + dx, offsetY = offsetY + dy).clamped()
+	/** Zooms to [target] (1 is fit) keeping [focus] still, as far as the edges allow. */
+	fun zoomedTo(target: Float, focus: ViewPoint): ViewTransform = zoomedBy(target * fitScale / scale, focus)
+
+	/** A double tap zooms in on the tapped point, and zooms back out to fit when already zoomed in. */
+	fun doubleTapZoom(): Float = if (zoom > 1.05f) MIN_ZOOM else DOUBLE_TAP_ZOOM
+
+		fun pannedBy(dx: Float, dy: Float): ViewTransform = copy(offsetX = offsetX + dx, offsetY = offsetY + dy).clamped()
 
 	private fun clamped(): ViewTransform = copy(
 		offsetX = clampAxis(offsetX, content.width * scale, viewport.width),
@@ -39,6 +45,7 @@ data class ViewTransform private constructor(
 	companion object {
 		const val MIN_ZOOM: Float = 1f
 		const val MAX_ZOOM: Float = 8f
+		const val DOUBLE_TAP_ZOOM: Float = 2.5f
 
 		fun fit(content: ImageSize, viewport: ViewportSize): ViewTransform {
 			val scale = fitScale(content, viewport)

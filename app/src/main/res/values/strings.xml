@@ -167,4 +167,5 @@
 	<!-- Each language is named in itself, so people can find their own whatever the current language. -->
 	<string name="language_english" translatable="false">English</string>
 	<string name="language_polish" translatable="false">Polski</string>
+	<string name="zoom_fit">Fit to screen</string>
 </resources>
