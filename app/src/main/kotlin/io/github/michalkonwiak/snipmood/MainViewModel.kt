@@ -9,6 +9,13 @@ import androidx.core.content.res.ResourcesCompat
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.michalkonwiak.snipmood.core.PrivacyRule
+import io.github.michalkonwiak.snipmood.core.RuleId
+import io.github.michalkonwiak.snipmood.core.RuleKind
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory
+import io.github.michalkonwiak.snipmood.identity.IdentityRuleStore
+import io.github.michalkonwiak.snipmood.identity.IdentityState
+import kotlinx.coroutines.CancellationException
 import io.github.michalkonwiak.snipmood.core.DetectionConfidence
 import io.github.michalkonwiak.snipmood.core.DetectionFailure
 import io.github.michalkonwiak.snipmood.core.DetectionFinding
@@ -134,10 +141,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	private var exportJob: Job? = null
 	private var detectionJob: Job? = null
-	private val smartHide = SmartHide(
-		listOf(TextDetector(application, listOf(Locale.getDefault().country, "PL").filter { it.isNotEmpty() }.distinct())),
-		timeoutMillis = 10_000,
-	)
+	private val phoneRegions = listOf(Locale.getDefault().country, "PL").filter { it.isNotEmpty() }.distinct()
+	private val smartHide = SmartHide(listOf(TextDetector(application, phoneRegions)), timeoutMillis = 10_000)
+	private val identityStore = IdentityRuleStore(application.noBackupFilesDir)
+	private var identityJob: Job? = null
+	private val mutableIdentity = MutableStateFlow<IdentityState>(IdentityState.Closed)
+	val identity: StateFlow<IdentityState> = mutableIdentity.asStateFlow()
 	private val captionTypeface: Typeface = ResourcesCompat.getFont(application, R.font.atkinson_hyperlegible_bold) ?: Typeface.DEFAULT
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
@@ -274,6 +283,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		open.copy(showingExport = visible && open.session is SessionState.Exported && open.exportView != null)
 	}
 
+	fun showIdentity() {
+		if (mutableIdentity.value is IdentityState.Updating) return
+		closeDetection()
+		loadIdentity(IdentityState.Loading, identityStore::read)
+	}
+
+	fun closeIdentity() {
+		identityJob?.cancel()
+		mutableIdentity.value = IdentityState.Closed
+	}
+
+	fun saveIdentity(id: RuleId?, kind: RuleKind, value: String): Boolean {
+		val ready = mutableIdentity.value as? IdentityState.Ready ?: return false
+		val rule = (if (id == null) PrivacyRule.create(kind, value) else PrivacyRule.restore(id, kind, value)) ?: return false
+		loadIdentity(IdentityState.Updating(ready.rules)) { identityStore.save(rule) }
+		return true
+	}
+
+	fun deleteIdentity(id: RuleId) {
+		val ready = mutableIdentity.value as? IdentityState.Ready ?: return
+		loadIdentity(IdentityState.Updating(ready.rules)) { identityStore.delete(id) }
+	}
+
+	private fun loadIdentity(busy: IdentityState, operation: () -> List<PrivacyRule>) {
+		identityJob?.cancel()
+		mutableIdentity.value = busy
+		identityJob = viewModelScope.launch {
+			val rules = readIdentity(operation)
+			mutableIdentity.value = if (rules == null) IdentityState.Failed else IdentityState.Ready(rules)
+		}
+	}
+
+	private suspend fun readIdentity(operation: () -> List<PrivacyRule>): List<PrivacyRule>? = try {
+		withContext(Dispatchers.IO) { operation() }
+	} catch (failure: CancellationException) {
+		throw failure
+	} catch (_: Exception) {
+		null
+	}
+
 	fun scan() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val document = open.history?.current ?: return
@@ -282,12 +331,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val source = store.sourceFile(open.sessionId)
 		mutableState.value = open.copy(detection = running, selected = null)
 		detectionJob = viewModelScope.launch {
-			val result = runInterruptible(Dispatchers.Default) {
+			val rules = readIdentity(identityStore::read)
+			val run = runInterruptible(Dispatchers.Default) {
 				when (val decoded = SourceDecoder.decode(source)) {
-					is DecodeResult.Decoded -> smartHide.run(decoded.bitmap)
+					is DecodeResult.Decoded -> if (rules.isNullOrEmpty()) smartHide.run(decoded.bitmap)
+					else smartHide.run(decoded.bitmap, TextDetector(getApplication<Application>(), phoneRegions, rules))
 					is DecodeResult.Failed -> DetectionRun.Failed(DetectionFailure.ENGINE_ERROR)
 				}
 			}
+			val result = if (rules == null && run is DetectionRun.Completed) {
+				val category = SensitiveCategory.MY_IDENTITY_MATCH
+				run.copy(coverage = run.coverage.copy(failed = run.coverage.failed + category, notEvaluated = run.coverage.notEvaluated - category))
+			} else run
 			updateOpen { current ->
 				if (current.sessionId != open.sessionId || current.detection !== running) return@updateOpen current
 				val crop = document.crop

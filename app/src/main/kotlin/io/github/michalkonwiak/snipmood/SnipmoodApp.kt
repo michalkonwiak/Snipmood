@@ -62,6 +62,9 @@ import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
 import io.github.michalkonwiak.snipmood.editor.SmartHideReview
+import io.github.michalkonwiak.snipmood.identity.IdentityActions
+import io.github.michalkonwiak.snipmood.identity.IdentityScreen
+import io.github.michalkonwiak.snipmood.identity.IdentityState
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.ui.AppearanceToggle
 import io.github.michalkonwiak.snipmood.ui.SnipmoodTheme
@@ -83,6 +86,8 @@ fun SnipmoodApp(
 	editor: EditorActions = EditorActions(),
 	appearance: Appearance = Appearance.DARK,
 	onAppearance: (Appearance) -> Unit = {},
+	identity: IdentityState = IdentityState.Closed,
+	identityActions: IdentityActions = IdentityActions(),
 ) {
 	SnipmoodTheme(appearance) {
 		val appearanceControl: @Composable () -> Unit = { AppearanceToggle(appearance, onAppearance) }
@@ -94,6 +99,7 @@ fun SnipmoodApp(
 			) {
 				when {
 					firstRunVisible -> FirstRunScreen(onDone = onFirstRunDone, appearanceControl = appearanceControl)
+					identity != IdentityState.Closed -> IdentityScreen(identity, identityActions, appearanceControl)
 					state is HomeState.Open -> {
 						val exported = state.session as? SessionState.Exported
 						val exportView = state.exportView
@@ -108,10 +114,10 @@ fun SnipmoodApp(
 								appearanceControl = appearanceControl,
 							)
 						} else {
-							EditorScreen(state, editor, onClose, onExport, appearanceControl)
+							EditorScreen(state, editor, onClose, onExport, appearanceControl, identityActions.open)
 						}
 					}
-					else -> HomeScreen(state, onPickScreenshot, onResume, onShowFirstRun, appearanceControl)
+					else -> HomeScreen(state, onPickScreenshot, onResume, onShowFirstRun, appearanceControl, identityActions.open)
 				}
 			}
 		}
@@ -125,6 +131,7 @@ private fun HomeScreen(
 	onResume: () -> Unit,
 	onPrivacy: () -> Unit,
 	appearanceControl: @Composable () -> Unit,
+	onIdentity: () -> Unit,
 ) {
 	val busy = state == HomeState.Starting || state == HomeState.Importing
 	val idle = state as? HomeState.Idle
@@ -210,8 +217,13 @@ private fun HomeScreen(
 			}
 		}
 		HorizontalDivider()
-		TextButton(onClick = onPrivacy, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
-			Text(stringResource(R.string.privacy_info))
+		FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+			TextButton(onClick = onPrivacy, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
+				Text(stringResource(R.string.privacy_info))
+			}
+			TextButton(onClick = onIdentity, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
+				Text(stringResource(R.string.identity_title))
+			}
 		}
 	}
 }
@@ -255,6 +267,7 @@ private fun EditorScreen(
 	onClose: () -> Unit,
 	onExport: () -> Unit,
 	appearanceControl: @Composable () -> Unit,
+	onIdentity: () -> Unit,
 ) {
 	val reviewing = state.detection != DetectionRun.NotRun
 	val pending = (state.detection as? DetectionRun.Completed)?.findings.orEmpty().filter { it.decision == UserDecision.Pending }
@@ -328,7 +341,7 @@ private fun EditorScreen(
 			},
 			controls = { panel ->
 				if (reviewing) {
-					SmartHideReview(state.detection, pending, focusedIndex, { findingIndex = it }, scan, editor, panel)
+					SmartHideReview(state.detection, pending, focusedIndex, { findingIndex = it }, scan, editor, panel, onIdentity)
 				} else {
 					EditorToolbar(state, history, editor, panel)
 				}

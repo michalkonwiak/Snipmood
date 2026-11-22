@@ -379,7 +379,7 @@ Invariants.
 | `kind` | `RuleKind` | `ExactText` (case-insensitive), `Handle` (matches with or without a leading `@`). |
 | `value` | `String` | The user's own identifiers. Highly sensitive. |
 
-Rules are stored in app-private, no-backup storage. Whether they are also encrypted at rest is an open decision in [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md#open-decisions). Rules are never synced, exported, or logged.
+Rules are encrypted at rest in app-private, no-backup storage with an Android Keystore key. A handle is stored without its optional leading `@`. Matches are case-insensitive and use one OCR line at a time. The matcher returns source rectangles without rule text. Rules are never synced, exported, or logged. [ADR-0006](docs/adr/0006-my-identity-storage.md)
 
 ## Critical invariants
 

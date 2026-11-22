@@ -120,4 +120,15 @@
 	<string name="style_background">Background</string>
 	<string name="more_style_options">More style options ↓</string>
 	<string name="style_back_to_top">Back to top ↑</string>
+	<string name="identity_title">My Identity</string>
+	<string name="identity_description">Add names or handles you want Smart Hide to suggest covering. Rules stay on this device.</string>
+	<string name="identity_exact">Exact text</string>
+	<string name="identity_handle">Handle</string>
+	<string name="identity_value">Identifier</string>
+	<string name="identity_invalid">Enter valid text or a handle. Handles use letters, numbers, periods, or underscores.</string>
+	<string name="identity_add">Add rule</string>
+	<string name="identity_save">Save rule</string>
+	<string name="identity_edit">Edit rule</string>
+	<string name="identity_delete">Delete rule</string>
+	<string name="identity_unavailable">Couldn’t open or update your rules.</string>
 </resources>

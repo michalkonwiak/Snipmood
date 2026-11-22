@@ -101,6 +101,10 @@ Choose **Smart Hide** in the editor to check the screenshot on the device. The r
 
 The review shows the counts of checked, failed, and unchecked categories. The panel also lists the categories in each group. If the whole check fails or times out, it reports the failure and offers a retry. **Finish review** returns to editing and discards unresolved suggestions. Only accepted covers can affect the export. The UI never describes the screenshot as safe or clean.
 
+## My Identity
+
+Open **My Identity** from Home or from Smart Hide review. Add an exact phrase or handle, then edit or delete it from the list. Rules stay encrypted on the device. After changing a rule, start Smart Hide again to see suggestions from the new list. The review labels these suggestions **My Identity match**.
+
 ## Visual hierarchy
 
 The appearance button switches directly between **Light** and **Dark** from Home, the editor, Smart Hide, and the export preview. Snipmood remembers the choice on the device. Both themes use grayscale for the interface. Color swatches retain the colors they apply to the image.
