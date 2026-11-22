@@ -2,22 +2,26 @@ package io.github.michalkonwiak.snipmood.editor
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -64,7 +68,14 @@ val fillOptions: List<FillOption> = listOf(
 
 @Composable
 fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorActions) {
-	Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+	var panel by rememberSaveable { mutableStateOf(EditorPanel.COVER) }
+	if (!state.cropping) {
+		FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+			FilterChip(selected = panel == EditorPanel.COVER, onClick = { panel = EditorPanel.COVER }, label = { Text(stringResource(R.string.panel_cover)) })
+			FilterChip(selected = panel == EditorPanel.STYLE, onClick = { panel = EditorPanel.STYLE }, label = { Text(stringResource(R.string.panel_style)) })
+		}
+	}
+	FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 		TextButton(onClick = actions.onUndo, enabled = history.canUndo) { Text(stringResource(R.string.undo)) }
 		TextButton(onClick = actions.onRedo, enabled = history.canRedo) { Text(stringResource(R.string.redo)) }
 		TextButton(onClick = actions.onRotate) { Text(stringResource(R.string.rotate)) }
@@ -75,11 +86,6 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 	if (state.cropping) {
 		TextButton(onClick = actions.onResetCrop, enabled = history.current.crop != null) { Text(stringResource(R.string.crop_reset)) }
 		return
-	}
-	var panel by rememberSaveable { mutableStateOf(EditorPanel.COVER) }
-	PrimaryTabRow(selectedTabIndex = panel.ordinal) {
-		Tab(selected = panel == EditorPanel.COVER, onClick = { panel = EditorPanel.COVER }, text = { Text(stringResource(R.string.panel_cover)) })
-		Tab(selected = panel == EditorPanel.STYLE, onClick = { panel = EditorPanel.STYLE }, text = { Text(stringResource(R.string.panel_style)) })
 	}
 	when (panel) {
 		EditorPanel.COVER -> CoverPanel(state, actions)
@@ -93,20 +99,34 @@ enum class EditorPanel { COVER, STYLE }
 private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
 	if (state.selected != null) {
 		TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.delete_cover)) }
+	} else {
+		Text(
+			stringResource(R.string.cover_draw_hint),
+			style = MaterialTheme.typography.bodySmall,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
 	}
-	Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+	Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 		for (option in fillOptions) {
 			val name = stringResource(option.name)
 			val chosen = option.color == state.fill
 			Box(
-				Modifier
-					.size(36.dp)
+				Modifier.size(48.dp)
 					.clip(CircleShape)
-					.background(Color(option.color.argb))
-					.border(if (chosen) 3.dp else 1.dp, if (chosen) Color(0xFF6750A4) else Color.Gray, CircleShape)
 					.selectable(selected = chosen, role = Role.RadioButton, onClick = { actions.onFill(option.color) })
 					.semantics { contentDescription = name },
-			)
+				contentAlignment = Alignment.Center,
+			) {
+				Box(
+					Modifier.size(34.dp).clip(CircleShape)
+						.background(Color(option.color.argb))
+						.border(
+							if (chosen) 3.dp else 1.dp,
+							if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+							CircleShape,
+						),
+				)
+			}
 		}
 	}
 }

@@ -111,7 +111,8 @@ The UI never says "safe", "clean", or "nothing sensitive".
 - Every icon button has a content description.
 - Text contrast meets WCAG 2.2 AA. Redaction outlines in the editor meet 3:1 against both light and dark images (use a two-tone outline).
 - TalkBack. A redaction can be added without a drag gesture. The editor canvas has custom accessibility actions: "Add cover" places a centered cover (a third of the visible width, a twelfth of its height) and selects it. With a cover selected, "Move cover up", "Move cover down", "Move cover left", "Move cover right", "Make cover bigger", and "Make cover smaller" adjust it by 1/40 of the shorter visible side. Directions follow the screen at any rotation. The canvas announces the zoom level and the number of covers.
-- Font scaling up to 200% does not clip controls.
+- Font scaling up to 200% does not clip controls. Tool rows wrap, and the tool and export panels scroll when their contents exceed the available height.
+- Content stays inside the safe area for display cutouts, system bars, and the keyboard. The editor and export preview place controls beside the image at 640 dp of available width, and below it on narrower screens.
 - Motion respects the system "Remove animations" setting.
 
 ## Permissions

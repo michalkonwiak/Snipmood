@@ -964,6 +964,24 @@ A task is `DONE` only when all of these hold:
 - References: [docs/open-source.md](docs/open-source.md)
 - Evidence: pending
 
+### SNIP-M6-008: Adaptive app layout
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M4-005
+- Objective: Keep text and controls usable around display cutouts, system bars, and the keyboard.
+- Value: Import, edit, and export work on compact phones and in landscape.
+- Scope: Safe area, adaptive app and workspace layout, and light and dark presentation.
+- Out of scope: Smart Hide, changes to editing or export behavior, and the full accessibility audit.
+- Modules: `app`
+- Guidance: Apply the system safe area once. Keep the image visible while controls scroll.
+- Acceptance criteria: Onboarding clears a simulated cutout. The editor canvas and export actions stay accessible on a small screen with enlarged text.
+- Tests: Compose UI, Roborazzi, and the API 36 emulator.
+- Security and privacy: Synthetic fixtures only. No new permissions.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#accessibility)
+- Evidence: Codex, implementation commit `6e95c33`. On API 36 with the stock cutout overlay, the previous onboarding heading started at 66 px with a 136 px top inset. The new heading clears both top and side insets. With `adb shell wm size 880x1670` and `adb shell settings put system font_scale 2.0` (320 dp wide), `adb shell am instrument -w` ran `FirstRunTest#onboardingHeadingStaysOutsideSystemBarsAndCutouts` and `DrawAndExportTest#styleAndExportControlsRemainReachable`; both passed. Both also passed in dark landscape at 200% text. `./gradlew --offline check assembleRelease verifyRoborazziDebug` passed, as did `uv run --offline --locked check-docs`, `pytest`, `mypy`, and both Ruff checks in `tools`. Verified the debug APK signature and the permission list. `./gradlew --offline :app:api36DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect` passed all 26 tests.
+
 ---
 
 ## Risks and blockers
@@ -984,6 +1002,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | Provisional application id `io.github.michalkonwiak.snipmood`, based on the owner's GitHub account. SNIP-M0-001 confirms or replaces it. | SNIP-M0-002 |
 | 2026-11-21 | `compileSdk` 37.1, because current AndroidX libraries require it. `targetSdk` stays 36. | [ADR-0001](docs/adr/0001-technology-stack.md) |
 | 2026-11-21 | App settings use platform `SharedPreferences` instead of `DataStore`. One boolean and one preset id do not justify a new dependency. | [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), SNIP-M1-007 |
+| 2026-11-21 | Prioritize the reported display cutout and compact layout defects before the next Smart Hide task. | SNIP-M6-008 |
 
 ## Progress summary
 
@@ -997,6 +1016,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 7 | 3 | 0 | 0 | 4 |
-| M6 | 7 | 0 | 0 | 0 | 7 |
+| M6 | 8 | 1 | 0 | 0 | 7 |
 
 Next executable task: SNIP-M5-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
