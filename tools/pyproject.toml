@@ -13,6 +13,7 @@ coordinate-fixture = "snipmood_tools.coordinate_fixture:main"
 snipmood-synth = "snipmood_tools.synth:main"
 snipmood-eval = "snipmood_tools.evaluate:main"
 snipmood-faces = "snipmood_tools.faces:main"
+snipmood-feedsynth = "snipmood_tools.feedsynth:main"
 
 [dependency-groups]
 dev = [

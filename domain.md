@@ -405,10 +405,12 @@ data class ChatLine(val text: String, val box: PixelRect, val background: Opaque
 - A line whose center lies left of the middle is `THEM`, right of it is `ME`.
 - Consecutive lines on the same side, with the same background color and a small vertical gap, form one `Message`. Their texts are joined with a space.
 
+A feed post screenshot reads into a `FeedPost(media: PixelRect, caption: String)`. `MediaLocator.find(pixels, width, height)` finds the media region from pixels alone: the tallest band of rows that nearly all differ from the page color. `FeedReader.read(lines, media, size)` keeps the lines below the media that are not counters, comment links, times, or icon noise, joins them, and removes a leading word that also appears in the post header, which is the author's name.
+
 Invariants.
 
 - The reader never changes the recognized text. It only groups and orders it.
-- The rebuilt image is drawn from a `Transcript` the user has reviewed. No pixel of the original screenshot reaches it.
+- A rebuilt chat is drawn from a `Transcript` the user has reviewed, and no pixel of the original reaches it. A rebuilt post keeps only the media crop the user saw in the review.
 - Speakers are shown as "Me" and "Person A" unless the user renames them. Names are never taken from the screenshot automatically.
 
 ## Critical invariants

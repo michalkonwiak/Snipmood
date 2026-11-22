@@ -43,6 +43,8 @@ public final class FixtureProvider extends ContentProvider {
 			canvas.drawText("example.net", 60, 470, paint);
 		} else if ("chat.png".equals(name)) {
 			bitmap = chat();
+		} else if ("post.png".equals(name)) {
+			bitmap = post();
 		} else {
 			Matcher match = NAME.matcher(name);
 			if (!match.matches()) throw new IllegalArgumentException("unknown fixture " + name);
@@ -87,6 +89,39 @@ public final class FixtureProvider extends ContentProvider {
 		canvas.drawRoundRect(40, 2260, 1040, 2360, 50, 50, fill);
 		text.setColor(Color.rgb(140, 140, 150));
 		canvas.drawText("Message", 90, 2326, text);
+		return bitmap;
+	}
+
+	/** A synthetic feed post in a made-up app style: header, gradient media, icons, likes, caption, comments link. */
+	private static Bitmap post() {
+		Bitmap bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
+		bitmap.eraseColor(Color.WHITE);
+		Canvas canvas = new Canvas(bitmap);
+		Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+		text.setTypeface(Typeface.DEFAULT_BOLD);
+		text.setTextSize(44);
+		text.setColor(Color.rgb(16, 16, 20));
+		canvas.drawText("Home", 40, 130, text);
+		Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+		fill.setColor(Color.rgb(200, 120, 60));
+		canvas.drawCircle(80, 300, 40, fill);
+		canvas.drawText("examplemaker42", 140, 316, text);
+		Paint media = new Paint();
+		media.setShader(new android.graphics.LinearGradient(0, 380, 0, 1460, Color.rgb(230, 120, 80), Color.rgb(60, 40, 140), android.graphics.Shader.TileMode.CLAMP));
+		canvas.drawRect(0, 380, 1080, 1460, media);
+		fill.setColor(Color.rgb(250, 210, 120));
+		canvas.drawCircle(700, 800, 200, fill);
+		Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
+		icon.setStyle(Paint.Style.STROKE);
+		icon.setStrokeWidth(5);
+		icon.setColor(Color.rgb(16, 16, 20));
+		for (int i = 0; i < 3; i++) canvas.drawCircle(70 + i * 90, 1530, 30, icon);
+		canvas.drawText("1 234 likes", 40, 1640, text);
+		canvas.drawText("examplemaker42 sunset over the lake tonight", 40, 1720, text);
+		text.setColor(Color.rgb(110, 110, 118));
+		text.setTextSize(36);
+		canvas.drawText("View all 12 comments", 40, 1800, text);
+		canvas.drawText("2 hours ago", 40, 1860, text);
 		return bitmap;
 	}
 

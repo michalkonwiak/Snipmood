@@ -1135,7 +1135,7 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 
 ### SNIP-M7-004: Feed post rebuild
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M7-003
 - Objective: Rebuild a feed post screenshot as a neutral card with the post's media and caption.
@@ -1149,7 +1149,7 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 - Security and privacy: Smart Hide runs on the result as usual.
 - Done when: project DoD.
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
-- Evidence: pending
+- Evidence: `MediaLocator` and `FeedReader` with `FeedPost` in `core`, `PostCardRenderer` in `render`, and a Post mode in Rebuild. `MediaLocator` finds the tallest band of rows that nearly all differ from the page color: 3 of 3 JVM tests (feed media found and text not, a bubble chat gives none, a framed photo keeps its margins), and 30 of 30 synthetic feed screenshots within 3 pixels in a one-off probe. `FeedReader` keeps caption lines below the media that are not counters, comment links, times, or letterless icon noise, and drops a leading word that appears in the header: 5 of 5 tests, including 30 synthetic posts from the new `snipmood-feedsynth` (a made-up feed app, Polish and English chrome). Tests found three defects: a caption line starting with "see" was dropped as chrome, the app bar title was taken for the author, and on the device the action icons read as "00" and the avatar as a letter next to the name. `PostCardRenderer` draws a card with an optional name and initial, the media with rounded corners at its aspect ratio (at most 1,600 pixels tall), and the caption: 2 of 2 tests and two reviewed goldens. Rebuild now reads every screenshot both ways and opens as Post when the media covers at least 20% of it, with Chat and Post buttons to switch. The editor button became "Rebuild". `RebuildFlowTest` 2 of 2 on `snip36`: the chat case still passes, and a synthetic post fixture rebuilds into a card whose caption has no author, likes, comments, or time, with the media kept and the original session removed. Emulator screenshots of the review and the result were checked by eye, which led to hiding the name field while the name is switched off. Tools: 34 tests including two for the feed generator. Local verification at `7bdaa2d` (GitHub Actions minutes used up): `./gradlew check assembleRelease verifyRoborazziDebug`, docs, and tools passed, and the instrumented suite passed 38 of 38 on `snip36` (API 36).
 ---
 
 ## Risks and blockers
@@ -1193,6 +1193,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 10 | 10 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
-| M7 | 4 | 3 | 0 | 0 | 1 |
+| M7 | 4 | 4 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M7-004, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M6-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

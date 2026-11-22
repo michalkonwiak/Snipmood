@@ -132,13 +132,13 @@
 	<string name="identity_edit">Edit rule</string>
 	<string name="identity_delete">Delete rule</string>
 	<string name="identity_unavailable">Couldn’t open or update your rules.</string>
-	<string name="rebuild_action">Rebuild chat</string>
-	<string name="rebuild_title">Rebuild chat</string>
+	<string name="rebuild_action">Rebuild</string>
+	<string name="rebuild_title">Rebuild</string>
 	<string name="rebuild_cancel">Cancel</string>
 	<string name="rebuild_apply">Use this image</string>
-	<string name="rebuild_reading">Reading the chat…</string>
-	<string name="rebuild_failed">Couldn’t read a chat in this screenshot.</string>
-	<string name="rebuild_preview">Rebuilt chat preview</string>
+	<string name="rebuild_reading">Reading the screenshot…</string>
+	<string name="rebuild_failed">Couldn’t read this screenshot.</string>
+	<string name="rebuild_preview">Rebuilt image preview</string>
 	<string name="rebuild_explanation">Check the text before you continue. Only this text is drawn again, in a neutral layout. Nothing else from the screenshot is kept.</string>
 	<string name="rebuild_their_name">Their name</string>
 	<string name="rebuild_show_dates">Show dates and times</string>
@@ -148,4 +148,10 @@
 	<string name="rebuild_side_them">Them</string>
 	<string name="rebuild_separator">Date</string>
 	<string name="rebuild_remove">Remove</string>
+	<string name="rebuild_mode_chat">Chat</string>
+	<string name="rebuild_mode_post">Post</string>
+	<string name="rebuild_explanation_post">Only the photo and the caption are kept, in a neutral card. The app around them, the account name, and the counters are left out.</string>
+	<string name="rebuild_author_name">Name shown on the card</string>
+	<string name="rebuild_show_name">Show a name on the card</string>
+	<string name="rebuild_caption">Caption</string>
 </resources>

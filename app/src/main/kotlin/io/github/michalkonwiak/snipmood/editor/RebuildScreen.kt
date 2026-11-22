@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
+import io.github.michalkonwiak.snipmood.RebuildMode
 import io.github.michalkonwiak.snipmood.RebuildState
 import io.github.michalkonwiak.snipmood.core.Side
 import io.github.michalkonwiak.snipmood.core.Transcript
@@ -44,7 +45,7 @@ import io.github.michalkonwiak.snipmood.render.RebuildOptions
 @Composable
 internal fun RebuildScreen(
 	state: RebuildState,
-	onEdit: (Transcript, RebuildOptions) -> Unit,
+	onEdit: ((RebuildState.Review) -> RebuildState.Review) -> Unit,
 	onApply: () -> Unit,
 	onClose: () -> Unit,
 	onRetry: () -> Unit,
@@ -60,7 +61,7 @@ internal fun RebuildScreen(
 			Text(stringResource(R.string.rebuild_title), style = MaterialTheme.typography.titleMedium)
 			Button(
 				onClick = onApply,
-				enabled = state is RebuildState.Review && state.transcript.items.isNotEmpty(),
+				enabled = state is RebuildState.Review && (state.mode == RebuildMode.POST || state.transcript.items.isNotEmpty()),
 				shape = MaterialTheme.shapes.small,
 			) { Text(stringResource(R.string.rebuild_apply)) }
 		}
@@ -82,61 +83,99 @@ internal fun RebuildScreen(
 }
 
 @Composable
-private fun Review(state: RebuildState.Review, onEdit: (Transcript, RebuildOptions) -> Unit) {
-	val transcript = state.transcript
+private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) -> RebuildState.Review) -> Unit) {
 	val options = state.options
-	fun replace(index: Int, item: TranscriptItem?) =
-		onEdit(Transcript(transcript.items.toMutableList().apply { if (item == null) removeAt(index) else set(index, item) }), options)
+	fun options(change: (RebuildOptions) -> RebuildOptions) = onEdit { it.copy(options = change(it.options)) }
 	Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+		if (state.post != null) {
+			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				for (mode in RebuildMode.entries) {
+					val label = stringResource(if (mode == RebuildMode.CHAT) R.string.rebuild_mode_chat else R.string.rebuild_mode_post)
+					if (mode == state.mode) {
+						Button(onClick = {}, shape = MaterialTheme.shapes.small) { Text(label) }
+					} else {
+						OutlinedButton(onClick = { onEdit { it.copy(mode = mode) } }, shape = MaterialTheme.shapes.small) { Text(label) }
+					}
+				}
+			}
+		}
 		state.preview?.let { preview ->
 			Image(
 				preview.asImageBitmap(),
 				contentDescription = stringResource(R.string.rebuild_preview),
-				modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)
-					.padding(vertical = 4.dp),
+				modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(vertical = 4.dp),
 				contentScale = ContentScale.Fit,
 			)
 		}
-		Text(stringResource(R.string.rebuild_explanation), style = MaterialTheme.typography.bodyMedium)
-		OutlinedTextField(
-			value = options.themName,
-			onValueChange = { onEdit(transcript, options.copy(themName = it.take(30))) },
-			label = { Text(stringResource(R.string.rebuild_their_name)) },
-			singleLine = true,
-			modifier = Modifier.fillMaxWidth(),
+		Text(
+			stringResource(if (state.mode == RebuildMode.POST) R.string.rebuild_explanation_post else R.string.rebuild_explanation),
+			style = MaterialTheme.typography.bodyMedium,
 		)
-		SwitchRow(stringResource(R.string.rebuild_show_dates), options.showSeparators) { onEdit(transcript, options.copy(showSeparators = it)) }
-		SwitchRow(stringResource(R.string.rebuild_dark), options.dark) { onEdit(transcript, options.copy(dark = it)) }
-		if (transcript.items.isEmpty()) Text(stringResource(R.string.rebuild_empty))
-		transcript.items.forEachIndexed { index, item ->
-			Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-					when (item) {
-						is TranscriptItem.Message -> OutlinedButton(
-							onClick = { replace(index, item.copy(side = if (item.side == Side.ME) Side.THEM else Side.ME)) },
-							shape = MaterialTheme.shapes.small,
-						) { Text(stringResource(if (item.side == Side.ME) R.string.rebuild_side_me else R.string.rebuild_side_them)) }
-						is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelLarge)
-					}
-					TextButton(onClick = { replace(index, null) }) { Text(stringResource(R.string.rebuild_remove)) }
+		val nameField: @Composable () -> Unit = {
+			OutlinedTextField(
+				value = options.themName,
+				onValueChange = { name -> options { it.copy(themName = name.take(30)) } },
+				label = { Text(stringResource(if (state.mode == RebuildMode.POST) R.string.rebuild_author_name else R.string.rebuild_their_name)) },
+				singleLine = true,
+				modifier = Modifier.fillMaxWidth(),
+			)
+		}
+		if (state.mode == RebuildMode.POST) {
+			SwitchRow(stringResource(R.string.rebuild_show_name), options.showAvatars) { on -> options { it.copy(showAvatars = on) } }
+			// The name only matters when the card shows it.
+			if (options.showAvatars) nameField()
+		} else {
+			nameField()
+			SwitchRow(stringResource(R.string.rebuild_show_dates), options.showSeparators) { on -> options { it.copy(showSeparators = on) } }
+		}
+		SwitchRow(stringResource(R.string.rebuild_dark), options.dark) { on -> options { it.copy(dark = on) } }
+		val post = state.post
+		if (state.mode == RebuildMode.POST && post != null) {
+			OutlinedTextField(
+				value = post.caption,
+				onValueChange = { caption -> onEdit { it.copy(post = it.post?.copy(caption = caption)) } },
+				label = { Text(stringResource(R.string.rebuild_caption)) },
+				modifier = Modifier.fillMaxWidth(),
+			)
+		} else {
+			TranscriptItems(state.transcript) { transcript -> onEdit { it.copy(transcript = transcript) } }
+		}
+	}
+}
+
+@Composable
+private fun TranscriptItems(transcript: Transcript, onChange: (Transcript) -> Unit) {
+	fun replace(index: Int, item: TranscriptItem?) =
+		onChange(Transcript(transcript.items.toMutableList().apply { if (item == null) removeAt(index) else set(index, item) }))
+	if (transcript.items.isEmpty()) Text(stringResource(R.string.rebuild_empty))
+	transcript.items.forEachIndexed { index, item ->
+		Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+				when (item) {
+					is TranscriptItem.Message -> OutlinedButton(
+						onClick = { replace(index, item.copy(side = if (item.side == Side.ME) Side.THEM else Side.ME)) },
+						shape = MaterialTheme.shapes.small,
+					) { Text(stringResource(if (item.side == Side.ME) R.string.rebuild_side_me else R.string.rebuild_side_them)) }
+					is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelLarge)
 				}
-				OutlinedTextField(
-					value = when (item) {
-						is TranscriptItem.Message -> item.text
-						is TranscriptItem.Separator -> item.text
-					},
-					onValueChange = { text ->
-						replace(
-							index,
-							when (item) {
-								is TranscriptItem.Message -> item.copy(text = text)
-								is TranscriptItem.Separator -> item.copy(text = text)
-							},
-						)
-					},
-					modifier = Modifier.fillMaxWidth(),
-				)
+				TextButton(onClick = { replace(index, null) }) { Text(stringResource(R.string.rebuild_remove)) }
 			}
+			OutlinedTextField(
+				value = when (item) {
+					is TranscriptItem.Message -> item.text
+					is TranscriptItem.Separator -> item.text
+				},
+				onValueChange = { text ->
+					replace(
+						index,
+						when (item) {
+							is TranscriptItem.Message -> item.copy(text = text)
+							is TranscriptItem.Separator -> item.copy(text = text)
+						},
+					)
+				},
+				modifier = Modifier.fillMaxWidth(),
+			)
 		}
 	}
 }
