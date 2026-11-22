@@ -25,6 +25,7 @@ import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RegionOrigin
 import io.github.michalkonwiak.snipmood.core.UserDecision
+import io.github.michalkonwiak.snipmood.detect.QrDetector
 import io.github.michalkonwiak.snipmood.detect.SmartHide
 import io.github.michalkonwiak.snipmood.detect.TextDetector
 import io.github.michalkonwiak.snipmood.core.EditCommand
@@ -142,7 +143,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private var exportJob: Job? = null
 	private var detectionJob: Job? = null
 	private val phoneRegions = listOf(Locale.getDefault().country, "PL").filter { it.isNotEmpty() }.distinct()
-	private val smartHide = SmartHide(listOf(TextDetector(application, phoneRegions)), timeoutMillis = 10_000)
+	private val smartHide = SmartHide(listOf(TextDetector(application, phoneRegions), QrDetector()), timeoutMillis = 10_000)
 	private val identityStore = IdentityRuleStore(application.noBackupFilesDir)
 	private var identityJob: Job? = null
 	private val mutableIdentity = MutableStateFlow<IdentityState>(IdentityState.Closed)

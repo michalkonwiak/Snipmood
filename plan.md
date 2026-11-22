@@ -835,7 +835,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M5-008: QR code detector
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M5-004
 - Objective: Propose a cover for readable QR codes in the source image.
@@ -849,7 +849,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: No payload storage, logging, or network access.
 - Done when: project DoD.
 - References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
-- Evidence: pending
+- Evidence: `QrDetector` in `detect` finds QR codes with ZXing `core` 3.5.4 (Apache-2.0, no `java.net` reference in the JAR). It uses `MultiDetector` with `TRY_HARDER` and keeps a code only if it decodes. The payload is dropped at once. The cover is the box around the three finder centers and the implied fourth corner, grown by four modules times sqrt(2), so a rotated code is still covered. The app runs it next to `TextDetector`, so QR moves from not checked to checked. Robolectric `QrDetectorTest` 4 of 4: an upright code and a code rotated 30 degrees are covered to the last dark pixel, two codes give two findings that do not overlap, and a blank screen and random noise give nothing. Control: with a zero margin, both cover tests failed. Failure coverage is the existing `SmartHideTest`. `QrDetectorDeviceTest` runs a generated code through `SmartHide` on the device and checks the cover and that the run holds no payload text. Coverage counts in `SmartHideFlowTest` and `IdentityFlowTest` move from 5 and 6 checked to 6 and 7.
 
 ### SNIP-M5-009: Face and avatar detector
 
@@ -1094,7 +1094,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
-| M5 | 9 | 7 | 0 | 0 | 2 |
+| M5 | 9 | 8 | 0 | 0 | 1 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M5-008. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M5-009. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

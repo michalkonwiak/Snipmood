@@ -17,6 +17,7 @@ Library dependencies are listed in full in SNIP-M0-007. Entries are added here a
 | Library | Version | License | Source |
 |---|---|---|---|
 | libphonenumber | 9.0.44 | Apache License 2.0 | [google/libphonenumber](https://github.com/google/libphonenumber) |
+| ZXing core | 3.5.4 | Apache License 2.0 | [zxing/zxing](https://github.com/zxing/zxing) |
 | ONNX Runtime Android | 1.32.0 | MIT | [microsoft/onnxruntime](https://central.sonatype.com/artifact/com.microsoft.onnxruntime/onnxruntime-android/1.32.0) |
 
 ## Models
