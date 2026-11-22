@@ -887,6 +887,24 @@ A task is `DONE` only when all of these hold:
 - Done when: project DoD.
 - References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
 - Evidence: Added 2026-11-22 after the owner's report. `BarcodeDetector` uses ZXing readers for Aztec, PDF417, and Data Matrix on the image and its inverse. ZXing's Aztec and Data Matrix detectors start from the middle of the image, so a code elsewhere is missed. Aztec codes are therefore located by their bullseye (nine alternating runs across a row and down a column, the inner seven of equal length), and the reader gets a crop centered there. Data Matrix is searched in square windows of the full and half width. PDF417 is read from the whole image. The cover is the box around ZXing's points, grown by 15% of its longer side. Tests: `BarcodeDetectorTest` 5 of 5 (Aztec, PDF417, Data Matrix, light-on-dark Aztec, and QR or blank give nothing) and `BarcodeGeometryTest` 3 of 3. Writing them found two defects: a crop clipped at the image edge moved the bullseye off center, and a bullseye whose outer ring merges with a data module was rejected. Device probe on `snip36`, with codes on a blue card at three positions and modules of 3, 4, and 6 pixels: Aztec 9 of 9, PDF417 7 of 9 (misses at 6-pixel modules), and Data Matrix 3 of 9 (only 6-pixel modules), at most 0.5 s per screenshot. None of the 96 styled QR screenshots was reported as `BARCODE`. Known gaps: small Data Matrix codes and some large-module PDF417 codes. The owner's screenshot was a 484 by 1006 capture of the review screen, too small to decode, so it was not used as evidence. Coverage counts in the flow tests and the review golden move by one category. Local verification (GitHub Actions minutes used up): instrumented suite 36 of 36 on `snip36` at `e5aaad2`, then `./gradlew check assembleRelease verifyRoborazziDebug` at `1bc97a0` after the golden was re-recorded and reviewed. Docs and 32 tool tests passed.
+
+### SNIP-M5-011: Avatar shape detector
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M5-009
+- Objective: Find round profile pictures by shape, including those with no face and those too small for a face model.
+- Value: On the owner's Messenger screenshot Smart Hide found one face among more than a dozen avatars.
+- Scope: `AvatarLocator` in `core`, `AvatarDetector` in `detect`, `AVATAR` coverage.
+- Out of scope: Square avatars and overlapping group avatars.
+- Modules: `core`, `detect`, `app`
+- Guidance: Tune on synthetic shapes; check on the owner's screenshot only on the local emulator.
+- Acceptance criteria: Photo, silhouette, and read-receipt avatars are found; hollow letters, bubbles, and input-field icons are not.
+- Tests: `AvatarLocatorTest`, flow tests.
+- Security and privacy: Shapes only; no pixels are kept.
+- Done when: project DoD.
+- References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: `AvatarLocator` groups pixels that differ from the page color into connected regions and keeps those 3% to 16% of the width, about square, filled to 66% to 88% of their box as a disk is, with empty corners, a filled middle, and outside the bottom 8% input band. `AvatarDetector` grows each region by a few pixels into an `AVATAR` finding, so `AVATAR` now counts as checked. A Python prototype on the owner's screenshot, run locally, first also caught round letters of the header title and the input field's plus icon; the size floor, the filled-middle rule, and the input band removed them. On the local `snip36` emulator Smart Hide then found 13 avatars and 1 face on that screenshot, where it had found 1 face. It misses the header's overlapping group avatar and one tiny dark read receipt. `AvatarLocatorTest` 2 of 2 (photo, silhouette, and receipt avatars found; a hollow letter, a bubble, and an input icon not). Coverage counts in the flow tests move by one checked category. The owner's screenshot was never committed.
 ---
 
 ## M6: Security and public beta
@@ -1251,7 +1269,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
-| M5 | 10 | 10 | 0 | 0 | 0 |
+| M5 | 11 | 11 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
