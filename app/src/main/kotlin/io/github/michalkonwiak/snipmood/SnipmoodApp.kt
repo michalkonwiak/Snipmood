@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -37,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -278,6 +281,12 @@ private fun EditorScreen(
 		findingIndex = 0
 		editor.onScan()
 	}
+	val wideBar = LocalConfiguration.current.screenWidthDp >= 600
+	val showTools = !reviewing && !state.cropping && state.history != null
+	val imageTools: @Composable () -> Unit = {
+		OutlinedButton(onClick = scan, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.smart_hide)) }
+		OutlinedButton(onClick = editor.onRebuild, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.rebuild_action)) }
+	}
 	BackHandler(enabled = reviewing, onBack = editor.onCloseDetection)
 	BackHandler(enabled = state.rebuild != RebuildState.Closed, onBack = editor.onCloseRebuild)
 	if (state.rebuild != RebuildState.Closed) {
@@ -310,18 +319,27 @@ private fun EditorScreen(
 					Text(stringResource(if (state.detection is DetectionRun.Running) R.string.cancel_export else R.string.smart_hide_done))
 				}
 			} else {
-				TextButton(onClick = onClose) { Text(stringResource(R.string.close_screenshot)) }
-				if (!state.cropping && state.history != null) {
-					OutlinedButton(onClick = scan, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.smart_hide)) }
-					OutlinedButton(onClick = editor.onRebuild, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.rebuild_action)) }
-				}
-				appearanceControl()
-				when (state.session) {
-					is SessionState.Exported -> Button(onClick = { editor.onShowExport(true) }, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.view_export)) }
-					is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
-					else -> Button(onClick = onExport, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.export)) }
+				// Close on the left, Export always in the top right corner, whatever the width or text size.
+				Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					TextButton(onClick = onClose) { Text(stringResource(R.string.close_screenshot)) }
+					if (wideBar && showTools) imageTools()
+					Spacer(Modifier.weight(1f))
+					appearanceControl()
+					when (state.session) {
+						is SessionState.Exported -> Button(onClick = { editor.onShowExport(true) }, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.view_export)) }
+						is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
+						else -> Button(onClick = onExport, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.export)) }
+					}
 				}
 			}
+		}
+		if (!wideBar && showTools) {
+			// On phones the whole-image tools get their own row that scrolls sideways, so adding one never reflows
+			// the top bar. Wide windows have room for them in the top bar itself.
+			Row(
+				Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+			) { imageTools() }
 		}
 		val history = state.history
 		if (history == null) {
