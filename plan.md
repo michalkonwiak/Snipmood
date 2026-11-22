@@ -1278,7 +1278,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 
 ### SNIP-M10-001: Polish and English interface
 
-- Status: IN_PROGRESS
+- Status: DONE
 - Priority: P0
 - Depends on: none
 - Objective: Show the whole interface in Polish or English. The phone's language is the default, and the user can change it in the app.
@@ -1292,7 +1292,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - Security and privacy: The choice is stored on the device only.
 - Done when: project DoD.
 - References: [docs/ux-flows.md](docs/ux-flows.md)
-- Evidence: pending
+- Evidence: `values-pl/strings.xml` translates all 163 translatable strings and the plural for covers (one, few, many, other). `locales_config.xml` lists `en` and `pl`. `Languages` in `settings/AppLanguage.kt` uses `LocaleManager` on Android 13 and later and a saved choice applied in `MainActivity.attachBaseContext` on Android 9 to 12. `SettingsScreen` offers the phone's language, English, and Polski, each named in itself. `RebuildOptions.person` names anonymous people in the interface language. Negative control: removing `rebuild_person` from the Polish file makes `./gradlew :app:lintDebug` fail with `MissingTranslation`. Restoring it passes. `LanguageTest` 6 of 6: tag mapping, the Polish context used on Android 12 and earlier, anonymous names, and goldens `HomePolishLight`, `FirstRunPolish`, and `Settings`, reviewed. `SnipmoodApp` and `SnipmoodAppLight` goldens changed only by the new Settings button. Local verification of `8fa3ca7` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` (API 36) 41 tests, 0 failures, including `LanguageFlowTest`: Polski switches the running app and survives a restart, and the phone's language returns to English. The Android 9 to 12 path is covered by the JVM test only. It has not run on a device.
 
 ## Risks and blockers
 
@@ -1341,6 +1341,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 1 | 0 | 1 | 0 | 0 |
+| M10 | 1 | 1 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M10-001, then SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
