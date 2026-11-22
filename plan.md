@@ -1117,7 +1117,7 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 
 ### SNIP-M7-003: Rebuild flow
 
-- Status: TODO
+- Status: DONE
 - Priority: P1
 - Depends on: SNIP-M7-001, SNIP-M7-002
 - Objective: Let the user rebuild the open screenshot as a neutral chat, after reviewing the transcript.
@@ -1131,7 +1131,7 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 - Security and privacy: No transcript text is logged or persisted beyond the session.
 - Done when: project DoD.
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
-- Evidence: pending
+- Evidence: `ChatScanner` in `detect` runs the bundled OCR and gives each line the most common color in a thin ring around it. `MainViewModel` adds `RebuildState` (closed, reading, review, failed) with `startRebuild`, `editRebuild` (redraws the preview in the background), `applyRebuild`, and `closeRebuild`. `RebuildScreen` shows the preview, the explanation, the name, the date and dark switches, and each item with side swap, text field, and Remove. Applying renders the transcript to PNG and opens it through `openGeneratedSession`, which writes it with the session store, and the previous session is deleted. `SafeLog` gains `REBUILD_READ` and `REBUILD_APPLIED`, with item counts only. `RebuildFlowTest` on `snip36` (API 36), with a new synthetic `chat.png` from `FixtureProvider` that has a colored header with a made-up name, a date, four alternating bubbles, and an input hint: the review lists two Them and two Me messages with the right text, the header name is absent, and applying opens a 1080-pixel-wide source with the neutral background while the original session directory is removed. Emulator screenshots of the review and the editor were checked by eye: the date was read as a separator and hidden, and the input hint was dropped. Deviation from scope: there is no undo after applying, because the app keeps one session. Cancel returns to the original, and the review shows the exact result first. Known rough edge: on a narrow phone the top bar wraps Export onto a second row.
 
 ### SNIP-M7-004: Feed post rebuild
 
@@ -1193,6 +1193,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 10 | 10 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
-| M7 | 4 | 2 | 0 | 0 | 2 |
+| M7 | 4 | 3 | 0 | 0 | 1 |
 
-Next executable task: SNIP-M7-003, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M7-004, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

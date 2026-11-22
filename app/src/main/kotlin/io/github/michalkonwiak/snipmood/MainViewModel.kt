@@ -69,6 +69,13 @@ import io.github.michalkonwiak.snipmood.session.SessionStore
 import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import io.github.michalkonwiak.snipmood.settings.Appearance
+import io.github.michalkonwiak.snipmood.core.ChatReader
+import io.github.michalkonwiak.snipmood.core.Transcript
+import io.github.michalkonwiak.snipmood.detect.ChatScanner
+import io.github.michalkonwiak.snipmood.render.RebuildOptions
+import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
+import io.github.michalkonwiak.snipmood.importing.openGeneratedSession
+import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.Locale
@@ -83,6 +90,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class SaveOutcome { SAVED_TO_GALLERY, SAVED_TO_FILE, FAILED }
+
+/** Rebuild mode (ADR-0007): read the chat, let the user review the transcript, then draw it as a neutral image. */
+sealed interface RebuildState {
+	data object Closed : RebuildState
+
+	data object Reading : RebuildState
+
+	data class Review(val transcript: Transcript, val options: RebuildOptions, val preview: Bitmap? = null) : RebuildState
+
+	data object Failed : RebuildState
+}
 
 sealed interface HomeState {
 	data object Starting : HomeState
@@ -102,6 +120,7 @@ sealed interface HomeState {
 		val showingExport: Boolean = false,
 		val saveOutcome: SaveOutcome? = null,
 		val detection: DetectionRun = DetectionRun.NotRun,
+		val rebuild: RebuildState = RebuildState.Closed,
 	) : HomeState {
 		fun displayed(document: EditDocument): EditDocument = if (cropping) document.copy(crop = null) else document
 
@@ -365,6 +384,77 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				}
 				current.copy(detection = visible)
 			}
+		}
+	}
+
+	private var rebuildJob: Job? = null
+	private var rebuildPreviewJob: Job? = null
+
+	fun startRebuild() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		if (open.rebuild != RebuildState.Closed || open.detection != DetectionRun.NotRun) return
+		val source = store.sourceFile(open.sessionId)
+		mutableState.value = open.copy(rebuild = RebuildState.Reading, selected = null)
+		rebuildJob = viewModelScope.launch {
+			val transcript = runInterruptible(Dispatchers.Default) {
+				when (val decoded = SourceDecoder.decode(source)) {
+					is DecodeResult.Decoded -> try {
+						ChatReader.read(ChatScanner(getApplication()).scan(decoded.bitmap), ImageSize(decoded.bitmap.width, decoded.bitmap.height))
+					} catch (failure: InterruptedException) {
+						throw failure
+					} catch (_: Exception) {
+						null
+					}
+					is DecodeResult.Failed -> null
+				}
+			}
+			SafeLog.info(LogEvent.REBUILD_READ, transcript?.items?.size?.toLong() ?: -1)
+			updateOpen { current ->
+				if (current.sessionId != open.sessionId || current.rebuild != RebuildState.Reading) return@updateOpen current
+				current.copy(rebuild = if (transcript == null) RebuildState.Failed else RebuildState.Review(transcript, RebuildOptions()))
+			}
+			(mutableState.value as? HomeState.Open)?.rebuild?.let { if (it is RebuildState.Review) editRebuild(it.transcript, it.options) }
+		}
+	}
+
+	/** Replaces the reviewed transcript or options and redraws the preview in the background. */
+	fun editRebuild(transcript: Transcript, options: RebuildOptions) {
+		updateOpen { current ->
+			val review = current.rebuild as? RebuildState.Review ?: return@updateOpen current
+			current.copy(rebuild = review.copy(transcript = transcript, options = options))
+		}
+		rebuildPreviewJob?.cancel()
+		rebuildPreviewJob = viewModelScope.launch {
+			val preview = withContext(Dispatchers.Default) { TranscriptRenderer.render(transcript, options, captionTypeface).bitmap }
+			updateOpen { current ->
+				val review = current.rebuild as? RebuildState.Review ?: return@updateOpen current
+				if (review.transcript != transcript || review.options != options) current else current.copy(rebuild = review.copy(preview = preview))
+			}
+		}
+	}
+
+	fun closeRebuild() {
+		rebuildJob?.cancel()
+		rebuildPreviewJob?.cancel()
+		updateOpen { it.copy(rebuild = RebuildState.Closed) }
+	}
+
+	/** Draws the reviewed transcript and opens it as a new session. The original session is deleted, as on import. */
+	fun applyRebuild() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val review = open.rebuild as? RebuildState.Review ?: return
+		if (review.transcript.items.isEmpty()) return
+		rebuildJob?.cancel()
+		rebuildPreviewJob?.cancel()
+		detectionJob?.cancel()
+		deleteInBackground(open.sessionId)
+		SafeLog.info(LogEvent.REBUILD_APPLIED, review.transcript.items.size.toLong())
+		open { maxSide ->
+			val png = ByteArrayOutputStream().use { out ->
+				TranscriptRenderer.render(review.transcript, review.options, captionTypeface).bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+				out.toByteArray()
+			}
+			openGeneratedSession(png, store, maxSide, settings.lastPreset(), captionTypeface)
 		}
 	}
 

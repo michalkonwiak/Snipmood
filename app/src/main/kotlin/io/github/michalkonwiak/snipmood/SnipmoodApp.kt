@@ -59,6 +59,7 @@ import io.github.michalkonwiak.snipmood.core.UserDecision
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.asCropEditing
 import io.github.michalkonwiak.snipmood.editor.EditorActions
+import io.github.michalkonwiak.snipmood.editor.RebuildScreen
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
 import io.github.michalkonwiak.snipmood.editor.SmartHideReview
@@ -278,6 +279,21 @@ private fun EditorScreen(
 		editor.onScan()
 	}
 	BackHandler(enabled = reviewing, onBack = editor.onCloseDetection)
+	BackHandler(enabled = state.rebuild != RebuildState.Closed, onBack = editor.onCloseRebuild)
+	if (state.rebuild != RebuildState.Closed) {
+		RebuildScreen(
+			state = state.rebuild,
+			onEdit = editor.onEditRebuild,
+			onApply = editor.onApplyRebuild,
+			onClose = editor.onCloseRebuild,
+			onRetry = {
+				editor.onCloseRebuild()
+				editor.onRebuild()
+			},
+			modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+		)
+		return
+	}
 	Column(
 		Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -297,6 +313,7 @@ private fun EditorScreen(
 				TextButton(onClick = onClose) { Text(stringResource(R.string.close_screenshot)) }
 				if (!state.cropping && state.history != null) {
 					OutlinedButton(onClick = scan, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.smart_hide)) }
+					OutlinedButton(onClick = editor.onRebuild, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.rebuild_action)) }
 				}
 				appearanceControl()
 				when (state.session) {

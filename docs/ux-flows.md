@@ -101,6 +101,15 @@ Choose **Smart Hide** in the editor to check the screenshot on the device. The r
 
 The review shows the counts of checked, failed, and unchecked categories. The panel also lists the categories in each group. If the whole check fails or times out, it reports the failure and offers a retry. **Finish review** returns to editing and discards unresolved suggestions. Only accepted covers can affect the export. The UI never describes the screenshot as safe or clean.
 
+## Rebuild chat
+
+The editor's top bar offers Rebuild chat next to Smart Hide ([ADR-0007](adr/0007-neutral-rebuild.md)).
+
+1. Snipmood reads the chat on the device and shows "Reading the chat…".
+2. The review screen shows a live preview of the rebuilt image and the transcript: each message with a Them or Me button to swap its side, its text to correct, and Remove. Dates are listed but hidden in the image unless "Show dates and times" is on. The other person is "Person A" unless the user types another name. Names from the screenshot are never filled in.
+3. Use this image draws the transcript and opens it as a new screenshot in the editor. The original screenshot's session is deleted, as when another screenshot is imported. Cancel or Back returns to the original unchanged.
+4. If no chat can be read, the screen says so and offers Retry.
+
 ## My Identity
 
 Open **My Identity** from Home or from Smart Hide review. Add an exact phrase or handle, then edit or delete it from the list. Rules stay encrypted on the device. After changing a rule, start Smart Hide again to see suggestions from the new list. The review labels these suggestions **My Identity match**.

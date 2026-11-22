@@ -41,6 +41,8 @@ public final class FixtureProvider extends ContentProvider {
 			canvas.drawText("sample.one@example.com", 60, 150, paint);
 			canvas.drawText("sample.two@example.com", 60, 310, paint);
 			canvas.drawText("example.net", 60, 470, paint);
+		} else if ("chat.png".equals(name)) {
+			bitmap = chat();
 		} else {
 			Matcher match = NAME.matcher(name);
 			if (!match.matches()) throw new IllegalArgumentException("unknown fixture " + name);
@@ -50,6 +52,42 @@ public final class FixtureProvider extends ContentProvider {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
 		return out.toByteArray();
+	}
+
+	/** A synthetic chat in a made-up app style: header, date, incoming and outgoing bubbles, input bar. */
+	private static Bitmap chat() {
+		Bitmap bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
+		bitmap.eraseColor(Color.rgb(250, 250, 252));
+		Canvas canvas = new Canvas(bitmap);
+		Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+		Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+		text.setTypeface(Typeface.DEFAULT_BOLD);
+		text.setTextSize(44);
+		fill.setColor(Color.rgb(120, 40, 160));
+		canvas.drawRect(0, 0, 1080, 200, fill);
+		text.setColor(Color.WHITE);
+		canvas.drawText("Example Header Name", 60, 130, text);
+		text.setColor(Color.rgb(120, 120, 130));
+		text.setTextSize(34);
+		canvas.drawText("Monday", 490, 330, text);
+		text.setTextSize(44);
+		String[] lines = {"hej widzimy sie jutro", "jasne o ktorej", "o osiemnastej pod kinem", "super do zobaczenia"};
+		boolean[] mine = {false, true, false, true};
+		int y = 420;
+		for (int i = 0; i < lines.length; i++) {
+			float width = text.measureText(lines[i]);
+			float left = mine[i] ? 1080 - 60 - width - 64 : 60;
+			fill.setColor(mine[i] ? Color.rgb(40, 110, 230) : Color.rgb(228, 228, 234));
+			canvas.drawRoundRect(left, y, left + width + 64, y + 100, 40, 40, fill);
+			text.setColor(mine[i] ? Color.WHITE : Color.rgb(20, 20, 24));
+			canvas.drawText(lines[i], left + 32, y + 66, text);
+			y += 160;
+		}
+		fill.setColor(Color.rgb(236, 236, 240));
+		canvas.drawRoundRect(40, 2260, 1040, 2360, 50, 50, fill);
+		text.setColor(Color.rgb(140, 140, 150));
+		canvas.drawText("Message", 90, 2326, text);
+		return bitmap;
 	}
 
 	@Override

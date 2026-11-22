@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.HomeState
 import io.github.michalkonwiak.snipmood.R
+import io.github.michalkonwiak.snipmood.core.Transcript
+import io.github.michalkonwiak.snipmood.render.RebuildOptions
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.GestureResult
 import io.github.michalkonwiak.snipmood.core.FindingId
@@ -70,6 +72,10 @@ data class EditorActions(
 	val onAcceptFinding: (FindingId) -> Unit = {},
 	val onRejectFinding: (FindingId) -> Unit = {},
 	val onAcceptHighConfidence: () -> Unit = {},
+	val onRebuild: () -> Unit = {},
+	val onEditRebuild: (Transcript, RebuildOptions) -> Unit = { _, _ -> },
+	val onApplyRebuild: () -> Unit = {},
+	val onCloseRebuild: () -> Unit = {},
 )
 
 data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)

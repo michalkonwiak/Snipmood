@@ -81,6 +81,10 @@ class MainActivity : ComponentActivity() {
 					onAcceptFinding = viewModel::acceptFinding,
 					onRejectFinding = viewModel::rejectFinding,
 					onAcceptHighConfidence = viewModel::acceptHighConfidence,
+					onRebuild = viewModel::startRebuild,
+					onEditRebuild = viewModel::editRebuild,
+					onApplyRebuild = viewModel::applyRebuild,
+					onCloseRebuild = viewModel::closeRebuild,
 				),
 			)
 		}
