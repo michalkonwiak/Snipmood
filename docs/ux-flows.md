@@ -11,7 +11,7 @@ This document describes the screens, flows, and states of the MVP. Visual design
 | Editor | Image canvas with redaction tool, template bar, style panel, export button. |
 | Export preview | Full-size render of the output, with Save and Share. |
 | Failure | Message, diagnostic code, one recovery action. |
-| Settings | Reopen first run, "Hide in recent apps", licenses, version. |
+| Settings | Language (the phone's language, English, or Polski), "Hide in recent apps", licenses, version. Opened from "Settings" at the bottom of Home. |
 
 ## Primary flow
 
@@ -131,6 +131,7 @@ Home gives import or resume the strongest contrast. In the editor, the image sta
 - Font scaling up to 200% does not clip controls. Tool rows wrap, and the tool and export panels scroll when their contents exceed the available height.
 - Content stays inside the safe area for display cutouts, system bars, and the keyboard. The editor and export preview place controls beside the image at 720 dp of available width, or from 560 dp in a short window. In narrower windows, controls sit below the image.
 - Motion respects the system "Remove animations" setting.
+- The interface is in English and Polish. It follows the phone's language unless the user picks one in Settings. Each language is named in itself in the list, so people can find their own in any current language. On Android 13 and later the choice is the system per-app language, so it also shows in the phone's settings.
 
 ## Permissions
 

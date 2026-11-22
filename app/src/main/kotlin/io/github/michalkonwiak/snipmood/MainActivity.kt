@@ -1,5 +1,6 @@
 package io.github.michalkonwiak.snipmood
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -24,21 +25,30 @@ import io.github.michalkonwiak.snipmood.identity.IdentityActions
 import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
 import io.github.michalkonwiak.snipmood.settings.Appearance
+import io.github.michalkonwiak.snipmood.settings.Languages
+import io.github.michalkonwiak.snipmood.settings.SettingsActions
 
 class MainActivity : ComponentActivity() {
 	private val viewModel: MainViewModel by viewModels()
+
+	override fun attachBaseContext(newBase: Context) {
+		super.attachBaseContext(Languages.wrap(newBase))
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		applySystemBars(viewModel.appearance.value)
 		SafeLog.info(LogEvent.APP_STARTED)
 		if (savedInstanceState == null) sharedImage(intent)?.let(viewModel::import)
+		// A language change recreates the activity, so reading it once here keeps it current.
+		val language = Languages.current(this)
 		setContent {
 			val state = viewModel.state.collectAsStateWithLifecycle().value
 			val appearance = viewModel.appearance.collectAsStateWithLifecycle().value
 			LaunchedEffect(appearance) { applySystemBars(appearance) }
 			val firstRunVisible = viewModel.firstRunVisible.collectAsStateWithLifecycle().value
 			val identity = viewModel.identity.collectAsStateWithLifecycle().value
+			val settingsVisible = viewModel.settingsVisible.collectAsStateWithLifecycle().value
 			val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let(viewModel::import) }
 			val saveAsFile = rememberLauncherForActivityResult(CreateDocument("image/png")) { uri -> uri?.let(viewModel::saveToDocument) }
 			val askForFile = { saveAsFile.launch(galleryFileName(LocalDateTime.now())) }
@@ -52,6 +62,13 @@ class MainActivity : ComponentActivity() {
 					close = viewModel::closeIdentity,
 					save = viewModel::saveIdentity,
 					delete = viewModel::deleteIdentity,
+				),
+				settingsVisible = settingsVisible,
+				settings = SettingsActions(
+					language = language,
+					open = viewModel::showSettings,
+					close = viewModel::closeSettings,
+					setLanguage = { Languages.set(this, it) },
 				),
 				onFirstRunDone = viewModel::dismissFirstRun,
 				onShowFirstRun = viewModel::showFirstRun,
@@ -81,7 +98,7 @@ class MainActivity : ComponentActivity() {
 					onAcceptFinding = viewModel::acceptFinding,
 					onRejectFinding = viewModel::rejectFinding,
 					onAcceptHighConfidence = viewModel::acceptHighConfidence,
-					onRebuild = viewModel::startRebuild,
+					onRebuild = { viewModel.startRebuild(getString(R.string.rebuild_person)) },
 					onEditRebuild = viewModel::editRebuild,
 					onApplyRebuild = viewModel::applyRebuild,
 					onCloseRebuild = viewModel::closeRebuild,

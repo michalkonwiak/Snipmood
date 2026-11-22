@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="app_name">Snipmood</string>
+	<string name="app_name" translatable="false">Snipmood</string>
 	<string name="pick_screenshot">Pick a screenshot</string>
 	<string name="share_hint">Or share a screenshot to Snipmood from any app.</string>
 	<string name="continue_editing">Continue editing</string>
@@ -160,4 +160,11 @@
 	<string name="rebuild_explanation_text">Only the text is kept, as headings and paragraphs on a neutral card. Icons, images, and the app around them are left out.</string>
 	<string name="rebuild_block_heading">Heading</string>
 	<string name="rebuild_block_paragraph">Paragraph</string>
+	<string name="rebuild_person">Person</string>
+	<string name="settings">Settings</string>
+	<string name="language">Language</string>
+	<string name="language_system">Phone’s language</string>
+	<!-- Each language is named in itself, so people can find their own whatever the current language. -->
+	<string name="language_english" translatable="false">English</string>
+	<string name="language_polish" translatable="false">Polski</string>
 </resources>

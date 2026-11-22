@@ -17,7 +17,9 @@ import kotlin.math.min
 
 /** How a rebuilt chat looks. Names are what the user chose; the screenshot's names are never used. */
 public data class RebuildOptions(
-	public val themName: String = "Person A",
+	/** The word for an anonymous speaker in the user's language: "Person" gives "Person A", "Person B", and so on. */
+	public val person: String = "Person",
+	public val themName: String = "$person A",
 	/** Names for the other speakers of a group chat, by speaker index. Missing or blank entries use a default. */
 	public val speakerNames: List<String> = emptyList(),
 	public val showSeparators: Boolean = false,
@@ -26,7 +28,7 @@ public data class RebuildOptions(
 ) {
 	/** The name shown for a speaker: the user's choice, or "Person A", "Person B", and so on. */
 	public fun nameOf(speaker: Int): String =
-		speakerNames.getOrNull(speaker)?.takeIf { it.isNotBlank() } ?: if (speaker == 0) themName else "Person ${'A' + speaker % 26}"
+		speakerNames.getOrNull(speaker)?.takeIf { it.isNotBlank() } ?: if (speaker == 0) themName else "$person ${'A' + speaker % 26}"
 }
 
 /** Where one item ended up, for tests and for the review screen. */

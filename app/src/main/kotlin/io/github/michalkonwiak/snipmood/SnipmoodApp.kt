@@ -70,6 +70,8 @@ import io.github.michalkonwiak.snipmood.identity.IdentityActions
 import io.github.michalkonwiak.snipmood.identity.IdentityScreen
 import io.github.michalkonwiak.snipmood.identity.IdentityState
 import io.github.michalkonwiak.snipmood.settings.Appearance
+import io.github.michalkonwiak.snipmood.settings.SettingsActions
+import io.github.michalkonwiak.snipmood.settings.SettingsScreen
 import io.github.michalkonwiak.snipmood.ui.AppearanceToggle
 import io.github.michalkonwiak.snipmood.ui.SnipmoodTheme
 import io.github.michalkonwiak.snipmood.ui.Workspace
@@ -92,6 +94,8 @@ fun SnipmoodApp(
 	onAppearance: (Appearance) -> Unit = {},
 	identity: IdentityState = IdentityState.Closed,
 	identityActions: IdentityActions = IdentityActions(),
+	settingsVisible: Boolean = false,
+	settings: SettingsActions = SettingsActions(),
 ) {
 	SnipmoodTheme(appearance) {
 		val appearanceControl: @Composable () -> Unit = { AppearanceToggle(appearance, onAppearance) }
@@ -103,6 +107,7 @@ fun SnipmoodApp(
 			) {
 				when {
 					firstRunVisible -> FirstRunScreen(onDone = onFirstRunDone, appearanceControl = appearanceControl)
+					settingsVisible -> SettingsScreen(settings, appearanceControl)
 					identity != IdentityState.Closed -> IdentityScreen(identity, identityActions, appearanceControl)
 					state is HomeState.Open -> {
 						val exported = state.session as? SessionState.Exported
@@ -121,7 +126,7 @@ fun SnipmoodApp(
 							EditorScreen(state, editor, onClose, onExport, appearanceControl, identityActions.open)
 						}
 					}
-					else -> HomeScreen(state, onPickScreenshot, onResume, onShowFirstRun, appearanceControl, identityActions.open)
+					else -> HomeScreen(state, onPickScreenshot, onResume, onShowFirstRun, appearanceControl, identityActions.open, settings.open)
 				}
 			}
 		}
@@ -136,6 +141,7 @@ private fun HomeScreen(
 	onPrivacy: () -> Unit,
 	appearanceControl: @Composable () -> Unit,
 	onIdentity: () -> Unit,
+	onSettings: () -> Unit,
 ) {
 	val busy = state == HomeState.Starting || state == HomeState.Importing
 	val idle = state as? HomeState.Idle
@@ -227,6 +233,9 @@ private fun HomeScreen(
 			}
 			TextButton(onClick = onIdentity, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
 				Text(stringResource(R.string.identity_title))
+			}
+			TextButton(onClick = onSettings, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
+				Text(stringResource(R.string.settings))
 			}
 		}
 	}

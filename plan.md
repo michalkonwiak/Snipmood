@@ -1272,6 +1272,28 @@ Rebuild recognizes the kind of screen and has a sensible result for every screen
 - References: [ADR-0008](docs/adr/0008-screen-kinds.md)
 - Evidence: pending
 
+## M10: Production readiness
+
+The owner asked for a release-quality app before the M6 gates. These tasks close the gaps a store user would notice first.
+
+### SNIP-M10-001: Polish and English interface
+
+- Status: DONE
+- Priority: P0
+- Depends on: none
+- Objective: Show the whole interface in Polish or English. The phone's language is the default, and the user can change it in the app.
+- Value: The first audience is Polish. A store app must speak the user's language.
+- Scope: `values-pl` for every string, `locales_config` so Android 13 and later list the app under per-app languages, a Settings screen with the language choice, and anonymous names in rebuilt images ("Person A", "Osoba A") in the interface language.
+- Out of scope: Other languages. Translating text read from screenshots.
+- Modules: `app`, `render`
+- Guidance: Android 13 and later keep the choice in `LocaleManager`. Android 9 to 12 have no per-app language, so the choice is saved in app settings and applied in `attachBaseContext`. No new dependency.
+- Acceptance criteria: Lint fails on a missing translation. Home, first run, and settings render in Polish. Choosing a language switches the running app and survives a restart. Choosing the phone's language returns to it.
+- Tests: JVM tests for the language mapping and the context used on Android 12 and earlier, Polish goldens, and an instrumented flow test on Android 13 and later.
+- Security and privacy: The choice is stored on the device only.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md)
+- Evidence: `values-pl/strings.xml` translates all 159 translatable strings and the plural for covers (one, few, many, other). `locales_config.xml` lists `en` and `pl`. `Languages` in `settings/AppLanguage.kt` uses `LocaleManager` on Android 13 and later and a saved choice applied in `MainActivity.attachBaseContext` on Android 9 to 12. `SettingsScreen` offers the phone's language, English, and Polski, each named in itself. `RebuildOptions.person` names anonymous people in the interface language. Negative control: removing `rebuild_person` from the Polish file makes `./gradlew :app:lintDebug` fail with `MissingTranslation`. Restoring it passes. `LanguageTest` 6 of 6: tag mapping, the Polish context used on Android 12 and earlier, anonymous names, and goldens `HomePolishLight`, `FirstRunPolish`, and `Settings`, reviewed. `SnipmoodApp` and `SnipmoodAppLight` goldens changed only by the new Settings button. Local verification of `8fa3ca7` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` (API 36) 41 tests, 0 failures, including `LanguageFlowTest`: Polski switches the running app and survives a restart, and the phone's language returns to English. The Android 9 to 12 path is covered by the JVM test only. It has not run on a device.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1301,6 +1323,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-22 | Build M7 before the remaining M6 tasks, at the owner's request. M6 still gates the public beta. | SNIP-M7-001 |
 | 2026-11-22 | Add M8: group chats and conversations across several screenshots, ahead of M6 at the owner's request. | SNIP-M8-001 |
 | 2026-11-22 | Add M9: Rebuild recognizes the kind of screen, with a text reading as the fallback for any screenshot. | [ADR-0008](docs/adr/0008-screen-kinds.md) |
+| 2026-11-22 | Add M10: production readiness, starting with a Polish and English interface, at the owner's request. The language follows the phone unless the user picks one in Settings. | SNIP-M10-001 |
 
 ## Progress summary
 
@@ -1318,5 +1341,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
+| M10 | 1 | 1 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
