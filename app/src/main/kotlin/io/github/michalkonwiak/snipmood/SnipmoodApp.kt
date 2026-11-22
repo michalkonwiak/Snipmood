@@ -380,6 +380,7 @@ private fun EditorScreen(
 					coverActions = !state.cropping && !reviewing,
 					editingEnabled = !reviewing,
 					findings = pending,
+					covers = document.redactions,
 					focusedFinding = pending.getOrNull(focusedIndex)?.id,
 				)
 			},

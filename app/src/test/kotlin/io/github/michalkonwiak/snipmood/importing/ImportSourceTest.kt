@@ -120,7 +120,15 @@ class ImportSourceTest {
 		store.writeDocument(id, DocumentCodec.encode(saved))
 		val opened = openStoredSession(id, store, 400) as OpenResult.Opened
 		assertEquals(saved, opened.editing.history.current)
-		assertEquals(android.graphics.Color.BLACK, opened.previews.rendered.getPixel(70, 90))
+		// The editor preview leaves covers out and the canvas draws them live (ADR-0009). The resume thumbnail, shown
+		// outside the editor, burns them in.
+		assertEquals(android.graphics.Color.WHITE, opened.previews.rendered.getPixel(70, 90))
+		fun blackPixels(bitmap: Bitmap) = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+			.count { it == android.graphics.Color.BLACK }
+		val covered = blackPixels(resumeThumbnail(id, store, 400)!!)
+		store.writeDocument(id, DocumentCodec.encode(saved.copy(redactions = emptyList())))
+		val uncovered = blackPixels(resumeThumbnail(id, store, 400)!!)
+		assertTrue("the thumbnail burns the cover in: $covered black pixels with it, $uncovered without", covered > uncovered + 100)
 	}
 
 	@Test

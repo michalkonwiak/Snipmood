@@ -50,6 +50,7 @@ import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.Transition
 import io.github.michalkonwiak.snipmood.core.on
 import io.github.michalkonwiak.snipmood.editor.Previews
+import io.github.michalkonwiak.snipmood.editor.withoutCovers
 import io.github.michalkonwiak.snipmood.export.ExportResult
 import io.github.michalkonwiak.snipmood.export.SaveResult
 import io.github.michalkonwiak.snipmood.export.saveToDocument
@@ -571,7 +572,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			return
 		}
 		when (result) {
-			is GestureResult.Command -> edit { it.commit(result.command).changedOrNull() }
+			is GestureResult.Command -> {
+				edit { it.commit(result.command).changedOrNull() }
+				result.select?.let { id -> updateOpen { open -> if (open.history?.current?.redactions?.any { it.id == id } == true) open.copy(selected = id) else open } }
+			}
 			is GestureResult.Select -> updateOpen { it.copy(selected = result.regionId) }
 			GestureResult.Nothing -> Unit
 		}
@@ -605,7 +609,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		if (open.cropping == cropping || open.detection != DetectionRun.NotRun) return
 		val next = open.copy(cropping = cropping, selected = null)
 		mutableState.value = next
-		rerender(next.displayed(document), document.revision, template = !next.cropping)
+		rerender(next.displayed(document), template = !next.cropping)
 	}
 
 	private fun updateOpen(change: (HomeState.Open) -> HomeState.Open) {
@@ -629,10 +633,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
 		val sessionId = editing.source.sessionId
 		SessionWrites.scope.launch { store.writeDocument(sessionId, DocumentCodec.encode(document)) }
-		rerender(open.displayed(document), document.revision, template = !open.cropping)
+		// The editor preview has no covers (ADR-0009), so a change to the covers alone needs no new render.
+		val before = open.history?.current
+		if (before == null || open.displayed(before).withoutCovers() != open.displayed(document).withoutCovers()) {
+			rerender(open.displayed(document), template = !open.cropping)
+		}
 	}
 
-	private fun rerender(displayed: EditDocument, revision: Long, template: Boolean) {
+	private fun rerender(displayed: EditDocument, template: Boolean) {
 		val base = (mutableState.value as? HomeState.Open)?.previews ?: return
 		viewModelScope.launch {
 			val started = System.nanoTime()
@@ -640,7 +648,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			SafeLog.info(LogEvent.PREVIEW_RENDERED, (System.nanoTime() - started) / 1_000_000, previews.rendered.width.toLong(), previews.rendered.height.toLong())
 			val current = mutableState.value as? HomeState.Open ?: return@launch
 			val document = current.history?.current ?: return@launch
-			if (document.revision == revision && current.cropping == !template && current.displayed(document) == displayed) mutableState.value = current.copy(previews = previews)
+			// Only covers may have changed since the render started: they are drawn live, so the render is still current.
+			if (current.cropping == !template && current.displayed(document).withoutCovers() == displayed.withoutCovers()) mutableState.value = current.copy(previews = previews)
 		}
 	}
 

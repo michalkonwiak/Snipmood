@@ -221,7 +221,7 @@ fun planRender(document: EditDocument, target: RenderTarget): RenderPlan
 
 `RenderPlan` holds `inputSize`, `redactions`, `crop`, `rotation`, and an optional `Composition(canvas, placement, cornerRadius, background, shadow)` from `layout(document)`. The output size is the composition canvas, or the rotated crop when there is no composition. An export always has a composition. A preview target is `Preview(size, template)`. The editor uses `template = false`, because its gesture mapping works on content. A template preview scales the canvas down to the preview resolution. `previewSize(source, maxSide)` in `core` is the one function that computes the preview raster size, and the decoder uses it. The executor copies the working raster before filling, so the decoded base preview stays reusable after each edit.
 
-Preview and export use the same `planRender` and the same executor. Only the scale differs. There is one renderer, so the preview cannot show something the export does not do.
+Preview and export use the same `planRender` and the same executor. Only the scale differs. The editor preview leaves the covers out, and the editor canvas draws them from the document in source space ([ADR-0009](docs/adr/0009-live-covers-in-the-editor.md)). The export always burns them in, rounded outward, so it never covers less than the editor showed.
 
 Order of operations inside the executor, which the security invariants depend on:
 

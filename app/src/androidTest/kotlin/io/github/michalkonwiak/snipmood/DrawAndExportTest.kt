@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -93,6 +94,39 @@ class DrawAndExportTest {
 			val cover = assertSolidCover(output, placement)
 			assertTrue("cover too small: $cover", cover.width() > placement.width / 10)
 		}
+	}
+
+	@Test
+	fun aCoverMovesWithOneDragAndResizesFromItsEdge() {
+		openWhiteScreenshot {
+			val canvas = compose.onNodeWithContentDescription("Imported screenshot")
+			canvas.performTouchInput { swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400) }
+			val placement = defaultPlacement(ImageSize(540, 1200))
+			val drawn = assertSolidCover(exportAgain(), placement)
+
+			// Deselect with a tap on empty space, then drag the cover's body: no tap on the cover first.
+			compose.onNodeWithText("Back").performClick()
+			canvas.performTouchInput { click(percentOffset(0.5f, 0.85f)) }
+			canvas.performTouchInput { swipe(percentOffset(0.5f, 0.4f), percentOffset(0.5f, 0.6f), durationMillis = 400) }
+			val moved = assertSolidCover(exportAgain(), placement)
+			assertTrue("moved down: $drawn to $moved", moved.top - drawn.top > placement.height / 8)
+			assertTrue("same size: $drawn and $moved", kotlin.math.abs(moved.width() - drawn.width()) <= 2 && kotlin.math.abs(moved.height() - drawn.height()) <= 2)
+
+			// The moved cover is selected, so its right edge handle widens it without changing its height.
+			compose.onNodeWithText("Back").performClick()
+			canvas.performTouchInput { swipe(percentOffset(0.7f, 0.6f), percentOffset(0.85f, 0.6f), durationMillis = 400) }
+			val wider = assertSolidCover(exportAgain(), placement)
+			assertTrue("wider: $moved to $wider", wider.width() - moved.width() > placement.width / 8)
+			assertTrue("same left and height: $moved and $wider", kotlin.math.abs(wider.left - moved.left) <= 2 && kotlin.math.abs(wider.height() - moved.height()) <= 2)
+		}
+	}
+
+	/** Exports and reads the newest file, since an earlier export of this session may still be on disk. */
+	private fun exportAgain(): Bitmap {
+		compose.onNodeWithText("Export").performClick()
+		compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTextCount("Share") == 1 }
+		val file = exportsDir.walkTopDown().filter { it.isFile }.maxBy { it.lastModified() }
+		return BitmapFactory.decodeFile(file.path)
 	}
 
 	@Test
