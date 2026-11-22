@@ -71,6 +71,24 @@ fun openSession(
 		is ImportResult.Failed -> OpenResult.Failed(result.reason)
 	}
 
+/** Opens image bytes the app made itself, such as a rebuilt chat, as a new session through the session store. */
+fun openGeneratedSession(
+	png: ByteArray,
+	store: SessionStore,
+	previewMaxSide: Int,
+	defaultPreset: PresetId = PresetId.STORY_9_16,
+	captionTypeface: Typeface = Typeface.DEFAULT,
+): OpenResult {
+	val id = store.create()
+	return when (store.copySource(id, png.inputStream())) {
+		is CopyResult.Copied -> openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
+		CopyResult.TooLarge -> {
+			store.delete(id)
+			OpenResult.Failed(FailureReason.TooLarge)
+		}
+	}
+}
+
 fun openStoredSession(
 	id: SessionId,
 	store: SessionStore,

@@ -132,4 +132,20 @@
 	<string name="identity_edit">Edit rule</string>
 	<string name="identity_delete">Delete rule</string>
 	<string name="identity_unavailable">Couldn’t open or update your rules.</string>
+	<string name="rebuild_action">Rebuild chat</string>
+	<string name="rebuild_title">Rebuild chat</string>
+	<string name="rebuild_cancel">Cancel</string>
+	<string name="rebuild_apply">Use this image</string>
+	<string name="rebuild_reading">Reading the chat…</string>
+	<string name="rebuild_failed">Couldn’t read a chat in this screenshot.</string>
+	<string name="rebuild_preview">Rebuilt chat preview</string>
+	<string name="rebuild_explanation">Check the text before you continue. Only this text is drawn again, in a neutral layout. Nothing else from the screenshot is kept.</string>
+	<string name="rebuild_their_name">Their name</string>
+	<string name="rebuild_show_dates">Show dates and times</string>
+	<string name="rebuild_dark">Dark background</string>
+	<string name="rebuild_empty">No messages left.</string>
+	<string name="rebuild_side_me">Me</string>
+	<string name="rebuild_side_them">Them</string>
+	<string name="rebuild_separator">Date</string>
+	<string name="rebuild_remove">Remove</string>
 </resources>
