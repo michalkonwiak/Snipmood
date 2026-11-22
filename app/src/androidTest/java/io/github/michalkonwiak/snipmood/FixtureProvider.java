@@ -4,7 +4,10 @@ import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import java.io.ByteArrayOutputStream;
@@ -26,10 +29,24 @@ public final class FixtureProvider extends ContentProvider {
 	}
 
 	public static byte[] fixturePng(String name) {
-		Matcher match = NAME.matcher(name);
-		if (!match.matches()) throw new IllegalArgumentException("unknown fixture " + name);
-		Bitmap bitmap = Bitmap.createBitmap(Integer.parseInt(match.group(2)), Integer.parseInt(match.group(3)), Bitmap.Config.ARGB_8888);
-		bitmap.eraseColor("white".equals(match.group(1)) ? Color.WHITE : Color.rgb(30, 160, 90));
+		Bitmap bitmap;
+		if ("smart-hide.png".equals(name)) {
+			bitmap = Bitmap.createBitmap(1080, 640, Bitmap.Config.ARGB_8888);
+			bitmap.eraseColor(Color.WHITE);
+			Canvas canvas = new Canvas(bitmap);
+			Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+			paint.setColor(Color.BLACK);
+			paint.setTextSize(44);
+			paint.setTypeface(Typeface.DEFAULT_BOLD);
+			canvas.drawText("sample.one@example.com", 60, 150, paint);
+			canvas.drawText("sample.two@example.com", 60, 310, paint);
+			canvas.drawText("example.net", 60, 470, paint);
+		} else {
+			Matcher match = NAME.matcher(name);
+			if (!match.matches()) throw new IllegalArgumentException("unknown fixture " + name);
+			bitmap = Bitmap.createBitmap(Integer.parseInt(match.group(2)), Integer.parseInt(match.group(3)), Bitmap.Config.ARGB_8888);
+			bitmap.eraseColor("white".equals(match.group(1)) ? Color.WHITE : Color.rgb(30, 160, 90));
+		}
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
 		return out.toByteArray();

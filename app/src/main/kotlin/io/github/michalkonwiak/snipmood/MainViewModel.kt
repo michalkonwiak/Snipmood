@@ -9,7 +9,17 @@ import androidx.core.content.res.ResourcesCompat
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.michalkonwiak.snipmood.core.DetectionConfidence
+import io.github.michalkonwiak.snipmood.core.DetectionFailure
+import io.github.michalkonwiak.snipmood.core.DetectionFinding
+import io.github.michalkonwiak.snipmood.core.DetectionRun
 import io.github.michalkonwiak.snipmood.core.DocumentCodec
+import io.github.michalkonwiak.snipmood.core.FindingId
+import io.github.michalkonwiak.snipmood.core.RedactionMethod
+import io.github.michalkonwiak.snipmood.core.RegionOrigin
+import io.github.michalkonwiak.snipmood.core.UserDecision
+import io.github.michalkonwiak.snipmood.detect.SmartHide
+import io.github.michalkonwiak.snipmood.detect.TextDetector
 import io.github.michalkonwiak.snipmood.core.EditCommand
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.PresetId
@@ -49,6 +59,8 @@ import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.time.Instant
 import java.time.LocalDateTime
+import java.util.Locale
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -77,6 +89,7 @@ sealed interface HomeState {
 		val exportView: Bitmap? = null,
 		val showingExport: Boolean = false,
 		val saveOutcome: SaveOutcome? = null,
+		val detection: DetectionRun = DetectionRun.NotRun,
 	) : HomeState {
 		fun displayed(document: EditDocument): EditDocument = if (cropping) document.copy(crop = null) else document
 
@@ -111,6 +124,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val store = SessionStore(application.noBackupFilesDir, application.cacheDir)
 	private val settings = AppSettings(application)
 	private var exportJob: Job? = null
+	private var detectionJob: Job? = null
+	private val smartHide = SmartHide(
+		listOf(TextDetector(application, listOf(Locale.getDefault().country, "PL").filter { it.isNotEmpty() }.distinct())),
+		timeoutMillis = 10_000,
+	)
 	private val captionTypeface: Typeface = ResourcesCompat.getFont(application, R.font.atkinson_hyperlegible_bold) ?: Typeface.DEFAULT
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
@@ -137,7 +155,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			}
 			HomeState.Importing -> return
 			is HomeState.Idle -> current.resumable?.let(::deleteInBackground)
-			is HomeState.Open -> deleteInBackground(current.sessionId)
+			is HomeState.Open -> {
+				detectionJob?.cancel()
+				deleteInBackground(current.sessionId)
+			}
 			is HomeState.Failed -> Unit
 		}
 		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide, settings.lastPreset(), captionTypeface) }
@@ -159,12 +180,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun close() {
 		val open = mutableState.value as? HomeState.Open ?: return
+		detectionJob?.cancel()
 		deleteInBackground(open.sessionId)
 		mutableState.value = HomeState.Idle(resumable = null)
 	}
 
 	fun export() {
 		val open = mutableState.value as? HomeState.Open ?: return
+		if (open.detection != DetectionRun.NotRun) return
 		val exporting = (open.session.on(SessionEvent.ExportRequested) as? Transition.Moved)?.state as? SessionState.Exporting ?: return
 		mutableState.value = open.copy(session = exporting, exportFailure = null)
 		val metrics = getApplication<Application>().resources.displayMetrics
@@ -227,7 +250,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
+	override fun onCleared() {
+		smartHide.close()
+		super.onCleared()
+	}
+
 	fun onBackground() {
+		if ((mutableState.value as? HomeState.Open)?.detection is DetectionRun.Running) closeDetection()
 		val current = ((mutableState.value as? HomeState.Open)?.session as? SessionState.Exported)?.artifact
 		SessionWrites.scope.launch { store.deleteExportsExcept(current) }
 	}
@@ -236,9 +265,69 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		open.copy(showingExport = visible && open.session is SessionState.Exported && open.exportView != null)
 	}
 
+	fun scan() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val document = open.history?.current ?: return
+		if (open.cropping || open.showingExport || open.detection is DetectionRun.Running) return
+		val running = DetectionRun.Running(Instant.now())
+		val source = store.sourceFile(open.sessionId)
+		mutableState.value = open.copy(detection = running, selected = null)
+		detectionJob = viewModelScope.launch {
+			val result = runInterruptible(Dispatchers.Default) {
+				when (val decoded = SourceDecoder.decode(source)) {
+					is DecodeResult.Decoded -> smartHide.run(decoded.bitmap)
+					is DecodeResult.Failed -> DetectionRun.Failed(DetectionFailure.ENGINE_ERROR)
+				}
+			}
+			updateOpen { current ->
+				if (current.sessionId != open.sessionId || current.detection !== running) return@updateOpen current
+				val crop = document.crop
+				val visible = if (result is DetectionRun.Completed && crop != null) {
+					result.copy(findings = result.findings.filter { it.rect.intersect(crop) != null })
+				} else {
+					result
+				}
+				current.copy(detection = visible)
+			}
+		}
+	}
+
+	fun closeDetection() {
+		detectionJob?.cancel()
+		updateOpen { it.copy(detection = DetectionRun.NotRun) }
+	}
+
+	fun acceptFinding(id: FindingId) = acceptFindings { it.id == id }
+
+	fun acceptHighConfidence() = acceptFindings { it.confidence == DetectionConfidence.HIGH }
+
+	private fun acceptFindings(select: (DetectionFinding) -> Boolean) {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val run = open.detection as? DetectionRun.Completed ?: return
+		val history = open.history ?: return
+		val commands = run.findings.filter { it.decision == UserDecision.Pending && select(it) }.associate { finding ->
+			val region = RegionId.random()
+			finding.id to EditCommand.AddRegion(region, finding.rect, RedactionMethod.SolidFill(open.fill), RegionOrigin.FromFinding(finding.id))
+		}
+		if (commands.isEmpty()) return
+		val next = history.commit(commands.values.toList()).changedOrNull() ?: return
+		val decided = run.findings.map { finding ->
+			commands[finding.id]?.let { finding.copy(decision = UserDecision.Accepted(it.id)) } ?: finding
+		}
+		applyHistory(open.copy(detection = run.copy(findings = decided)), next)
+	}
+
+	fun rejectFinding(id: FindingId) = updateOpen { open ->
+		val run = open.detection as? DetectionRun.Completed ?: return@updateOpen open
+		open.copy(detection = run.copy(findings = run.findings.map {
+			if (it.id == id && it.decision == UserDecision.Pending) it.copy(decision = UserDecision.Rejected) else it
+		}))
+	}
+
 
 	fun onGesture(result: GestureResult) {
 		val open = mutableState.value as? HomeState.Open ?: return
+		if (open.detection != DetectionRun.NotRun) return
 		if (open.cropping) {
 			result.asCropCommand()?.let { command -> edit { it.commit(command).changedOrNull() } }
 			return
@@ -275,7 +364,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun setCropping(cropping: Boolean) {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val document = open.history?.current ?: return
-		if (open.cropping == cropping) return
+		if (open.cropping == cropping || open.detection != DetectionRun.NotRun) return
 		val next = open.copy(cropping = cropping, selected = null)
 		mutableState.value = next
 		rerender(next.displayed(document), document.revision, template = !next.cropping)
@@ -288,8 +377,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	private fun edit(change: (EditHistory) -> EditHistory?) {
 		val open = mutableState.value as? HomeState.Open ?: return
+		if (open.detection != DetectionRun.NotRun) return
 		val history = open.history ?: return
 		val next = change(history) ?: return
+		applyHistory(open, next)
+	}
+
+	private fun applyHistory(open: HomeState.Open, next: EditHistory) {
 		val editing = (open.session.on(SessionEvent.EditApplied(next)) as? Transition.Moved)?.state as? SessionState.Editing ?: return
 		val document = next.current
 		val selected = open.selected?.takeIf { id -> document.redactions.any { it.id == id } }

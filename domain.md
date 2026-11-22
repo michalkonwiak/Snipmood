@@ -337,7 +337,7 @@ These types live in `core` once M5 starts. The MVP types above do not reference 
 | `detector` | `DetectorRef` | Detector id and version, for regression tracking. |
 | `decision` | `UserDecision` | `Pending`, `Accepted(regionId)`, `Rejected`. |
 
-The recognized text of a finding is held in memory only for the length of the review and is never persisted. The persisted finding stores the category and the rect.
+Recognized text stays local to detection. Suggestions and their decisions live in memory during review. An accepted redaction persists its source rectangle and the random finding ID in `RegionOrigin.FromFinding`. Manual redactions and older documents omit that ID.
 
 ### Text matchers
 

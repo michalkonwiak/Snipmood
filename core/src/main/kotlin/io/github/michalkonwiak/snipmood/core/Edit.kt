@@ -25,6 +25,8 @@ sealed interface RedactionMethod {
 
 sealed interface RegionOrigin {
 	data object Manual : RegionOrigin
+
+	data class FromFinding(val findingId: FindingId) : RegionOrigin
 }
 
 data class RedactionRegion(
@@ -105,7 +107,12 @@ data class EditDocument(
 }
 
 sealed interface EditCommand {
-	data class AddRegion(val id: RegionId, val rect: PixelRect, val method: RedactionMethod) : EditCommand
+	data class AddRegion(
+		val id: RegionId,
+		val rect: PixelRect,
+		val method: RedactionMethod,
+		val origin: RegionOrigin = RegionOrigin.Manual,
+	) : EditCommand
 
 	data class UpdateRegion(val id: RegionId, val rect: PixelRect) : EditCommand
 
@@ -143,7 +150,7 @@ fun EditDocument.apply(command: EditCommand): EditOutcome {
 		is EditCommand.AddRegion -> {
 			if (!fits(command.rect)) return rejected(EditError.RectOutsideSource(command.rect))
 			if (redactions.any { it.id == command.id }) return rejected(EditError.DuplicateRegion(command.id))
-			copy(redactions = redactions + RedactionRegion(command.id, command.rect, command.method))
+			copy(redactions = redactions + RedactionRegion(command.id, command.rect, command.method, command.origin))
 		}
 		is EditCommand.UpdateRegion -> {
 			if (!fits(command.rect)) return rejected(EditError.RectOutsideSource(command.rect))
@@ -182,11 +189,25 @@ data class EditHistory private constructor(
 	val canRedo: Boolean get() = future.isNotEmpty()
 
 	fun commit(command: EditCommand): HistoryOutcome = when (val outcome = current.apply(command)) {
-		is EditOutcome.Applied -> HistoryOutcome.Changed(
-			EditHistory(outcome.document, (past + current).takeLast(MAX_ENTRIES), future = emptyList()),
-		)
+		is EditOutcome.Applied -> changed(outcome.document)
 		is EditOutcome.Rejected -> HistoryOutcome.Unchanged(outcome.error)
 	}
+
+	fun commit(commands: List<EditCommand.AddRegion>): HistoryOutcome {
+		require(commands.isNotEmpty())
+		var document = current
+		for (command in commands) {
+			document = when (val outcome = document.apply(command)) {
+				is EditOutcome.Applied -> outcome.document
+				is EditOutcome.Rejected -> return HistoryOutcome.Unchanged(outcome.error)
+			}
+		}
+		return changed(document)
+	}
+
+	private fun changed(document: EditDocument) = HistoryOutcome.Changed(
+		EditHistory(document, (past + current).takeLast(MAX_ENTRIES), future = emptyList()),
+	)
 
 	fun undo(): EditHistory? {
 		val previous = past.lastOrNull() ?: return null

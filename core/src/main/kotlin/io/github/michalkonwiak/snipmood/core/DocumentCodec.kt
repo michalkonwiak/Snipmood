@@ -1,5 +1,7 @@
 package io.github.michalkonwiak.snipmood.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -51,7 +53,13 @@ private data class RectJson(val left: Int, val top: Int, val right: Int, val bot
 }
 
 @Serializable
-private data class RegionJson(val id: String, val rect: RectJson, val fillArgb: Int)
+@OptIn(ExperimentalSerializationApi::class)
+private data class RegionJson(
+	val id: String,
+	val rect: RectJson,
+	val fillArgb: Int,
+	@EncodeDefault(EncodeDefault.Mode.NEVER) val findingId: String? = null,
+)
 
 @Serializable
 private sealed interface BackgroundJson {
@@ -88,7 +96,10 @@ private data class DocumentJson(
 ) {
 	fun toDocument(): EditDocument {
 		val size = ImageSize(sourceWidth, sourceHeight)
-		val regions = redactions.map { RedactionRegion(RegionId(it.id), it.rect.toRect(size), RedactionMethod.SolidFill(OpaqueColor(it.fillArgb))) }
+		val regions = redactions.map {
+			val origin = it.findingId?.let { id -> RegionOrigin.FromFinding(FindingId(id)) } ?: RegionOrigin.Manual
+			RedactionRegion(RegionId(it.id), it.rect.toRect(size), RedactionMethod.SolidFill(OpaqueColor(it.fillArgb)), origin)
+		}
 		require(regions.map { it.id }.toSet().size == regions.size) { "duplicate region ids" }
 		require(revision >= 0) { "negative revision" }
 		val background = when (val b = style.background) {
@@ -119,7 +130,8 @@ private data class DocumentJson(
 				val fill = when (val method = region.method) {
 					is RedactionMethod.SolidFill -> method.color.argb
 				}
-				RegionJson(region.id.value, RectJson.from(region.rect), fill)
+				val findingId = (region.origin as? RegionOrigin.FromFinding)?.findingId?.value
+				RegionJson(region.id.value, RectJson.from(region.rect), fill, findingId)
 			},
 			crop = document.crop?.let(RectJson::from),
 			rotation = document.rotation,

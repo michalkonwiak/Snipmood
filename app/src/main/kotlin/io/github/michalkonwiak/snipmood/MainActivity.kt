@@ -64,6 +64,11 @@ class MainActivity : ComponentActivity() {
 					onCancelExport = viewModel::cancelExport,
 					onSave = { if (canSaveToGallery()) viewModel.saveToGallery() else askForFile() },
 					onSaveAsFile = askForFile,
+					onScan = viewModel::scan,
+					onCloseDetection = viewModel::closeDetection,
+					onAcceptFinding = viewModel::acceptFinding,
+					onRejectFinding = viewModel::rejectFinding,
+					onAcceptHighConfidence = viewModel::acceptHighConfidence,
 				),
 			)
 		}
