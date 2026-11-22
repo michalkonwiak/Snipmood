@@ -1,0 +1,87 @@
+package io.github.michalkonwiak.snipmood.core
+
+import kotlin.math.abs
+
+/** Which side of the conversation a message is on. `ME` is the person who took the screenshot. */
+enum class Side { THEM, ME }
+
+sealed interface TranscriptItem {
+	data class Message(val side: Side, val text: String) : TranscriptItem
+
+	/** A line that belongs to no one, such as a date between messages. */
+	data class Separator(val text: String) : TranscriptItem
+}
+
+/** The content of a chat screenshot, in reading order, with nothing of the source app's design. */
+data class Transcript(val items: List<TranscriptItem>)
+
+/** One recognized line of a chat screenshot and the color behind it. */
+data class ChatLine(val text: String, val box: PixelRect, val background: OpaqueColor)
+
+/**
+ * Reads OCR lines of a chat screenshot into a [Transcript] (ADR-0007). It knows nothing about the source app: it uses
+ * only where each line sits and the color behind it. It never changes recognized text, only groups and orders it.
+ */
+object ChatReader {
+	/** Lines whose middle lies in the top or bottom band are app chrome: status bar, header, input field. */
+	private const val TOP_BAND = 0.09f
+	private const val BOTTOM_BAND = 0.05f
+
+	/** A separator sits within this fraction of the width from the middle and leaves both side margins free. */
+	private const val CENTER_TOLERANCE = 0.06f
+	private const val SIDE_MARGIN = 0.2f
+
+	/** Two lines join one message when the gap between them is under this many line heights. */
+	private const val JOIN_GAP = 0.8f
+
+	/** Backgrounds closer than this summed RGB distance count as the same bubble color. */
+	private const val SAME_BACKGROUND = 48
+
+	fun read(lines: List<ChatLine>, size: ImageSize): Transcript {
+		val content = lines
+			.filter { it.text.isNotBlank() }
+			.filter { line ->
+				val middle = (line.box.top + line.box.bottom) / 2f
+				middle >= size.height * TOP_BAND && middle <= size.height * (1 - BOTTOM_BAND)
+			}
+			.sortedWith(compareBy({ it.box.top }, { it.box.left }))
+		val items = mutableListOf<TranscriptItem>()
+		var previous: ChatLine? = null
+		for (line in content) {
+			val placement = placementOf(line, size)
+			val last = items.lastOrNull()
+			if (placement == null) {
+				items += TranscriptItem.Separator(line.text)
+			} else if (last is TranscriptItem.Message && last.side == placement && previous != null && continues(previous, line)) {
+				items[items.lastIndex] = last.copy(text = last.text + " " + line.text)
+			} else {
+				items += TranscriptItem.Message(placement, line.text)
+			}
+			previous = line
+		}
+		return Transcript(items)
+	}
+
+	/** The side a line belongs to, or null for a centered separator. */
+	private fun placementOf(line: ChatLine, size: ImageSize): Side? {
+		val middle = (line.box.left + line.box.right) / 2f
+		val centered = abs(middle - size.width / 2f) <= size.width * CENTER_TOLERANCE &&
+			line.box.left >= size.width * SIDE_MARGIN && line.box.right <= size.width * (1 - SIDE_MARGIN)
+		return when {
+			centered -> null
+			middle < size.width / 2f -> Side.THEM
+			else -> Side.ME
+		}
+	}
+
+	private fun continues(above: ChatLine, below: ChatLine): Boolean {
+		val height = (above.box.bottom - above.box.top).coerceAtLeast(1)
+		val gap = below.box.top - above.box.bottom
+		return gap < height * JOIN_GAP && distance(above.background, below.background) < SAME_BACKGROUND
+	}
+
+	private fun distance(a: OpaqueColor, b: OpaqueColor): Int =
+		abs((a.argb shr 16 and 0xFF) - (b.argb shr 16 and 0xFF)) +
+			abs((a.argb shr 8 and 0xFF) - (b.argb shr 8 and 0xFF)) +
+			abs((a.argb and 0xFF) - (b.argb and 0xFF))
+}
