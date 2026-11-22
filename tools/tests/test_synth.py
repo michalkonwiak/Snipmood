@@ -1,6 +1,8 @@
 import io
 import re
 
+from PIL import Image
+
 from snipmood_tools.synth import CATEGORIES, EXAMPLE_DOMAINS, generate
 
 
@@ -46,4 +48,31 @@ def test_every_identifier_is_fake_by_construction() -> None:
 
 def test_all_categories_appear_in_a_small_dataset() -> None:
     seen = {label.category for seed in range(60) for label in generate(seed, 540, 1200)[1].labels}
-    assert seen == set(CATEGORIES)
+    assert seen == set(CATEGORIES) - {"FACE"}
+
+
+def _fake_faces() -> list[Image.Image]:
+    """Plain colored squares stand in for faces: the generator only places and labels them."""
+    return [Image.new("RGB", (64, 64), color) for color in ((200, 40, 40), (40, 200, 40), (40, 40, 200))]
+
+
+def test_faces_become_avatars_and_labeled_photos_inside_the_image() -> None:
+    faces = _fake_faces()
+    face_labels = 0
+    for seed in range(30):
+        image, sample = generate(seed, 540, 1200, faces=faces)
+        avatar = next(label for label in sample.labels if label.category == "AVATAR")
+        cx, cy = (avatar.box[0] + avatar.box[2]) // 2, (avatar.box[1] + avatar.box[3]) // 2
+        assert image.getpixel((cx, cy)) in {face.getpixel((0, 0)) for face in faces}
+        for label in sample.labels:
+            if label.category == "FACE":
+                face_labels += 1
+                left, top, right, bottom = label.box
+                assert 0 <= left < right <= sample.width and 0 <= top < bottom <= sample.height
+    assert face_labels > 0
+
+
+def test_faces_are_deterministic_and_leave_the_faceless_output_alone() -> None:
+    faces = _fake_faces()
+    assert generate(5, 540, 1200, faces=faces)[1] == generate(5, 540, 1200, faces=faces)[1]
+    assert generate(5, 540, 1200)[1] != generate(5, 540, 1200, faces=faces)[1]

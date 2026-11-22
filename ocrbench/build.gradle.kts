@@ -25,6 +25,7 @@ kotlin {
 dependencies {
 	implementation(project(":core"))
 	implementation(libs.mlkit.text.recognition)
+	implementation(libs.mlkit.face.detection)
 	implementation(libs.onnxruntime.android)
 
 	androidTestImplementation(libs.androidx.test.ext.junit)

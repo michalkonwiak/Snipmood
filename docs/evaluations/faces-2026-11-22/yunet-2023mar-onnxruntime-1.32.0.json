@@ -1,0 +1,29 @@
+{
+ "detector": "yunet-2023mar-onnxruntime-1.32.0",
+ "iou_threshold": 0.5,
+ "coverage_threshold": 0.9,
+ "categories": [
+  {
+   "category": "AVATAR",
+   "true_positives": 196,
+   "false_negatives": 4,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 0.98,
+   "precision": 1.0,
+   "false_negative_rate": 0.020000000000000018,
+   "false_positives_per_image": 0.0
+  },
+  {
+   "category": "FACE",
+   "true_positives": 260,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "images": 200,
+   "recall": 1.0,
+   "precision": 1.0,
+   "false_negative_rate": 0.0,
+   "false_positives_per_image": 0.0
+  }
+ ]
+}

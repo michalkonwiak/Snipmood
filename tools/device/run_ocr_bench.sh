@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the OCR benchmark on one device and score it.
-# Usage: ANDROID_SERIAL=<device> tools/device/run_ocr_bench.sh DATASET_DIR OUT_DIR [LIMIT]
+# Usage: [BENCH=FaceBenchmark EVAL_ARGS="--alias AVATAR=FACE"] ANDROID_SERIAL=<device> tools/device/run_ocr_bench.sh DATASET_DIR OUT_DIR [LIMIT]
 # DATASET_DIR comes from `uv run snipmood-synth`. Needs adb, uv, and the models from fetch_ocr_models.sh.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -26,12 +26,12 @@ for sample in data["samples"]:
 PY
 adb shell "run-as $PKG rm -rf files/dataset files/results"
 tar -C "$STAGE" -cf - . | adb exec-in run-as $PKG sh -c 'mkdir -p files/dataset && tar -x -C files/dataset'
-adb shell am instrument -w -e class io.github.michalkonwiak.snipmood.ocrbench.OcrBenchmark "$PKG/androidx.test.runner.AndroidJUnitRunner"
+adb shell am instrument -w -e class "io.github.michalkonwiak.snipmood.ocrbench.${BENCH:-OcrBenchmark}" "$PKG/androidx.test.runner.AndroidJUnitRunner"
 mkdir -p "$OUT"
 cp "$STAGE/labels.json" "$OUT/labels.json"
 adb exec-out run-as $PKG tar -c -C files/results . | tar -x -C "$OUT"
 for findings in "$OUT"/*.json; do
 	name=$(basename "$findings" .json)
 	[ "$name" = labels ] && continue
-	(cd "$ROOT/tools" && uv run -q snipmood-eval "$OUT/labels.json" "$findings" --out "$OUT/report-$name")
+	(cd "$ROOT/tools" && uv run -q snipmood-eval "$OUT/labels.json" "$findings" --out "$OUT/report-$name" ${EVAL_ARGS:-})
 done

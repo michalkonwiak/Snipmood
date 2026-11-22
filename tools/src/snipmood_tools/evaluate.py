@@ -71,38 +71,54 @@ class CategoryScore:
         return self.false_positives / self.images if self.images else None
 
 
+def _match(truth_boxes: list[Box], found_boxes: list[Box]) -> tuple[set[int], set[int]]:
+    """One-to-one matching, best IoU first. Returns the matched truth and finding indices."""
+    pairs = sorted(
+        ((iou(t, f), ti, fi) for ti, t in enumerate(truth_boxes) for fi, f in enumerate(found_boxes) if matches(t, f)),
+        reverse=True,
+    )
+    used_truth: set[int] = set()
+    used_found: set[int] = set()
+    for _, ti, fi in pairs:
+        if ti not in used_truth and fi not in used_found:
+            used_truth.add(ti)
+            used_found.add(fi)
+    return used_truth, used_found
+
+
 def score(
-    labels: dict[str, list[tuple[str, Box]]], findings: dict[str, list[tuple[str, Box]]]
+    labels: dict[str, list[tuple[str, Box]]],
+    findings: dict[str, list[tuple[str, Box]]],
+    aliases: dict[str, str] | None = None,
 ) -> dict[str, CategoryScore]:
-    """Labels and findings map image name to (category, box) pairs. Every labeled image counts."""
+    """Labels and findings map image name to (category, box) pairs. Every labeled image counts.
+
+    `aliases` maps a label category to a finding category that may also cover it, for example a face detector's FACE
+    findings covering AVATAR labels. Findings match their own category first, and only the rest can match an alias.
+    A finding counts as a false positive only if no label used it.
+    """
+    aliases = aliases or {}
     categories = {c for items in labels.values() for c, _ in items} | {
         c for items in findings.values() for c, _ in items
     }
     scores = {c: CategoryScore(c, images=len(labels)) for c in sorted(categories)}
     for image, truth in labels.items():
         found = findings.get(image, [])
-        for category in categories:
+        free: dict[str, list[Box]] = {}
+        ordered = [c for c in sorted(categories) if c not in aliases] + [c for c in sorted(categories) if c in aliases]
+        for category in ordered:
             truth_boxes = [box for c, box in truth if c == category]
-            found_boxes = [box for c, box in found if c == category]
-            pairs = sorted(
-                (
-                    (iou(t, f), ti, fi)
-                    for ti, t in enumerate(truth_boxes)
-                    for fi, f in enumerate(found_boxes)
-                    if matches(t, f)
-                ),
-                reverse=True,
-            )
-            used_truth: set[int] = set()
-            used_found: set[int] = set()
-            for _, ti, fi in pairs:
-                if ti not in used_truth and fi not in used_found:
-                    used_truth.add(ti)
-                    used_found.add(fi)
-            result = scores[category]
-            result.true_positives += len(used_truth)
-            result.false_negatives += len(truth_boxes) - len(used_truth)
-            result.false_positives += len(found_boxes) - len(used_found)
+            own = [box for c, box in found if c == category]
+            borrowed = free.get(aliases[category], []) if category in aliases else []
+            used_truth, used_found = _match(truth_boxes, own + borrowed)
+            scores[category].true_positives += len(used_truth)
+            scores[category].false_negatives += len(truth_boxes) - len(used_truth)
+            free[category] = [box for i, box in enumerate(own) if i not in used_found]
+            if category in aliases:
+                taken = {i - len(own) for i in used_found if i >= len(own)}
+                free[aliases[category]] = [box for i, box in enumerate(borrowed) if i not in taken]
+        for category in categories:
+            scores[category].false_positives += len(free.get(category, []))
     return scores
 
 
@@ -219,9 +235,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("labels", type=Path)
     parser.add_argument("findings", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="directory for report.json and report.md")
+    parser.add_argument(
+        "--alias",
+        action="append",
+        default=[],
+        metavar="LABEL=FINDING",
+        help="let findings of one category also cover labels of another, for example AVATAR=FACE",
+    )
     args = parser.parse_args(argv)
     findings_data = json.loads(args.findings.read_text())
-    scores = score(load_labels(args.labels), load_findings(args.findings))
+    aliases = dict(item.split("=", 1) for item in args.alias)
+    scores = score(load_labels(args.labels), load_findings(args.findings), aliases)
     recognized = load_recognized_lines(args.findings)
     text = None if recognized is None else character_error_rates(load_truth_lines(args.labels), recognized)
     data, markdown = report(scores, str(findings_data.get("detector", "unknown")), text)
