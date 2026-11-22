@@ -762,7 +762,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M5-004: Detection module and coverage
 
-- Status: TODO
+- Status: DONE
 - Priority: P2
 - Depends on: SNIP-M5-002, SNIP-M5-003
 - Objective: Integrate the chosen OCR and detectors in `detect` and produce `DetectionRun` with coverage.
@@ -776,7 +776,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: ADR-0002.
 - Done when: project DoD.
 - References: [domain.md](domain.md#detectionrun-and-coverage)
-- Evidence: pending
+- Evidence: Codex, implementation commit `b3e0029`. Local integration preserves the monochrome UI. `TextDetector` runs PaddleOCR and matches email, phone, URL, invite links, and handles. The caller supplies ordered phone regions. The full outer detector bounds cover the first and last word, with half a character plus one decoder step of margin at interior boundaries. The app instrumentation test confirmed full pixel coverage on synthetic text and no findings on ordinary Polish text, 2 of 2 on API 36 with Wi-Fi and mobile data disabled. `./gradlew --offline :detect:testDebugUnitTest :core:test` passed, including 4 detector coverage cases and 5 coverage aggregation cases. `./gradlew --offline check assembleRelease verifyRoborazziDebug` and `./gradlew --offline :app:bundleRelease :app:verifyReleaseManifest` passed. The three assets matched `detect/models.lock` in the debug APK and release AAB. Manifest verification permits only the existing AndroidX signature permission and rejects the ONNX telemetry provider. `bundletool 1.18.3 get-size total --dimensions=ABI` estimates at most 27,062,191 bytes for arm64-v8a and 29,814,611 bytes for the largest split (x86_64), below the 40 MB target. Docs, 27 Python tests, mypy, Ruff lint and format checks, and actionlint passed. `adb shell am instrument -w io.github.michalkonwiak.snipmood.test/androidx.test.runner.AndroidJUnitRunner` passed all 28 app tests on API 36 with networking disabled.
 
 ### SNIP-M5-005: Smart Hide review UI
 
@@ -832,6 +832,25 @@ A task is `DONE` only when all of these hold:
 - Done when: project DoD.
 - References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
 - Evidence: pending
+
+### SNIP-M5-008: QR code detector
+
+- Status: TODO
+- Priority: P2
+- Depends on: SNIP-M5-004
+- Objective: Propose a cover for readable QR codes in the source image.
+- Value: Smart Hide can cover a code without revealing its payload.
+- Scope: Local ZXing decoding, source-space bounds, and QR coverage.
+- Out of scope: Barcode formats other than QR and review UI.
+- Modules: `detect`
+- Guidance: Use the detector contract in SNIP-M5-004 and discard decoded payloads.
+- Acceptance criteria: A synthetic QR code yields an in-bounds finding that covers the whole code. Decoder failure is reported as failed coverage.
+- Tests: Synthetic QR fixture and T-DET-COVERAGE.
+- Security and privacy: No payload storage, logging, or network access.
+- Done when: project DoD.
+- References: [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: pending
+
 ---
 
 ## M6: Security and public beta
@@ -1022,6 +1041,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-21 | App settings use platform `SharedPreferences` instead of `DataStore`. One boolean and one preset id do not justify a new dependency. | [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), SNIP-M1-007 |
 | 2026-11-21 | Prioritize the reported display cutout and compact layout defects before the next Smart Hide task. | SNIP-M6-008 |
 | 2026-11-21 | Adopt a black interface with white primary actions after review of the adaptive layout. | SNIP-M6-009 |
+| 2026-11-21 | Text detection ships with the first detection module. The QR decoder is tracked as SNIP-M5-008 and stays unevaluated until installed. | SNIP-M5-004 |
 
 ## Progress summary
 
@@ -1034,7 +1054,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 0 | 1 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
-| M5 | 7 | 3 | 0 | 0 | 4 |
+| M5 | 8 | 4 | 0 | 0 | 4 |
 | M6 | 9 | 2 | 0 | 0 | 7 |
 
-Next executable task: SNIP-M5-004. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M5-005. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

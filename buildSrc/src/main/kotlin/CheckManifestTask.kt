@@ -34,6 +34,10 @@ abstract class CheckManifestTask : DefaultTask() {
 
 	@get:InputFile
 	@get:PathSensitive(PathSensitivity.RELATIVE)
+	abstract val forbiddenComponents: RegularFileProperty
+
+	@get:InputFile
+	@get:PathSensitive(PathSensitivity.RELATIVE)
 	abstract val dataExtractionRules: RegularFileProperty
 
 	@get:InputFile
@@ -80,6 +84,12 @@ abstract class CheckManifestTask : DefaultTask() {
 			.toSet()
 		(exported - allowedExported).forEach { problems += "exported component not in allowlist: $it" }
 		(allowedExported - exported).forEach { problems += "allowlisted component is no longer exported, remove it: $it" }
+
+		val forbiddenPrefixes = readList(forbiddenComponents.get().asFile)
+		COMPONENT_TAGS.flatMap { application.children(it) }
+			.map { it.androidAttr("name") }
+			.filter { name -> forbiddenPrefixes.any { name.startsWith(it) } }
+			.forEach { problems += "forbidden component (telemetry or network) in manifest: $it" }
 
 		val extraction = parse(dataExtractionRules.get().asFile)
 		for (section in listOf("cloud-backup", "device-transfer")) {
