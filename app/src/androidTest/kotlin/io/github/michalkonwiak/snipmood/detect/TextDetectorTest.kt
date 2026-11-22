@@ -58,7 +58,7 @@ class TextDetectorTest {
 	@Test
 	fun findsAnEmailAndAPhoneAndCoversEveryInkPixel() {
 		val (bitmap, inks) = screenshot(listOf("jan.kowalski@example.com", "+44 7700 900123"))
-		val run = SmartHide(listOf(TextDetector(context, listOf("PL"))), 20_000).use { it.run(bitmap) }
+		val run = SmartHide(20_000).use { it.run(bitmap, listOf(TextDetector(context, listOf("PL")))) }
 		run as DetectionRun.Completed
 		assertTrue(SensitiveCategory.EMAIL in run.coverage.evaluated)
 		val email = run.findings.single { it.category == SensitiveCategory.EMAIL }.rect
@@ -75,7 +75,7 @@ class TextDetectorTest {
 	@Test
 	fun ordinaryPolishTextHasNoFindingsButCountsAsEvaluated() {
 		val (bitmap, _) = screenshot(listOf("Zażółć gęślą jaźń", "Świetnie, do jutra"))
-		val run = SmartHide(listOf(TextDetector(context, listOf("PL"))), 20_000).use { it.run(bitmap) }
+		val run = SmartHide(20_000).use { it.run(bitmap, listOf(TextDetector(context, listOf("PL")))) }
 		run as DetectionRun.Completed
 		assertTrue(run.findings.isEmpty())
 		assertTrue(SensitiveCategory.HANDLE in run.coverage.evaluated)

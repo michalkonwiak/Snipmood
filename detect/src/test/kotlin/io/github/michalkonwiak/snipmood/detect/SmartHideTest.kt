@@ -40,7 +40,7 @@ class SmartHideTest {
 	fun throwingDetectorMarksItsCategoriesFailedAndKeepsTheOthers() {
 		val throwing = FakeDetector("text", text) { error("engine crashed") }
 		val qr = FakeDetector("qr", setOf(SensitiveCategory.QR_CODE), qrFinding)
-		val run = SmartHide(listOf(throwing, qr), timeoutMillis = 2_000).use { it.run(source) }
+		val run = SmartHide(2_000).use { it.run(source, listOf(throwing, qr)) }
 		run as DetectionRun.Completed
 		assertEquals(text, run.coverage.failed)
 		assertEquals(setOf(SensitiveCategory.QR_CODE), run.coverage.evaluated)
@@ -55,7 +55,7 @@ class SmartHideTest {
 		}
 		val qr = FakeDetector("qr", setOf(SensitiveCategory.QR_CODE), qrFinding)
 		val started = System.nanoTime()
-		val run = SmartHide(listOf(slow, qr), timeoutMillis = 300).use { it.run(source) }
+		val run = SmartHide(300).use { it.run(source, listOf(slow, qr)) }
 		val elapsedMs = (System.nanoTime() - started) / 1_000_000
 		assertTrue("run took $elapsedMs ms", elapsedMs < 3_000)
 		run as DetectionRun.Completed
@@ -65,13 +65,13 @@ class SmartHideTest {
 	@Test
 	fun everyDetectorFailingFailsTheRun() {
 		val throwing = FakeDetector("text", text) { throw OutOfMemoryError("synthetic") }
-		assertEquals(DetectionRun.Failed(DetectionFailure.ENGINE_ERROR), SmartHide(listOf(throwing), 2_000).use { it.run(source) })
+		assertEquals(DetectionRun.Failed(DetectionFailure.ENGINE_ERROR), SmartHide(2_000).use { it.run(source, listOf(throwing)) })
 	}
 
 	@Test
 	fun emptyResultFromAFinishedDetectorIsEvaluatedWithNoFindings() {
 		val clean = FakeDetector("text", text) { emptyList() }
-		val run = SmartHide(listOf(clean), 2_000).use { it.run(source) } as DetectionRun.Completed
+		val run = SmartHide(2_000).use { it.run(source, listOf(clean)) } as DetectionRun.Completed
 		assertEquals(text, run.coverage.evaluated)
 		assertTrue(run.findings.isEmpty())
 	}

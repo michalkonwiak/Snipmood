@@ -70,20 +70,16 @@ public class TextDetector(context: Context, phoneRegions: List<String>, rules: L
  * detector that throws or runs out of time becomes a failed result for its categories. Its thread is abandoned, not
  * killed, because native inference cannot be interrupted, and its late result is ignored.
  */
-public class SmartHide(
-	private val detectors: List<Detector>,
-	private val timeoutMillis: Long,
-) : AutoCloseable {
-	private val executor: ExecutorService = Executors.newFixedThreadPool(maxOf(1, detectors.size)) { task ->
+public class SmartHide(private val timeoutMillis: Long) : AutoCloseable {
+	private val executor: ExecutorService = Executors.newCachedThreadPool { task ->
 		Thread(task, "snipmood-detect").apply { isDaemon = true }
 	}
 
-	/** Blocks until every detector has finished or timed out. Call it off the main thread. */
-	public fun run(source: Bitmap): DetectionRun = run(source, detectors)
-
-	public fun run(source: Bitmap, detector: Detector): DetectionRun = run(source, listOf(detector))
-
-	private fun run(source: Bitmap, detectors: List<Detector>): DetectionRun {
+	/**
+	 * Runs every detector in [detectors] and blocks until each has finished or timed out. Call it off the main
+	 * thread. The caller passes the whole list on each run, so no path can drop a detector.
+	 */
+	public fun run(source: Bitmap, detectors: List<Detector>): DetectionRun {
 		val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
 		val pending = detectors.map { detector -> detector to executor.submit<List<DetectionFinding>> { detector.detect(source) } }
 		return try {

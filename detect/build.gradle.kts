@@ -40,6 +40,7 @@ androidComponents {
 dependencies {
 	implementation(project(":core"))
 	implementation(libs.onnxruntime.android)
+	implementation(libs.zxing.core)
 
 	testImplementation(libs.junit4)
 	testImplementation(libs.robolectric)
