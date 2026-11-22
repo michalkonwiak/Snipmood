@@ -112,12 +112,18 @@ class DrawAndExportTest {
 			assertTrue("moved down: $drawn to $moved", moved.top - drawn.top > placement.height / 8)
 			assertTrue("same size: $drawn and $moved", kotlin.math.abs(moved.width() - drawn.width()) <= 2 && kotlin.math.abs(moved.height() - drawn.height()) <= 2)
 
-			// The moved cover is selected, so its right edge handle widens it without changing its height.
+			// The moved cover is selected, so its right edge handle narrows it without changing its left edge or height.
 			compose.onNodeWithText("Back").performClick()
-			canvas.performTouchInput { swipe(percentOffset(0.7f, 0.6f), percentOffset(0.85f, 0.6f), durationMillis = 400) }
-			val wider = assertSolidCover(exportAgain(), placement)
-			assertTrue("wider: $moved to $wider", wider.width() - moved.width() > placement.width / 8)
-			assertTrue("same left and height: $moved and $wider", kotlin.math.abs(wider.left - moved.left) <= 2 && kotlin.math.abs(wider.height() - moved.height()) <= 2)
+			canvas.performTouchInput { swipe(percentOffset(0.7f, 0.6f), percentOffset(0.55f, 0.6f), durationMillis = 400) }
+			val narrower = assertSolidCover(exportAgain(), placement)
+			assertTrue("narrower: $moved to $narrower", moved.width() - narrower.width() > placement.width / 8)
+			assertTrue("same left and height: $moved and $narrower", kotlin.math.abs(narrower.left - moved.left) <= 2 && kotlin.math.abs(narrower.height() - moved.height()) <= 2)
+
+			// Widening past the image stops at the image edge.
+			compose.onNodeWithText("Back").performClick()
+			canvas.performTouchInput { swipe(percentOffset(0.55f, 0.6f), percentOffset(0.98f, 0.6f), durationMillis = 400) }
+			val widest = assertSolidCover(exportAgain(), placement)
+			assertTrue("stops at the image: $widest in $placement", widest.right <= kotlin.math.ceil(placement.right).toInt() && widest.right > narrower.right)
 		}
 	}
 
