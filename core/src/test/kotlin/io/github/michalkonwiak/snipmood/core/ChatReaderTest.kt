@@ -42,6 +42,27 @@ class ChatReaderTest {
 	}
 
 	@Test
+	fun `every synthetic group chat keeps its speakers apart and drops their names`() {
+		val fixture = Json.parseToJsonElement(javaClass.getResource("/group-chat-fixture.json")!!.readText()).jsonObject
+		for ((index, chat) in fixture["chats"]!!.jsonArray.withIndex()) {
+			val c = chat.jsonObject
+			val chatSize = ImageSize(c["width"]!!.jsonPrimitive.int, c["height"]!!.jsonPrimitive.int)
+			val lines = c["lines"]!!.jsonArray.map { l ->
+				val o = l.jsonObject
+				val b = o["box"]!!.jsonArray.map { it.jsonPrimitive.int }
+				val rgb = o["background"]!!.jsonArray.map { it.jsonPrimitive.int }
+				ChatLine(o["text"]!!.jsonPrimitive.content, PixelRect.within(chatSize, b[0], b[1], b[2], b[3])!!, OpaqueColor((0xFF shl 24) or (rgb[0] shl 16) or (rgb[1] shl 8) or rgb[2]))
+			}
+			val truth = c["messages"]!!.jsonArray.map { m ->
+				val o = m.jsonObject
+				Message(Side.valueOf(o["side"]!!.jsonPrimitive.content), o["text"]!!.jsonPrimitive.content, o["speaker"]?.jsonPrimitive?.int ?: 0)
+			}
+			val read = ChatReader.read(lines, chatSize).items
+			assertEquals(truth, read, "group chat $index")
+		}
+	}
+
+	@Test
 	fun `lines of one bubble join, a gap or a new color starts a new message`() {
 		val items = ChatReader.read(
 			listOf(

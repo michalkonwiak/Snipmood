@@ -37,4 +37,19 @@ class RebuildGoldenTest {
 	@Test
 	fun darkRebuildWithSeparators() =
 		TranscriptRenderer.render(chat, RebuildOptions(showSeparators = true, dark = true), font).bitmap.captureRoboImage("src/test/snapshots/RebuildChatDark.png")
+
+	@Test
+	fun groupRebuild() = TranscriptRenderer.render(
+		Transcript(
+			listOf(
+				Message(Side.THEM, "kto jutro na rowery?", 0),
+				Message(Side.THEM, "ja! o której?", 1),
+				Message(Side.THEM, "pasuje mi po 10", 1),
+				Message(Side.ME, "też jadę, zbiórka pod szkołą"),
+				Message(Side.THEM, "super, biorę wodę dla wszystkich", 2),
+			),
+		),
+		RebuildOptions(),
+		font,
+	).bitmap.captureRoboImage("src/test/snapshots/RebuildGroupLight.png")
 }

@@ -93,6 +93,7 @@ class Message:
 
     side: str
     text: str
+    speaker: int | None = None
 
 
 @dataclass
@@ -153,11 +154,17 @@ TEXT_CATEGORIES = ("EMAIL", "PHONE", "URL", "INVITE_LINK", "HANDLE")
 
 
 def generate(
-    seed: int, width: int = 1080, height: int = 2400, faces: Sequence[Image.Image] = ()
+    seed: int, width: int = 1080, height: int = 2400, faces: Sequence[Image.Image] = (), group: bool = False
 ) -> tuple[Image.Image, Sample]:
-    """Without faces the output is identical to generator version 2. Face choices use their own random stream."""
+    """Without faces or group the output is identical to generator version 2. Face and group choices use their own
+    random streams. In a group chat, incoming runs from 2 to 4 people start with a small name label, and incoming
+    messages record their speaker in order of first appearance."""
     rnd = random.Random(seed)
     face_rnd = random.Random(seed * 7919 + 17)
+    group_rnd = random.Random(seed * 104729 + 5)
+    speakers = [fake_name(group_rnd) for _ in range(group_rnd.randint(2, 4))] if group else []
+    order: list[int] = []
+    previous_speaker: int | None = None
     dark = rnd.random() < 0.5
     theme = DARK if dark else LIGHT
     scale = width / 1080
@@ -221,6 +228,26 @@ def generate(
             removable = [i for i, w in enumerate(words) if w != token]
             words.pop(rnd.choice(removable))
         text = " ".join(words)
+        speaker: int | None = None
+        if group and not mine:
+            who = (
+                group_rnd.randrange(len(speakers))
+                if previous_speaker is None or group_rnd.random() < 0.6
+                else previous_speaker
+            )
+            if who not in order:
+                order.append(who)
+            speaker = order.index(who)
+            if who != previous_speaker:
+                label_xy = (margin + pad // 2, y)
+                draw.text(label_xy, speakers[who], font=small, fill=theme.text)
+                sample.lines.append(
+                    Line(_box(draw.textbbox(label_xy, speakers[who], font=small)), speakers[who], theme.background)
+                )
+                y += int(small.size * 1.3)
+            previous_speaker = who
+        elif mine:
+            previous_speaker = None
         text_width = int(draw.textlength(text, font=font))
         bubble_width = text_width + 2 * pad
         bubble_height = int(font.size * 1.25) + 2 * pad
@@ -232,7 +259,7 @@ def generate(
         draw.text(origin, text, font=font, fill=color)
         fill = theme.outgoing if mine else theme.incoming
         sample.lines.append(Line(_box(draw.textbbox(origin, text, font=font)), text, fill))
-        sample.messages.append(Message("ME" if mine else "THEM", text))
+        sample.messages.append(Message("ME" if mine else "THEM", text, speaker))
         if token:
             start = text.index(token)
             prefix_width = draw.textlength(text[:start], font=font)
@@ -281,14 +308,14 @@ def write_dataset(out: Path, count: int, seed: int, faces: Sequence[Image.Image]
     return labels
 
 
-def write_chat_fixture(path: Path, count: int, seed: int) -> Path:
+def write_chat_fixture(path: Path, count: int, seed: int, group: bool = False) -> Path:
     """Writes the line positions, texts, and backgrounds of synthetic chats, with their true messages, as JSON.
 
     The fixture holds text only, no images, so the chat reader in `core` can be tested on the JVM.
     """
     chats = []
     for index in range(count):
-        _, sample = generate(seed + index)
+        _, sample = generate(seed + index, group=group)
         lines = sorted([*sample.chrome, *sample.lines], key=lambda line: (line.box[1], line.box[0]))
         chats.append(
             {
@@ -298,7 +325,7 @@ def write_chat_fixture(path: Path, count: int, seed: int) -> Path:
                     {"text": line.text, "box": list(line.box), "background": list(line.background or (0, 0, 0))}
                     for line in lines
                 ],
-                "messages": [asdict(m) for m in sample.messages],
+                "messages": [{k: v for k, v in asdict(m).items() if v is not None} for m in sample.messages],
             }
         )
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -317,9 +344,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--chat-fixture", action="store_true", help="write OUT as a JSON chat fixture instead of images"
     )
+    parser.add_argument("--group", action="store_true", help="group chats with named speakers")
     args = parser.parse_args(argv)
     if args.chat_fixture:
-        print(f"wrote {write_chat_fixture(args.out, args.count, args.seed)}")
+        print(f"wrote {write_chat_fixture(args.out, args.count, args.seed, args.group)}")
         return 0
     labels = write_dataset(args.out, args.count, args.seed, load_faces(args.faces))
     print(f"wrote {args.count} images and {labels}")

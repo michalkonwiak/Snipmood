@@ -43,6 +43,8 @@ public final class FixtureProvider extends ContentProvider {
 			canvas.drawText("example.net", 60, 470, paint);
 		} else if ("chat.png".equals(name)) {
 			bitmap = chat();
+		} else if ("group.png".equals(name)) {
+			bitmap = group();
 		} else if ("post.png".equals(name)) {
 			bitmap = post();
 		} else {
@@ -122,6 +124,42 @@ public final class FixtureProvider extends ContentProvider {
 		text.setTextSize(36);
 		canvas.drawText("View all 12 comments", 40, 1800, text);
 		canvas.drawText("2 hours ago", 40, 1860, text);
+		return bitmap;
+	}
+
+	/** A synthetic group chat: two people with name labels above their bubbles, and outgoing replies. */
+	private static Bitmap group() {
+		Bitmap bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
+		bitmap.eraseColor(Color.rgb(250, 250, 252));
+		Canvas canvas = new Canvas(bitmap);
+		Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+		Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+		text.setTypeface(Typeface.DEFAULT_BOLD);
+		fill.setColor(Color.rgb(40, 120, 90));
+		canvas.drawRect(0, 0, 1080, 200, fill);
+		text.setColor(Color.WHITE);
+		text.setTextSize(44);
+		canvas.drawText("Example Group", 60, 130, text);
+		String[] names = {"Example Olaf", "Example Kuba", null, "Example Olaf"};
+		String[] lines = {"kto jutro na rowery", "ja o ktorej", "jade tez", "po dziesiatej"};
+		int y = 320;
+		for (int i = 0; i < lines.length; i++) {
+			boolean mine = names[i] == null;
+			if (!mine) {
+				text.setTextSize(32);
+				text.setColor(Color.rgb(110, 110, 118));
+				canvas.drawText(names[i], 80, y, text);
+				y += 24;
+			}
+			text.setTextSize(44);
+			float width = text.measureText(lines[i]);
+			float left = mine ? 1080 - 60 - width - 64 : 60;
+			fill.setColor(mine ? Color.rgb(40, 110, 230) : Color.rgb(228, 228, 234));
+			canvas.drawRoundRect(left, y, left + width + 64, y + 100, 40, 40, fill);
+			text.setColor(mine ? Color.WHITE : Color.rgb(20, 20, 24));
+			canvas.drawText(lines[i], left + 32, y + 66, text);
+			y += 180;
+		}
 		return bitmap;
 	}
 
