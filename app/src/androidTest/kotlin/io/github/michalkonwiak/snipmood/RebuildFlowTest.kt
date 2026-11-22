@@ -51,9 +51,9 @@ class RebuildFlowTest {
 			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("chat.png"))
 			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 		ActivityScenario.launch<MainActivity>(intent).use {
-			waitFor("Rebuild chat")
+			waitFor("Rebuild")
 			val originalSession = sessions.listFiles()!!.single()
-			compose.onNodeWithText("Rebuild chat").performClick()
+			compose.onNodeWithText("Rebuild").performClick()
 			waitFor("Use this image")
 			waitFor("jasne o ktorej")
 			// Four messages, alternating sides, in order. The header name and the input hint are not messages.
@@ -65,12 +65,46 @@ class RebuildFlowTest {
 
 			compose.onNodeWithText("Use this image").performClick()
 			compose.waitUntil(30_000) { sessions.listFiles().orEmpty().any { it.name != originalSession.name && File(it, "source").isFile } }
-			waitFor("Rebuild chat")
+			waitFor("Rebuild")
 			compose.waitUntil(10_000) { !originalSession.exists() }
 			val source = BitmapFactory.decodeFile(File(sessions.listFiles()!!.single(), "source").path)
 			assertEquals(1080, source.width)
 			// The neutral background of the rebuilt chat, not the fixture's near-white page.
 			assertEquals(0xFFF4F4F2.toInt(), source.getPixel(4, 4))
+		}
+	}
+
+	@Test
+	fun aFeedPostIsRebuiltAsANeutralCardWithItsPhotoAndCaption() {
+		val intent = Intent(Intent.ACTION_SEND)
+			.setClass(context, MainActivity::class.java)
+			.setType("image/png")
+			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("post.png"))
+			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		ActivityScenario.launch<MainActivity>(intent).use {
+			waitFor("Rebuild")
+			val originalSession = sessions.listFiles()!!.single()
+			compose.onNodeWithText("Rebuild").performClick()
+			waitFor("Use this image")
+			waitFor("Caption")
+			// The caption is read without the author's name, the likes, the comments link, or the time.
+			waitFor("sunset over the lake tonight")
+			assertTrue(compose.onAllNodesWithText("examplemaker42", substring = true).fetchSemanticsNodes().isEmpty())
+			assertTrue(compose.onAllNodesWithText("likes", substring = true).fetchSemanticsNodes().isEmpty())
+			assertTrue(compose.onAllNodesWithText("comments", substring = true).fetchSemanticsNodes().isEmpty())
+			assertTrue(compose.onAllNodesWithText("Chat").fetchSemanticsNodes().isNotEmpty())
+
+			compose.onNodeWithText("Use this image").performClick()
+			compose.waitUntil(30_000) { sessions.listFiles().orEmpty().any { it.name != originalSession.name && File(it, "source").isFile } }
+			waitFor("Rebuild")
+			compose.waitUntil(10_000) { !originalSession.exists() }
+			val source = BitmapFactory.decodeFile(File(sessions.listFiles()!!.single(), "source").path)
+			assertEquals(1080, source.width)
+			assertEquals(0xFFF4F4F2.toInt(), source.getPixel(4, 4))
+			// The sun from the media survives at the card's scale; the white page and header of the source do not.
+			var sun = 0
+			for (y in 0 until source.height step 8) for (x in 0 until source.width step 8) if (source.getPixel(x, y) == android.graphics.Color.rgb(250, 210, 120)) sun++
+			assertTrue("media missing from the card", sun > 100)
 		}
 	}
 }

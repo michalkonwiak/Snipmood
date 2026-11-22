@@ -76,6 +76,9 @@ import io.github.michalkonwiak.snipmood.render.RebuildOptions
 import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
 import io.github.michalkonwiak.snipmood.importing.openGeneratedSession
 import java.io.ByteArrayOutputStream
+import io.github.michalkonwiak.snipmood.core.FeedReader
+import io.github.michalkonwiak.snipmood.core.MediaLocator
+import io.github.michalkonwiak.snipmood.render.PostCardRenderer
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.Locale
@@ -91,13 +94,28 @@ import kotlinx.coroutines.withContext
 
 enum class SaveOutcome { SAVED_TO_GALLERY, SAVED_TO_FILE, FAILED }
 
+enum class RebuildMode { CHAT, POST }
+
+/** A feed post being rebuilt: the media cut from the source and the caption the user can edit. */
+data class PostDraft(val media: Bitmap, val caption: String)
+
 /** Rebuild mode (ADR-0007): read the chat, let the user review the transcript, then draw it as a neutral image. */
 sealed interface RebuildState {
 	data object Closed : RebuildState
 
 	data object Reading : RebuildState
 
-	data class Review(val transcript: Transcript, val options: RebuildOptions, val preview: Bitmap? = null) : RebuildState
+	/**
+	 * Both readings are kept, so the user can switch between them: a chat with a large shared photo can look like a
+	 * post. [post] is null when the screenshot has no media region.
+	 */
+	data class Review(
+		val transcript: Transcript,
+		val post: PostDraft?,
+		val mode: RebuildMode,
+		val options: RebuildOptions,
+		val preview: Bitmap? = null,
+	) : RebuildState
 
 	data object Failed : RebuildState
 }
@@ -396,10 +414,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val source = store.sourceFile(open.sessionId)
 		mutableState.value = open.copy(rebuild = RebuildState.Reading, selected = null)
 		rebuildJob = viewModelScope.launch {
-			val transcript = runInterruptible(Dispatchers.Default) {
+			val review = runInterruptible(Dispatchers.Default) {
 				when (val decoded = SourceDecoder.decode(source)) {
 					is DecodeResult.Decoded -> try {
-						ChatReader.read(ChatScanner(getApplication()).scan(decoded.bitmap), ImageSize(decoded.bitmap.width, decoded.bitmap.height))
+						read(decoded.bitmap)
 					} catch (failure: InterruptedException) {
 						throw failure
 					} catch (_: Exception) {
@@ -408,28 +426,54 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					is DecodeResult.Failed -> null
 				}
 			}
-			SafeLog.info(LogEvent.REBUILD_READ, transcript?.items?.size?.toLong() ?: -1)
+			SafeLog.info(LogEvent.REBUILD_READ, review?.transcript?.items?.size?.toLong() ?: -1, if (review?.post != null) 1 else 0)
 			updateOpen { current ->
 				if (current.sessionId != open.sessionId || current.rebuild != RebuildState.Reading) return@updateOpen current
-				current.copy(rebuild = if (transcript == null) RebuildState.Failed else RebuildState.Review(transcript, RebuildOptions()))
+				current.copy(rebuild = review ?: RebuildState.Failed)
 			}
-			(mutableState.value as? HomeState.Open)?.rebuild?.let { if (it is RebuildState.Review) editRebuild(it.transcript, it.options) }
+			if (review != null) editRebuild { it }
 		}
 	}
 
-	/** Replaces the reviewed transcript or options and redraws the preview in the background. */
-	fun editRebuild(transcript: Transcript, options: RebuildOptions) {
+	/** Reads the screenshot both as a chat and, when it has a media region, as a feed post. */
+	private fun read(bitmap: Bitmap): RebuildState.Review {
+		val size = ImageSize(bitmap.width, bitmap.height)
+		val lines = ChatScanner(getApplication()).scan(bitmap)
+		val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+		val media = MediaLocator.find(pixels, bitmap.width, bitmap.height)
+			?.takeIf { it.width.toLong() * it.height >= size.width.toLong() * size.height * MIN_MEDIA_SHARE }
+		val post = media?.let { rect ->
+			PostDraft(Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height), FeedReader.read(lines, rect, size).caption)
+		}
+		return RebuildState.Review(ChatReader.read(lines, size), post, if (post != null) RebuildMode.POST else RebuildMode.CHAT, RebuildOptions())
+	}
+
+	/** Applies a change to the review and redraws the preview in the background. */
+	fun editRebuild(change: (RebuildState.Review) -> RebuildState.Review) {
+		var changed: RebuildState.Review? = null
 		updateOpen { current ->
 			val review = current.rebuild as? RebuildState.Review ?: return@updateOpen current
-			current.copy(rebuild = review.copy(transcript = transcript, options = options))
+			val next = change(review).copy(preview = review.preview)
+			changed = next
+			current.copy(rebuild = next)
 		}
+		val review = changed ?: return
 		rebuildPreviewJob?.cancel()
 		rebuildPreviewJob = viewModelScope.launch {
-			val preview = withContext(Dispatchers.Default) { TranscriptRenderer.render(transcript, options, captionTypeface).bitmap }
+			val preview = withContext(Dispatchers.Default) { draw(review) }
 			updateOpen { current ->
-				val review = current.rebuild as? RebuildState.Review ?: return@updateOpen current
-				if (review.transcript != transcript || review.options != options) current else current.copy(rebuild = review.copy(preview = preview))
+				val now = current.rebuild as? RebuildState.Review ?: return@updateOpen current
+				if (now.copy(preview = null) != review.copy(preview = null)) current else current.copy(rebuild = now.copy(preview = preview))
 			}
+		}
+	}
+
+	private fun draw(review: RebuildState.Review): Bitmap {
+		val post = review.post
+		return if (review.mode == RebuildMode.POST && post != null) {
+			PostCardRenderer.render(post.media, post.caption, review.options, captionTypeface).bitmap
+		} else {
+			TranscriptRenderer.render(review.transcript, review.options, captionTypeface).bitmap
 		}
 	}
 
@@ -443,15 +487,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun applyRebuild() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val review = open.rebuild as? RebuildState.Review ?: return
-		if (review.transcript.items.isEmpty()) return
+		if (review.mode == RebuildMode.CHAT && review.transcript.items.isEmpty()) return
 		rebuildJob?.cancel()
 		rebuildPreviewJob?.cancel()
 		detectionJob?.cancel()
 		deleteInBackground(open.sessionId)
-		SafeLog.info(LogEvent.REBUILD_APPLIED, review.transcript.items.size.toLong())
+		SafeLog.info(LogEvent.REBUILD_APPLIED, review.transcript.items.size.toLong(), review.mode.ordinal.toLong())
 		open { maxSide ->
 			val png = ByteArrayOutputStream().use { out ->
-				TranscriptRenderer.render(review.transcript, review.options, captionTypeface).bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+				draw(review).compress(Bitmap.CompressFormat.PNG, 100, out)
 				out.toByteArray()
 			}
 			openGeneratedSession(png, store, maxSide, settings.lastPreset(), captionTypeface)
@@ -602,3 +646,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 private const val THUMBNAIL_SIDE = 480
+
+/** A media region must cover this share of the screenshot before the screenshot is read as a post. */
+private const val MIN_MEDIA_SHARE = 0.2
