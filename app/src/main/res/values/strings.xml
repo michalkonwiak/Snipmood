@@ -109,6 +109,7 @@
 	<string name="smart_hide_invite">Invite link</string>
 	<string name="smart_hide_handle">Handle</string>
 	<string name="smart_hide_qr">QR code</string>
+	<string name="smart_hide_barcode">Barcode</string>
 	<string name="smart_hide_face">Face</string>
 	<string name="smart_hide_avatar">Avatar</string>
 	<string name="smart_hide_identity">My Identity match</string>

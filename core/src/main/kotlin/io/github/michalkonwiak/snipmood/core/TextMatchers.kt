@@ -2,7 +2,7 @@ package io.github.michalkonwiak.snipmood.core
 
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 
-enum class SensitiveCategory { EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, FACE, AVATAR, MY_IDENTITY_MATCH }
+enum class SensitiveCategory { EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, BARCODE, FACE, AVATAR, MY_IDENTITY_MATCH }
 
 enum class DetectionConfidence { HIGH, MEDIUM, LOW }
 
