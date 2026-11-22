@@ -80,6 +80,12 @@ import java.io.ByteArrayOutputStream
 import io.github.michalkonwiak.snipmood.core.FeedReader
 import io.github.michalkonwiak.snipmood.core.MediaLocator
 import io.github.michalkonwiak.snipmood.render.PostCardRenderer
+import io.github.michalkonwiak.snipmood.core.DocumentReader
+import io.github.michalkonwiak.snipmood.core.Pixels
+import io.github.michalkonwiak.snipmood.core.ScreenClassifier
+import io.github.michalkonwiak.snipmood.core.ScreenKind
+import io.github.michalkonwiak.snipmood.core.TextBlock
+import io.github.michalkonwiak.snipmood.render.TextCardRenderer
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.Locale
@@ -95,7 +101,7 @@ import kotlinx.coroutines.withContext
 
 enum class SaveOutcome { SAVED_TO_GALLERY, SAVED_TO_FILE, FAILED }
 
-enum class RebuildMode { CHAT, POST }
+enum class RebuildMode { CHAT, POST, TEXT }
 
 /** A feed post being rebuilt: the media cut from the source and the caption the user can edit. */
 data class PostDraft(val media: Bitmap, val caption: String)
@@ -113,6 +119,7 @@ sealed interface RebuildState {
 	data class Review(
 		val transcript: Transcript,
 		val post: PostDraft?,
+		val blocks: List<TextBlock>,
 		val mode: RebuildMode,
 		val options: RebuildOptions,
 		val preview: Bitmap? = null,
@@ -447,7 +454,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val post = media?.let { rect ->
 			PostDraft(Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height), FeedReader.read(lines, rect, size).caption)
 		}
-		return RebuildState.Review(ChatReader.read(lines, size), post, if (post != null) RebuildMode.POST else RebuildMode.CHAT, RebuildOptions())
+		val page = OpaqueColor(Pixels.pageColor(pixels))
+		val mode = when (ScreenClassifier.classify(lines, size, page, media)) {
+			ScreenKind.CHAT -> RebuildMode.CHAT
+			ScreenKind.POST -> if (post != null) RebuildMode.POST else RebuildMode.TEXT
+			ScreenKind.HOME, ScreenKind.TEXT -> RebuildMode.TEXT
+		}
+		return RebuildState.Review(ChatReader.read(lines, size), post, DocumentReader.read(lines, size), mode, RebuildOptions())
 	}
 
 	/** Applies a change to the review and redraws the preview in the background. */
@@ -472,10 +485,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	private fun draw(review: RebuildState.Review): Bitmap {
 		val post = review.post
-		return if (review.mode == RebuildMode.POST && post != null) {
-			PostCardRenderer.render(post.media, post.caption, review.options, captionTypeface).bitmap
-		} else {
-			TranscriptRenderer.render(review.transcript, review.options, captionTypeface).bitmap
+		return when {
+			review.mode == RebuildMode.POST && post != null -> PostCardRenderer.render(post.media, post.caption, review.options, captionTypeface).bitmap
+			review.mode == RebuildMode.TEXT -> TextCardRenderer.render(review.blocks, review.options, captionTypeface).bitmap
+			else -> TranscriptRenderer.render(review.transcript, review.options, captionTypeface).bitmap
 		}
 	}
 
@@ -490,6 +503,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val review = open.rebuild as? RebuildState.Review ?: return
 		if (review.mode == RebuildMode.CHAT && review.transcript.items.isEmpty()) return
+		if (review.mode == RebuildMode.TEXT && review.blocks.none { it.text.isNotBlank() }) return
 		rebuildJob?.cancel()
 		rebuildPreviewJob?.cancel()
 		detectionJob?.cancel()

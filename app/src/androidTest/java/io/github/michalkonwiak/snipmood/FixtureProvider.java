@@ -43,6 +43,8 @@ public final class FixtureProvider extends ContentProvider {
 			canvas.drawText("example.net", 60, 470, paint);
 		} else if ("chat.png".equals(name)) {
 			bitmap = chat();
+		} else if ("settings.png".equals(name)) {
+			bitmap = settings();
 		} else if ("group.png".equals(name)) {
 			bitmap = group();
 		} else if ("post.png".equals(name)) {
@@ -159,6 +161,38 @@ public final class FixtureProvider extends ContentProvider {
 			text.setColor(mine ? Color.WHITE : Color.rgb(20, 20, 24));
 			canvas.drawText(lines[i], left + 32, y + 66, text);
 			y += 180;
+		}
+		return bitmap;
+	}
+
+	/** A synthetic settings screen: a title, rows on cards with a label and a description, a navigation bar. */
+	private static Bitmap settings() {
+		Bitmap bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
+		bitmap.eraseColor(Color.rgb(248, 248, 250));
+		Canvas canvas = new Canvas(bitmap);
+		Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+		Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+		text.setTypeface(Typeface.DEFAULT_BOLD);
+		text.setColor(Color.rgb(20, 20, 24));
+		text.setTextSize(34);
+		canvas.drawText("12:30", 40, 60, text);
+		text.setTextSize(72);
+		canvas.drawText("Settings", 56, 230, text);
+		String[] labels = {"Display", "Battery", "Privacy", "Storage", "About phone"};
+		String[] subs = {"Brightness and dark theme", "82 percent remaining", "Permissions and location", "Used space and cleanup", "Model and software version"};
+		int y = 320;
+		for (int i = 0; i < labels.length; i++) {
+			fill.setColor(Color.WHITE);
+			canvas.drawRoundRect(40, y, 1040, y + 170, 36, 36, fill);
+			fill.setColor(Color.rgb(80 + i * 30, 120, 200 - i * 20));
+			canvas.drawCircle(110, y + 85, 32, fill);
+			text.setColor(Color.rgb(20, 20, 24));
+			text.setTextSize(44);
+			canvas.drawText(labels[i], 180, y + 70, text);
+			text.setColor(Color.rgb(100, 100, 108));
+			text.setTextSize(34);
+			canvas.drawText(subs[i], 180, y + 125, text);
+			y += 200;
 		}
 		return bitmap;
 	}

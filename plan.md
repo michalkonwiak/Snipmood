@@ -1229,6 +1229,49 @@ Extends rebuild mode ([ADR-0007](docs/adr/0007-neutral-rebuild.md)) to the conve
 - Done when: project DoD.
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
 - Evidence: Diagnosed on the owner's Messenger screenshot (dark, group, 465 by 1006), run only on the local `snip36` emulator through a temporary probe that was deleted before commit. Four defects: the speaker before the first visible name label got index 0, which the first label then reused, so two people merged; read receipt avatars and the reaction count read as "0", "9", and "." and became my messages; the input field placeholder "Aa" sat at 92.6% of the height, above the 5% bottom band, and became a separator; and the side came from the line's middle, which a long incoming line can pass. Fixes in `ChatReader`: a message before any name gets its own unnamed speaker, lines need two letters or digits, the bottom band is 9% like the top band, and the side is the one with the smaller free margin. `snipmood-synth` version 4 draws an input field with a placeholder above the navigation area, so the synthetic chats exercise the bottom band; both fixtures were regenerated. `ChatReaderTest` 6 of 6, with a new case built from the four defects, and all 40 chats and 30 group chats still read exactly. On the owner's screenshot the reader now gives Person A, B, C, D in the right places, the three times as separators, and no stray item. The one remaining difference is OCR reading "w 3" as "w3". Local verification at `f1835e3` (GitHub Actions minutes used up): `./gradlew check assembleRelease verifyRoborazziDebug`, docs, and tools passed, and the instrumented suite passed 39 of 39 on `snip36`.
+
+---
+
+## M9: Universal rebuild
+
+Rebuild recognizes the kind of screen and has a sensible result for every screenshot ([ADR-0008](docs/adr/0008-screen-kinds.md)).
+
+### SNIP-M9-001: Screen kinds and the text reading
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M8-003
+- Objective: Score each screenshot as chat, post, or text, rebuild text screens as a neutral card, and let the review switch kinds.
+- Value: A home screen, settings page, or article no longer turns into a fake conversation.
+- Scope: `ScreenKind`, `ScreenClassifier`, `DocumentReader` with `TextBlock`, a text card renderer, the review's kind buttons, and a synthetic text-screen generator.
+- Out of scope: Home screen grids (SNIP-M9-002).
+- Modules: `core`, `render`, `app`, `tools/`
+- Guidance: Measure the classifier on synthetic chats, feeds, and text screens before tuning it.
+- Acceptance criteria: Synthetic chats, posts, and text screens are classified right, and a text screen rebuilds into its headings and paragraphs in order.
+- Tests: JVM tests on fixtures, renderer goldens, flow test.
+- Security and privacy: Same as rebuild: nothing leaves the device, and only reviewed text is drawn.
+- Done when: project DoD.
+- References: [ADR-0008](docs/adr/0008-screen-kinds.md)
+- Evidence: `ScreenKind`, `ScreenClassifier`, `DocumentReader`, and `TextBlock` in `core` (`Screen.kt`), with the page color now shared through `Pixels.pageColor`. The classifier scores a chat by the share of lines on bubbles that differ from the page times a conversation factor (lines on both sides, or a speaker name above a bubble), a post by the media share, and text at a fixed 0.35. The new `snipmood-docsynth` draws settings on cards, articles, and notifications in a made-up style, with boxes that follow the font height as OCR boxes do, and writes a mixed 60-sample fixture and a 20-screen text fixture. `ScreenTest` 2 of 2: all 60 chats, posts, and text screens are classified right, and all 20 text screens read into their true headings and blocks. Tests found four defects: a long line on a full-width card counted as an outgoing bubble, a screen title above the first card counted as a speaker name, a label with accents read as a heading on ink-tight boxes, and paragraphs merged until the block's own line spacing set the paragraph break. `TextCardRenderer` draws the blocks as a neutral card: 1 test and the reviewed golden `RebuildTextLight.png`. Rebuild picks Chat, Post, or Text from the classifier, offers every reading as a button, and edits text blocks with a Heading or Paragraph toggle and Remove. `RebuildFlowTest` 4 of 4 on `snip36`: the chat, post, and group chat still pick their modes, and a synthetic settings screen opens as Text with its title as the heading, five label and description blocks, no chat sides, no status bar time, and rebuilds to a neutral card.
+
+### SNIP-M9-002: Home screen rebuild
+
+- Status: TODO
+- Priority: P1
+- Depends on: SNIP-M9-001
+- Objective: Recognize a phone home screen and rebuild it as a neutral screen with the clock, the date, and app tiles.
+- Value: The owner's home screen example, and a common thing to share.
+- Scope: `IconLocator` for icon tiles with labels, a `HOME` score, a home renderer with neutral tiles, and a synthetic home-screen generator.
+- Out of scope: Widgets other than the clock.
+- Modules: `core`, `render`, `app`, `tools/`
+- Guidance: Never copy an app icon. Tiles are neutral with an initial.
+- Acceptance criteria: Synthetic home screens are classified as home and rebuild with their clock and labels.
+- Tests: JVM tests, goldens, flow test.
+- Security and privacy: As above.
+- Done when: project DoD.
+- References: [ADR-0008](docs/adr/0008-screen-kinds.md)
+- Evidence: pending
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1257,6 +1300,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-22 | Encrypt My Identity rules with AES-GCM and a key generated by Android Keystore. | [ADR-0006](docs/adr/0006-my-identity-storage.md), SNIP-M5-006 |
 | 2026-11-22 | Build M7 before the remaining M6 tasks, at the owner's request. M6 still gates the public beta. | SNIP-M7-001 |
 | 2026-11-22 | Add M8: group chats and conversations across several screenshots, ahead of M6 at the owner's request. | SNIP-M8-001 |
+| 2026-11-22 | Add M9: Rebuild recognizes the kind of screen, with a text reading as the fallback for any screenshot. | [ADR-0008](docs/adr/0008-screen-kinds.md) |
 
 ## Progress summary
 
@@ -1273,5 +1317,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M6 | 10 | 3 | 0 | 0 | 7 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
+| M9 | 2 | 1 | 0 | 0 | 1 |
 
-Next executable task: SNIP-M8-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

@@ -129,4 +129,32 @@ class RebuildFlowTest {
 			assertTrue(compose.onAllNodesWithText("Example", substring = true).fetchSemanticsNodes().isEmpty())
 		}
 	}
+
+	@Test
+	fun aSettingsScreenRebuildsAsTextNotAsAChat() {
+		val intent = Intent(Intent.ACTION_SEND)
+			.setClass(context, MainActivity::class.java)
+			.setType("image/png")
+			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("settings.png"))
+			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		ActivityScenario.launch<MainActivity>(intent).use {
+			waitFor("Rebuild")
+			val originalSession = sessions.listFiles()!!.single()
+			compose.onNodeWithText("Rebuild").performClick()
+			waitFor("Use this image")
+			// The text reading is chosen on its own: a heading and paragraph blocks, no chat sides.
+			waitFor("Heading")
+			waitFor("Brightness and dark theme")
+			assertTrue(compose.onAllNodesWithText("Paragraph").fetchSemanticsNodes().size >= 4)
+			assertTrue(compose.onAllNodesWithText("Them").fetchSemanticsNodes().isEmpty())
+			assertTrue(compose.onAllNodesWithText("Me").fetchSemanticsNodes().isEmpty())
+			assertTrue(compose.onAllNodesWithText("12:30").fetchSemanticsNodes().isEmpty())
+
+			compose.onNodeWithText("Use this image").performClick()
+			compose.waitUntil(30_000) { sessions.listFiles().orEmpty().any { it.name != originalSession.name && File(it, "source").isFile } }
+			waitFor("Rebuild")
+			val source = BitmapFactory.decodeFile(File(sessions.listFiles()!!.single { it.name != originalSession.name }, "source").path)
+			assertEquals(0xFFF4F4F2.toInt(), source.getPixel(4, 4))
+		}
+	}
 }

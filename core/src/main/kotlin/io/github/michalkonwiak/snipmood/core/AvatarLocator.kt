@@ -34,7 +34,7 @@ object AvatarLocator {
 	/** [argb] holds [width] by [height] pixels, row by row. */
 	fun find(argb: IntArray, width: Int, height: Int): List<PixelRect> {
 		require(argb.size == width * height) { "pixel count does not match the size" }
-		val page = pageColor(argb)
+		val page = Pixels.pageColor(argb)
 		val ink = BooleanArray(argb.size) { distance(argb[it], page) > SAME }
 		val seen = BooleanArray(argb.size)
 		val queue = IntArray(argb.size)
@@ -100,21 +100,6 @@ object AvatarLocator {
 			if (ink[y * width + x]) count++
 		}
 		return total > 0 && count >= total * MIN_CENTER_INK
-	}
-
-	private fun pageColor(argb: IntArray): Int {
-		val counts = HashMap<Int, LongArray>()
-		for (i in argb.indices step 7) {
-			val p = argb[i]
-			val key = (p shr 20 and 0xF shl 8) or (p shr 12 and 0xF shl 4) or (p shr 4 and 0xF)
-			val sums = counts.getOrPut(key) { LongArray(4) }
-			sums[0]++
-			sums[1] += (p shr 16 and 0xFF).toLong()
-			sums[2] += (p shr 8 and 0xFF).toLong()
-			sums[3] += (p and 0xFF).toLong()
-		}
-		val s = counts.values.maxBy { it[0] }
-		return (0xFF shl 24) or ((s[1] / s[0]).toInt() shl 16) or ((s[2] / s[0]).toInt() shl 8) or (s[3] / s[0]).toInt()
 	}
 
 	private fun distance(a: Int, b: Int): Int =

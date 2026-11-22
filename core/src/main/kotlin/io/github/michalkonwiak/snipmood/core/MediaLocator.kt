@@ -18,7 +18,7 @@ object MediaLocator {
 	/** [argb] holds [width] by [height] pixels, row by row. Returns null when no band is tall enough. */
 	fun find(argb: IntArray, width: Int, height: Int): PixelRect? {
 		require(argb.size == width * height) { "pixel count does not match the size" }
-		val page = pageColor(argb)
+		val page = Pixels.pageColor(argb)
 		fun differs(pixel: Int) = distance(pixel, page) > SAME
 		val busy = BooleanArray(height) { y ->
 			var count = 0
@@ -49,22 +49,6 @@ object MediaLocator {
 		}
 		if (columns.isEmpty()) return null
 		return PixelRect.within(ImageSize(width, height), columns.first(), band.first, columns.last() + 1, band.last + 1)
-	}
-
-	/** The most common color, bucketed by the top four bits of each channel and averaged within the bucket. */
-	private fun pageColor(argb: IntArray): Int {
-		val counts = HashMap<Int, LongArray>()
-		for (i in argb.indices step 7) {
-			val p = argb[i]
-			val key = (p shr 20 and 0xF shl 8) or (p shr 12 and 0xF shl 4) or (p shr 4 and 0xF)
-			val sums = counts.getOrPut(key) { LongArray(4) }
-			sums[0]++
-			sums[1] += (p shr 16 and 0xFF).toLong()
-			sums[2] += (p shr 8 and 0xFF).toLong()
-			sums[3] += (p and 0xFF).toLong()
-		}
-		val s = counts.values.maxBy { it[0] }
-		return (0xFF shl 24) or ((s[1] / s[0]).toInt() shl 16) or ((s[2] / s[0]).toInt() shl 8) or (s[3] / s[0]).toInt()
 	}
 
 	private fun distance(a: Int, b: Int): Int =

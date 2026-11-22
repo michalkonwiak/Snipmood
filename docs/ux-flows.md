@@ -109,7 +109,8 @@ The editor's tools row offers Rebuild next to Smart Hide ([ADR-0007](adr/0007-ne
 2. The review screen shows a live preview of the rebuilt image and the transcript: each message with a Them or Me button to swap its side, its text to correct, and Remove. Dates are listed but hidden in the image unless "Show dates and times" is on. The other person is "Person A" unless the user types another name. Names from the screenshot are never filled in.
 3. Use this image draws the transcript and opens it as a new screenshot in the editor. The original screenshot's session is deleted, as when another screenshot is imported. Cancel or Back returns to the original unchanged.
 4. If no chat can be read, the screen says so and offers Retry.
-5. A screenshot with a large media region opens as a Post: a preview of the neutral card, the caption to edit, an optional name with its switch, and a dark option. Chat and Post buttons switch between the two readings, because a chat with a large shared photo can look like a post.
+5. Rebuild picks the kind of screen on its own ([ADR-0008](adr/0008-screen-kinds.md)) and offers Chat, Post (when there is media), and Text as buttons, so a wrong guess is one tap to fix. Text shows each block with a Heading or Paragraph button, its text, and Remove, for home screens, settings, articles, notifications, and anything else.
+6. A screenshot with a large media region opens as a Post: a preview of the neutral card, the caption to edit, an optional name with its switch, and a dark option. Chat and Post buttons switch between the two readings, because a chat with a large shared photo can look like a post.
 
 ## My Identity
 

@@ -52,4 +52,16 @@ class RebuildGoldenTest {
 		RebuildOptions(),
 		font,
 	).bitmap.captureRoboImage("src/test/snapshots/RebuildGroupLight.png")
+
+	@Test
+	fun textRebuild() = io.github.michalkonwiak.snipmood.render.TextCardRenderer.render(
+		listOf(
+			io.github.michalkonwiak.snipmood.core.TextBlock("Ustawienia", heading = true),
+			io.github.michalkonwiak.snipmood.core.TextBlock("Wyświetlacz Jasność, tryb ciemny, rozmiar czcionki", heading = false),
+			io.github.michalkonwiak.snipmood.core.TextBlock("Bateria 82%, około 1 dzień", heading = false),
+			io.github.michalkonwiak.snipmood.core.TextBlock("Prywatność Uprawnienia, historia lokalizacji", heading = false),
+		),
+		RebuildOptions(),
+		font,
+	).bitmap.captureRoboImage("src/test/snapshots/RebuildTextLight.png")
 }
