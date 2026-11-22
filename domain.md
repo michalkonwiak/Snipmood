@@ -331,7 +331,7 @@ These types live in `core` once M5 starts. The MVP types above do not reference 
 | Field | Type | Notes |
 |---|---|---|
 | `id` | `FindingId` | |
-| `category` | `SensitiveCategory` | `EMAIL`, `PHONE`, `URL`, `INVITE_LINK`, `QR_CODE`, `FACE`, `AVATAR`, `HANDLE`, `MY_IDENTITY_MATCH` |
+| `category` | `SensitiveCategory` | `EMAIL`, `PHONE`, `URL`, `INVITE_LINK`, `QR_CODE`, `BARCODE` (Aztec, PDF417, Data Matrix), `FACE`, `AVATAR`, `HANDLE`, `MY_IDENTITY_MATCH` |
 | `rect` | `PixelRect` | Source space. |
 | `confidence` | `DetectionConfidence` | |
 | `detector` | `DetectorRef` | Detector id and version, for regression tracking. |

@@ -44,11 +44,17 @@ public class QrDetector : Detector {
 		val half = luminance(Bitmap.createScaledBitmap(source, max(1, source.width / 2), max(1, source.height / 2), true), 0.5f)
 		// Styled codes defeat a single pass: light-on-dark codes need the inverted image, and dot modules binarize
 		// better from a smoothed half-size image with a global threshold. Each pass costs tens of milliseconds.
+		// Blurring (half size and back) merges dot modules into solid ones. A quarter-size copy helps large dots.
+		val blurred = luminance(Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(source, max(1, source.width / 2), max(1, source.height / 2), true), source.width, source.height, true), 1f)
+		val quarter = luminance(Bitmap.createScaledBitmap(source, max(1, source.width / 4), max(1, source.height / 4), true), 0.25f)
 		val passes = listOf(
 			HybridBinarizer(full) to 1f,
 			HybridBinarizer(full.invert()) to 1f,
 			GlobalHistogramBinarizer(half.source) to half.scale,
 			GlobalHistogramBinarizer(half.source.invert()) to half.scale,
+			GlobalHistogramBinarizer(blurred.source) to blurred.scale,
+			HybridBinarizer(blurred.source) to blurred.scale,
+			GlobalHistogramBinarizer(quarter.source) to quarter.scale,
 		)
 		val covers = mutableListOf<PixelRect>()
 		for ((binarizer, scale) in passes) {
@@ -108,7 +114,7 @@ public class QrDetector : Detector {
 	}
 
 	public companion object {
-		public val REF: DetectorRef = DetectorRef("qr.zxing", "3.5.4-passes4")
+		public val REF: DetectorRef = DetectorRef("qr.zxing", "3.5.4-passes7")
 		private const val MARGIN_MODULES = 4f
 	}
 }

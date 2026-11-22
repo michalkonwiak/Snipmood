@@ -25,6 +25,7 @@ import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RegionOrigin
 import io.github.michalkonwiak.snipmood.core.UserDecision
+import io.github.michalkonwiak.snipmood.detect.BarcodeDetector
 import io.github.michalkonwiak.snipmood.detect.Detector
 import io.github.michalkonwiak.snipmood.detect.FaceDetector
 import io.github.michalkonwiak.snipmood.detect.QrDetector
@@ -152,6 +153,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		if (rules.isNullOrEmpty()) TextDetector(getApplication<Application>(), phoneRegions)
 		else TextDetector(getApplication<Application>(), phoneRegions, rules),
 		QrDetector(),
+		BarcodeDetector(),
 		FaceDetector(getApplication<Application>()),
 	)
 	private val identityStore = IdentityRuleStore(application.noBackupFilesDir)

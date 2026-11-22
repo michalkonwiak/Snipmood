@@ -125,6 +125,7 @@ private fun SensitiveCategory.label(): Int = when (this) {
 	SensitiveCategory.INVITE_LINK -> R.string.smart_hide_invite
 	SensitiveCategory.HANDLE -> R.string.smart_hide_handle
 	SensitiveCategory.QR_CODE -> R.string.smart_hide_qr
+	SensitiveCategory.BARCODE -> R.string.smart_hide_barcode
 	SensitiveCategory.FACE -> R.string.smart_hide_face
 	SensitiveCategory.AVATAR -> R.string.smart_hide_avatar
 	SensitiveCategory.MY_IDENTITY_MATCH -> R.string.smart_hide_identity
