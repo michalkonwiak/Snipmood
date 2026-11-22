@@ -95,8 +95,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install Android platform 37.1
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" > /dev/null
+      - name: Emulator host diagnostics
+        run: |
+          ls -l /dev/kvm || true
+          nproc
+          free -m
+          df -h / /mnt || true
+          grep -cE 'vmx|svm' /proc/cpuinfo || true
       - name: Managed device tests
-        run: ./gradlew :app:api36DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+        run: ./gradlew :app:api36DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect -Pandroid.testoptions.manageddevices.emulator.showKernelLogging=true
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
