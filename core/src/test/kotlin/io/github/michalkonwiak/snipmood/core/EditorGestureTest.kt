@@ -198,4 +198,71 @@ class EditorGestureTest {
 		val resized = beginGesture(doc, a, transform, ViewPoint(150f, 200f), rules).movedTo(ViewPoint(250f, 940f))
 		assertEquals(false, resized.isOverTrash(trash, rules))
 	}
+
+	@Test
+	fun `a cover smaller than the minimum can still be resized at the image edge`() {
+		// A thin Smart Hide cover in the top left corner: 20 by 10 source pixels, with a minimum of 32.
+		val thin = RedactionRegion(a, rect(0, 0, 20, 10), RedactionMethod.SolidFill(fill))
+		val document = doc.copy(redactions = listOf(thin))
+		for (handle in Handle.entries) for (delta in listOf(-30f, 30f)) {
+			val at = transform.toViewport(handlePoint(thin.rect, handle))
+			val resized = Gesture.Resize(thin, handle, at, ViewPoint(at.x + delta, at.y + delta)).currentRect(transform, rules)!!
+			assertTrue(resized.width >= 20 && resized.height >= 10, "$handle $delta gave $resized")
+		}
+	}
+
+	@Test
+	fun `a cover picked up inside the trash area is moved, not deleted`() {
+		val low = RedactionRegion(a, rect(400, 1800, 600, 1960), RedactionMethod.SolidFill(fill))
+		val document = doc.copy(redactions = listOf(low))
+		val gesture = beginGesture(document, null, transform, ViewPoint(250f, 940f), rules).movedTo(ViewPoint(250f, 925f))
+		assertEquals(false, gesture.isOverTrash(trash, rules))
+		assertTrue((gesture.finish(document, transform, rules, fill, trash) { RegionId("x") } as GestureResult.Command).command is EditCommand.UpdateRegion)
+	}
+
+	@Test
+	fun `two fingers on a cover scale it around the point between them`() {
+		// Region a is 50..150 by 100..200 on screen. The fingers spread to twice the distance around its middle.
+		val move = beginGesture(doc, null, transform, ViewPoint(80f, 150f), rules)
+		val scale = move.pinchedBy(ViewPoint(80f, 150f), ViewPoint(120f, 150f), transform, rules)!!
+			.copy(currentA = ViewPoint(60f, 150f), currentB = ViewPoint(140f, 150f))
+		assertEquals(
+			GestureResult.Command(EditCommand.UpdateRegion(a, rect(0, 100, 400, 500)), select = a),
+			scale.finish(doc, transform, rules, fill, trash) { RegionId("x") },
+		)
+		// Moving both fingers without spreading moves the cover.
+		val shifted = scale.copy(currentA = ViewPoint(100f, 160f), currentB = ViewPoint(140f, 160f))
+		assertEquals(rect(140, 220, 340, 420), shifted.currentRect(transform, rules))
+	}
+
+	@Test
+	fun `a scaled cover stays inside the image and above the minimum`() {
+		val scale = Gesture.Scale(regionA, ViewPoint(80f, 150f), ViewPoint(120f, 150f), ViewPoint(80f, 150f), ViewPoint(120f, 150f))
+		assertEquals(rect(0, 0, 1000, 2000), scale.copy(currentA = ViewPoint(-5000f, 150f), currentB = ViewPoint(5000f, 150f)).currentRect(transform, rules))
+		val smallest = scale.copy(currentA = ViewPoint(100f, 150f), currentB = ViewPoint(100f, 150f)).currentRect(transform, rules)!!
+		assertEquals(32, smallest.width)
+		assertEquals(32, smallest.height)
+	}
+
+	@Test
+	fun `two fingers zoom the image unless both are on the same cover`() {
+		val onCover = beginGesture(doc, a, transform, ViewPoint(100f, 150f), rules)
+		assertEquals(null, onCover.pinchedBy(ViewPoint(100f, 150f), ViewPoint(400f, 800f), transform, rules))
+		val drawing = beginGesture(doc, a, transform, ViewPoint(400f, 800f), rules)
+		assertEquals(null, drawing.pinchedBy(ViewPoint(400f, 800f), ViewPoint(100f, 150f), transform, rules))
+	}
+
+	@Test
+	fun `scrolling the view under a held cover carries the cover along`() {
+		val view = ViewTransform.fit(size, ViewportSize(500f, 1000f)).zoomedTo(2f, ViewPoint(0f, 0f))
+		fun projection(v: ViewTransform) = EditorProjection.of(v, size, crop = null, rotation = QuarterTurn.R0)
+		val held = beginGesture(doc, null, projection(view), ViewPoint(200f, 300f), rules).movedTo(ViewPoint(495f, 300f))
+		val before = held.currentRect(projection(view), rules)!!
+		val scrolled = view.scrolledTowardEdge(held.currentView, band = 50f, step = 40f)
+		assertTrue(scrolled.offsetX < view.offsetX && scrolled.offsetY == view.offsetY)
+		val after = held.scrolledBy(scrolled.offsetX - view.offsetX, scrolled.offsetY - view.offsetY).currentRect(projection(scrolled), rules)!!
+		// 36 px of scrolling at one screen pixel per source pixel moves the cover 36 source pixels further.
+		assertEquals(before.left + 36, after.left)
+		assertEquals(before.top, after.top)
+	}
 }

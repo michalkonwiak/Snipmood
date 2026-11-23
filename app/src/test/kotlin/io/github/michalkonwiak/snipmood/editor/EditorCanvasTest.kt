@@ -192,6 +192,20 @@ class EditorCanvasTest {
 	}
 
 		@Test
+	fun twoFingersOnACoverScaleItWithOneCommandAndDoNotZoom() {
+		show(selected = null)
+		// Region a is 25 to 75 dp by 50 to 100 dp. The fingers spread to twice the distance around its middle.
+		node().performTouchInput {
+			val y = 75.dp.toPx()
+			pinch(Offset(40.dp.toPx(), y), Offset(30.dp.toPx(), y), Offset(60.dp.toPx(), y), Offset(70.dp.toPx(), y))
+		}
+		compose.waitForIdle()
+		val update = (results.single() as GestureResult.Command).command as EditCommand.UpdateRegion
+		assertTrue("rect ${update.rect}", update.rect.width in 395..405 && update.rect.height in 395..405 && update.rect.left in 0..5 && update.rect.top in 95..105)
+		assertTrue(zoomState(), zoomState().startsWith("Zoom 100%"))
+	}
+
+	@Test
 	fun pinchingNeverEdits() {
 		show(selected = null)
 		node().performTouchInput { pinch(center - Offset(10f, 0f), center - Offset(150f, 0f), center + Offset(10f, 0f), center + Offset(150f, 0f)) }

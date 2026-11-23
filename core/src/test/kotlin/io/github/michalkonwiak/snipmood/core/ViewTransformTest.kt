@@ -114,4 +114,14 @@ class ViewTransformTest {
 		val square = ImageSize(1080, 1080)
 		assertEquals(ViewTransform.fit(square, viewport), zoomed.adaptedTo(square, viewport))
 	}
+
+	@Test
+	fun `dragging against an edge scrolls only while zoomed in, and only near the edge`() {
+		val fit = ViewTransform.fit(source, viewport)
+		val edge = ViewPoint(viewport.width + 100f, viewport.height / 2f)
+		assertEquals(fit, fit.scrolledTowardEdge(edge, 50f, 20f))
+		val zoomed = fit.zoomedTo(4f, ViewPoint(viewport.width / 2f, viewport.height / 2f))
+		assertEquals(zoomed.offsetX - 20f, zoomed.scrolledTowardEdge(edge, 50f, 20f).offsetX, 1e-3f)
+		assertEquals(zoomed, zoomed.scrolledTowardEdge(ViewPoint(viewport.width / 2f, viewport.height / 2f), 50f, 20f))
+	}
 }

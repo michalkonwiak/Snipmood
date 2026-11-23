@@ -49,6 +49,7 @@ import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.GestureResult
 import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
+import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.Style
 
@@ -164,11 +165,16 @@ private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
 			)
 		}
 	}
+	// The ring shows the color of the selected cover, or the color the next cover will get.
+	val shown = when (val method = state.history?.current?.redactions?.firstOrNull { it.id == state.selected }?.method) {
+		is RedactionMethod.SolidFill -> method.color
+		null -> state.fill
+	}
 	Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 		for (option in fillOptions) {
 			EditorSwatch(
 				name = stringResource(option.name),
-				chosen = option.color == state.fill,
+				chosen = option.color == shown,
 				brush = SolidColor(Color(option.color.argb)),
 				onClick = { actions.onFill(option.color) },
 			)
