@@ -29,6 +29,7 @@ import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -52,6 +53,8 @@ internal fun SmartHideReview(
 	actions: EditorActions,
 	modifier: Modifier,
 	onIdentity: () -> Unit,
+	batching: Boolean = false,
+	onBatch: (Boolean) -> Unit = {},
 ) {
 	Column(
 		modifier.heightIn(min = 208.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
@@ -65,7 +68,11 @@ internal fun SmartHideReview(
 					val names = run.coverage.failed.sortedBy { it.ordinal }.map { stringResource(it.label()) }.joinToString()
 					Notice(Icons.Info, stringResource(R.string.smart_hide_failed_categories, names), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.error)
 				}
-				if (finding == null) Finished(run, actions) else Suggestion(finding, index, pending, onSelected, actions)
+				when {
+					finding == null -> Finished(run, actions)
+					batching -> Batch(pending, actions) { onBatch(false) }
+					else -> Suggestion(finding, index, pending, onSelected, actions) { onBatch(true) }
+				}
 				Coverage(run, onIdentity)
 			}
 			is DetectionRun.Failed -> {
@@ -82,7 +89,7 @@ internal fun SmartHideReview(
 }
 
 @Composable
-private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<DetectionFinding>, onSelected: (Int) -> Unit, actions: EditorActions) {
+private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<DetectionFinding>, onSelected: (Int) -> Unit, actions: EditorActions, onBatch: () -> Unit) {
 	Row(verticalAlignment = Alignment.CenterVertically) {
 		Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
 			Text(stringResource(finding.category.label()), style = MaterialTheme.typography.headlineSmall)
@@ -103,7 +110,25 @@ private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<Dete
 	}
 	val likely = pending.count { it.confidence == DetectionConfidence.HIGH }
 	if (likely > 0 && pending.size > 1) {
-		TonalButton(stringResource(R.string.smart_hide_accept_high, likely), actions.onAcceptHighConfidence, Modifier.fillMaxWidth(), icon = Icons.Check)
+		TonalButton(stringResource(R.string.smart_hide_accept_high, likely), onBatch, Modifier.fillMaxWidth(), icon = Icons.Check)
+	}
+}
+
+/** Says exactly what one tap will cover and what is left after it. The image marks the same spots. */
+@Composable
+private fun Batch(pending: List<DetectionFinding>, actions: EditorActions, onBack: () -> Unit) {
+	val count = pending.count { it.confidence == DetectionConfidence.HIGH }
+	Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+		Text(pluralStringResource(R.plurals.batch_title, count, count), style = MaterialTheme.typography.headlineSmall)
+		Text(
+			stringResource(R.string.batch_rest, pending.size - count),
+			style = MaterialTheme.typography.bodyMedium,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+	}
+	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		TonalButton(stringResource(R.string.back_to_editing), onBack, Modifier.weight(1f).heightIn(min = 56.dp))
+		PrimaryButton(stringResource(R.string.batch_cover, count), actions.onAcceptHighConfidence, Modifier.weight(1f))
 	}
 }
 

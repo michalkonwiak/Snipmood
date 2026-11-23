@@ -224,7 +224,7 @@
 	<string name="replace_body">Opening a new screenshot removes the one you were editing.</string>
 	<string name="replace_keep">Keep my edit</string>
 	<string name="replace_open">Open the new one</string>
-	<string name="smart_hide_accept_high">Cover the suggested spots (%1$d)</string>
+	<string name="smart_hide_accept_high">Show the suggested spots (%1$d)</string>
 	<string name="export_hidden">The file is ready, but it couldn’t be shown. Tap View export to try again.</string>
 	<string name="crop_edges">Crop edges</string>
 	<string name="edge_top">Top</string>
@@ -240,5 +240,16 @@
 	<string name="rebuild_replace_title">Replace your edit?</string>
 	<string name="rebuild_replace_body">The rebuilt image replaces the screenshot and its covers.</string>
 	<string name="rebuild_preview_expand">Show the preview larger</string>
-	<string name="rebuild_preview_collapse">Show the preview smaller</string>
+	<string name="export_loading">Opening the file…</string>
+	<string name="export_again">Make it again</string>
+	<string name="batch_rest">Left to check after that: %1$d</string>
+	<string name="batch_cover">Cover %1$d</string>
+	<string name="rebuild_preview_title">Preview</string>
+	<string name="rebuild_leave_title">Drop your corrections?</string>
+	<string name="rebuild_leave_body">The text will be read again next time.</string>
+	<string name="rebuild_leave_stay">Keep correcting</string>
+	<plurals name="batch_title">
+		<item quantity="one">Cover this spot?</item>
+		<item quantity="other">Cover these %d spots?</item>
+	</plurals>
 </resources>

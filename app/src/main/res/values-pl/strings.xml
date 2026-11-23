@@ -224,7 +224,7 @@
 	<string name="replace_body">Otwarcie nowego zrzutu usunie ten, nad którym pracujesz.</string>
 	<string name="replace_keep">Zostaw moją edycję</string>
 	<string name="replace_open">Otwórz nowy</string>
-	<string name="smart_hide_accept_high">Zakryj proponowane miejsca (%1$d)</string>
+	<string name="smart_hide_accept_high">Pokaż proponowane miejsca (%1$d)</string>
 	<string name="export_hidden">Plik jest gotowy, ale nie udało się go pokazać. Dotknij „Pokaż eksport”, żeby spróbować ponownie.</string>
 	<string name="crop_edges">Krawędzie przycięcia</string>
 	<string name="edge_top">Góra</string>
@@ -240,5 +240,18 @@
 	<string name="rebuild_replace_title">Zastąpić edycję?</string>
 	<string name="rebuild_replace_body">Przerysowany obraz zastąpi zrzut razem z zakryciami.</string>
 	<string name="rebuild_preview_expand">Powiększ podgląd</string>
-	<string name="rebuild_preview_collapse">Zmniejsz podgląd</string>
+	<string name="export_loading">Otwieram plik…</string>
+	<string name="export_again">Wygeneruj ponownie</string>
+	<string name="batch_rest">Do sprawdzenia zostanie: %1$d</string>
+	<string name="batch_cover">Zakryj %1$d</string>
+	<string name="rebuild_preview_title">Podgląd</string>
+	<string name="rebuild_leave_title">Porzucić poprawki?</string>
+	<string name="rebuild_leave_body">Następnym razem tekst zostanie odczytany od nowa.</string>
+	<string name="rebuild_leave_stay">Poprawiaj dalej</string>
+	<plurals name="batch_title">
+		<item quantity="one">Zakryć to miejsce?</item>
+		<item quantity="few">Zakryć te %d miejsca?</item>
+		<item quantity="many">Zakryć %d miejsc?</item>
+		<item quantity="other">Zakryć te %d miejsca?</item>
+	</plurals>
 </resources>

@@ -90,6 +90,7 @@ import io.github.michalkonwiak.snipmood.render.TextCardRenderer
 import io.github.michalkonwiak.snipmood.export.exportRegion
 import io.github.michalkonwiak.snipmood.render.RenderExecutor
 import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.isHiddenBy
 import io.github.michalkonwiak.snipmood.core.contentMapping
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.RenderTarget
@@ -131,6 +132,8 @@ sealed interface RebuildState {
 		val mode: RebuildMode,
 		val options: RebuildOptions,
 		val preview: Bitmap? = null,
+		/** The user corrected something, so leaving would lose it. */
+		val edited: Boolean = false,
 	) : RebuildState
 
 	data object Failed : RebuildState
@@ -163,6 +166,7 @@ sealed interface HomeState {
 		val rebuilt: Boolean = false,
 		/** The export was written but its preview could not be read. */
 		val exportHidden: Boolean = false,
+		val exportLoading: Boolean = false,
 	) : HomeState {
 		fun displayed(document: EditDocument): EditDocument {
 			val styled = styleDraft?.let { document.copy(style = it) } ?: document
@@ -170,7 +174,7 @@ sealed interface HomeState {
 		}
 
 		/** Closing or replacing this would lose something. */
-		val worthKeeping: Boolean get() = rebuilt || (history?.current?.revision ?: 0) > 0
+		val worthKeeping: Boolean get() = rebuilt || styleDraft != null || (history?.current?.revision ?: 0) > 0
 
 		val history: EditHistory?
 			get() = when (session) {
@@ -367,6 +371,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
+	/** Makes the file again from the same edit, when the one on disk cannot be read. */
+	fun regenerateExport() {
+		updateOpen { open ->
+			val exported = open.session as? SessionState.Exported ?: return@updateOpen open
+			open.copy(session = exported.editing, exportHidden = false, exportLoading = false)
+		}
+		export()
+	}
+
 	fun cancelExport() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val exporting = open.session as? SessionState.Exporting ?: return
@@ -411,13 +424,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			return
 		}
 		// The file is there but could not be shown. Try again from the file.
+		mutableState.value = open.copy(exportLoading = true)
 		val metrics = getApplication<Application>().resources.displayMetrics
 		viewModelScope.launch {
 			val side = maxOf(metrics.widthPixels, metrics.heightPixels)
 			val view = withContext(Dispatchers.Default) { (SourceDecoder.decode(store.exportFile(artifact), side) as? DecodeResult.Decoded)?.bitmap }
 			updateOpen { current ->
 				val same = (current.session as? SessionState.Exported)?.artifact == artifact
-				if (same) current.copy(exportView = view, showingExport = view != null, exportHidden = view == null) else current
+				if (same) current.copy(exportView = view, showingExport = view != null, exportHidden = view == null, exportLoading = false) else current.copy(exportLoading = false)
 			}
 		}
 	}
@@ -500,7 +514,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				val covers = current.history?.current?.redactions.orEmpty().map { it.rect }
 				val visible = if (result is DetectionRun.Completed) {
 					result.copy(findings = result.findings.filter { finding ->
-						(crop == null || finding.rect.intersect(crop) != null) && covers.none { it.intersect(finding.rect) == finding.rect }
+						(crop == null || finding.rect.intersect(crop) != null) && !finding.rect.isHiddenBy(covers)
 					})
 				} else {
 					result
@@ -596,7 +610,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		var changed: RebuildState.Review? = null
 		updateOpen { current ->
 			val review = current.rebuild as? RebuildState.Review ?: return@updateOpen current
-			val next = change(review).copy(preview = review.preview)
+			val result = change(review).copy(preview = review.preview)
+			val next = if (result == review) review else result.copy(edited = true)
 			changed = next
 			current.copy(rebuild = next)
 		}
@@ -731,7 +746,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	/** Shows [style] without an undo step, while a slider moves or a caption is typed. [setStyle] ends it. */
 	fun previewStyle(style: Style) {
-		updateOpen { if (it.detection == DetectionRun.NotRun && !it.cropping) it.copy(styleDraft = style) else it }
+		updateOpen { if (it.detection == DetectionRun.NotRun && !it.cropping) it.copy(styleDraft = style.takeIf { draft -> draft != it.history?.current?.style }) else it }
 		showCurrent()
 	}
 

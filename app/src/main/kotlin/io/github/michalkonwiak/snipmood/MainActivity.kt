@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
 					onStyle = viewModel::setStyle,
 					onPreviewStyle = viewModel::previewStyle,
 					onCancelCrop = viewModel::cancelCropping,
+					onRegenerate = viewModel::regenerateExport,
 					onShowExport = viewModel::showExport,
 					onCancelExport = viewModel::cancelExport,
 					onSave = { if (canSaveToGallery()) viewModel.saveToGallery() else askForFile() },

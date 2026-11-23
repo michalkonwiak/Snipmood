@@ -30,3 +30,12 @@ class PixelRect private constructor(val left: Int, val top: Int, val right: Int,
 		}
 	}
 }
+
+/** True when [covers] together hide every pixel of this rect, even if none of them does alone. */
+fun PixelRect.isHiddenBy(covers: List<PixelRect>): Boolean {
+	val parts = covers.mapNotNull { it.intersect(this) }
+	val xs = (parts.flatMap { listOf(it.left, it.right) } + left + right).distinct().sorted()
+	val ys = (parts.flatMap { listOf(it.top, it.bottom) } + top + bottom).distinct().sorted()
+	// Between neighboring edges every cell is either fully inside a part or fully outside it.
+	return xs.zipWithNext().all { (x0, x1) -> ys.zipWithNext().all { (y0, y1) -> parts.any { it.left <= x0 && it.right >= x1 && it.top <= y0 && it.bottom >= y1 } } }
+}

@@ -40,6 +40,7 @@ import io.github.michalkonwiak.snipmood.core.withEdgeMoved
 import io.github.michalkonwiak.snipmood.ui.IconAction
 import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.TonalButton
+import io.github.michalkonwiak.snipmood.ui.PanControls
 import io.github.michalkonwiak.snipmood.ui.ZoomControls
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -139,6 +140,8 @@ fun EditorCanvas(
 	findings: List<DetectionFinding> = emptyList(),
 	focusedFinding: FindingId? = null,
 	/** The covers drawn over the preview (ADR-0009). In crop mode [document] holds only the crop rect, so they differ. */
+	/** Suggestions about to be covered together: drawn as the covers they would become. */
+	marked: Set<FindingId> = emptySet(),
 	menu: Boolean = false,
 	onMenuClose: () -> Unit = {},
 	covers: List<RedactionRegion> = if (dimOutsideSelection) emptyList() else document.redactions,
@@ -359,7 +362,12 @@ fun EditorCanvas(
 			if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, live ?: it.rect, t) }
 			// A spotlight on the suggestion under review: the rest of the image steps back.
 			focus?.rect?.intersect(visible)?.let { dimOutside(projection, it, t) }
-			for (finding in findings) finding.rect.intersect(visible)?.let { drawFinding(projection, it, finding.id == focusedFinding) }
+			for (finding in findings) {
+				finding.rect.intersect(visible)?.let { rect ->
+					if (finding.id in marked) drawCover(projection, rect, Color(currentFill.argb))
+					if (marked.isEmpty() || finding.id in marked) drawFinding(projection, rect, finding.id == focusedFinding)
+				}
+			}
 			val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
 			if (outlined != null && !dropping) drawSelection(projection, outlined, rules)
 			// The finger hides the edge it is placing, so a magnifier shows it above the finger.
@@ -380,6 +388,7 @@ fun EditorCanvas(
 				names = selectLabels,
 				zoom = view()?.zoom ?: 1f,
 				onZoom = { target -> view()?.let { animateZoom(target, it.middle()) } },
+				onPan = { x, y -> storedView = view()?.let { it.pannedBy(-x * it.viewport.width / 3f, -y * it.viewport.height / 3f) } },
 				fill = fill,
 				onGesture = onGesture,
 				onDismiss = onMenuClose,
@@ -422,6 +431,7 @@ private fun CanvasMenu(
 	names: List<String>,
 	zoom: Float,
 	onZoom: (Float) -> Unit,
+	onPan: (Int, Int) -> Unit,
 	fill: OpaqueColor,
 	onGesture: (GestureResult) -> Unit,
 	onDismiss: () -> Unit,
@@ -433,6 +443,7 @@ private fun CanvasMenu(
 				Text(stringResource(R.string.zoom_level, (zoom * 100).roundToInt()), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
 				ZoomControls(zoom, onZoom)
 			}
+			if (zoom > 1.05f) PanControls(Modifier.align(Alignment.End), onPan)
 			document.redactions.forEachIndexed { index, region ->
 				val chosen = region.id == selected
 				Row(

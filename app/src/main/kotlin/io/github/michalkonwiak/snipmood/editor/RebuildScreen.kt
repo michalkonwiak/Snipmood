@@ -25,7 +25,6 @@ import io.github.michalkonwiak.snipmood.ui.PrimaryButton
 import io.github.michalkonwiak.snipmood.ui.ScreenBar
 import io.github.michalkonwiak.snipmood.ui.Segmented
 import io.github.michalkonwiak.snipmood.ui.TonalButton
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -35,9 +34,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.rotate
 import io.github.michalkonwiak.snipmood.ChoiceDialog
 import io.github.michalkonwiak.snipmood.ui.IconAction
+import androidx.activity.compose.BackHandler
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.github.michalkonwiak.snipmood.ui.ZoomableImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +80,23 @@ internal fun RebuildScreen(
 	replacesEdit: Boolean = false,
 ) {
 	var confirm by rememberSaveable { mutableStateOf(false) }
+	var leaving by rememberSaveable { mutableStateOf(false) }
+	val leave = { if ((state as? RebuildState.Review)?.edited == true) leaving = true else onClose() }
+	BackHandler(onBack = leave)
+	if (leaving) {
+		ChoiceDialog(
+			title = stringResource(R.string.rebuild_leave_title),
+			body = stringResource(R.string.rebuild_leave_body),
+			primary = stringResource(R.string.rebuild_leave_stay),
+			secondary = stringResource(R.string.close_discard),
+			onPrimary = { leaving = false },
+			onSecondary = {
+				leaving = false
+				onClose()
+			},
+			onDismiss = { leaving = false },
+		)
+	}
 	if (confirm) {
 		ChoiceDialog(
 			title = stringResource(R.string.rebuild_replace_title),
@@ -89,7 +112,7 @@ internal fun RebuildScreen(
 		)
 	}
 	Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-		ScreenBar(stringResource(R.string.rebuild_title), Icons.Close, stringResource(R.string.rebuild_cancel), onClose)
+		ScreenBar(stringResource(R.string.rebuild_title), Icons.Close, stringResource(R.string.rebuild_cancel), leave)
 		when (state) {
 			RebuildState.Closed -> Unit
 			RebuildState.Reading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -124,6 +147,8 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 	val options = state.options
 	fun options(change: (RebuildOptions) -> RebuildOptions) = onEdit { it.copy(options = change(it.options)) }
 	var large by rememberSaveable { mutableStateOf(false) }
+	val preview = state.preview
+	if (large && preview != null) FullPreview(preview) { large = false }
 	// The modes and the preview stay in place above the text, so a change far down the list can be seen without scrolling.
 	Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 		// Every reading is offered, so a wrong automatic choice is one tap to fix.
@@ -147,8 +172,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 				.fillMaxWidth()
 				.clip(MaterialTheme.shapes.medium)
 				.background(MaterialTheme.colorScheme.surfaceContainer)
-				.clickable(onClickLabel = stringResource(if (large) R.string.rebuild_preview_collapse else R.string.rebuild_preview_expand)) { large = !large }
-				.animateContentSize()
+				.clickable(enabled = preview != null, onClickLabel = stringResource(R.string.rebuild_preview_expand)) { large = true }
 				.padding(10.dp),
 			verticalAlignment = Alignment.CenterVertically,
 			horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -157,24 +181,22 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 				Image(
 					preview.asImageBitmap(),
 					contentDescription = stringResource(R.string.rebuild_preview),
-					modifier = (if (large) Modifier.weight(1f).heightIn(max = 340.dp) else Modifier.size(width = 64.dp, height = 88.dp)).clip(MaterialTheme.shapes.extraSmall),
+					modifier = Modifier.size(width = 64.dp, height = 88.dp).clip(MaterialTheme.shapes.extraSmall),
 					contentScale = ContentScale.Fit,
 				)
 			}
-			if (!large) {
-				Text(
-					stringResource(
-						when (state.mode) {
-							RebuildMode.POST -> R.string.rebuild_explanation_post
-							RebuildMode.TEXT -> R.string.rebuild_explanation_text
-							RebuildMode.CHAT -> R.string.rebuild_explanation
-						},
-					),
-					style = MaterialTheme.typography.bodyMedium,
-					modifier = Modifier.weight(1f),
-				)
-			}
-			Icon(Icons.Down, contentDescription = null, modifier = Modifier.size(18.dp).rotate(if (large) 180f else 0f))
+			Text(
+				stringResource(
+					when (state.mode) {
+						RebuildMode.POST -> R.string.rebuild_explanation_post
+						RebuildMode.TEXT -> R.string.rebuild_explanation_text
+						RebuildMode.CHAT -> R.string.rebuild_explanation
+					},
+				),
+				style = MaterialTheme.typography.bodyMedium,
+				modifier = Modifier.weight(1f),
+			)
+			Icon(Icons.Find, contentDescription = null, modifier = Modifier.size(22.dp))
 		}
 	}
 	Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -231,6 +253,19 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			SwitchRow(stringResource(R.string.rebuild_show_dates), options.showSeparators) { on -> options { it.copy(showSeparators = on) } }
 		}
 		SwitchRow(stringResource(R.string.rebuild_dark), options.dark) { on -> options { it.copy(dark = on) } }
+	}
+}
+
+/** The whole rebuilt image over the text, which stays where it was. */
+@Composable
+private fun FullPreview(preview: Bitmap, onClose: () -> Unit) {
+	Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+			Column(Modifier.safeDrawingPadding().padding(horizontal = 8.dp)) {
+				ScreenBar(stringResource(R.string.rebuild_preview_title), Icons.Back, stringResource(R.string.back_to_editing), onClose)
+				ZoomableImage(remember(preview) { preview.asImageBitmap() }, stringResource(R.string.rebuild_preview), Modifier.weight(1f).fillMaxWidth())
+			}
+		}
 	}
 }
 

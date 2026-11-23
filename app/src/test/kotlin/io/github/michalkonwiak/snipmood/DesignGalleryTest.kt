@@ -258,6 +258,13 @@ class DesignGalleryTest {
 	}
 
 	@Test
+	fun smartHideBatch() {
+		show(editor(covers = false, detection = completed()))
+		tap("Pokaż proponowane miejsca (2)")
+		capture("SmartHideBatchDark")
+	}
+
+	@Test
 	fun smartHideRunning() {
 		show(editor(covers = false, detection = DetectionRun.Running(Instant.EPOCH)))
 		capture("SmartHideRunningDark")

@@ -70,8 +70,8 @@ internal fun ZoomControls(zoom: Float, onZoom: (Float) -> Unit, modifier: Modifi
 
 /** Moving around a zoomed image without a gesture. */
 @Composable
-private fun PanControls(onPan: (Int, Int) -> Unit) {
-	Row(Modifier.background(Color(0xE6101010), CircleShape).padding(horizontal = 2.dp)) {
+internal fun PanControls(modifier: Modifier = Modifier, onPan: (Int, Int) -> Unit) {
+	Row(modifier.background(Color(0xE6101010), CircleShape).padding(horizontal = 2.dp)) {
 		CompositionLocalProvider(LocalContentColor provides Color.White) {
 			IconAction(Icons.Previous, stringResource(R.string.pan_left), { onPan(-1, 0) })
 			IconAction(Icons.Up, stringResource(R.string.pan_up), { onPan(0, -1) })

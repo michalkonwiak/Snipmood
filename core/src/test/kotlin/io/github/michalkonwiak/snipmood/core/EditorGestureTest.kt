@@ -303,4 +303,12 @@ class EditorGestureTest {
 		assertEquals(rect(25, 0, 1000, 2000), moved)
 		assertTrue(contentMapping(size, null, QuarterTurn.R90).toOutput(moved).top > 0f)
 	}
+
+	@Test
+	fun `two covers can hide a spot together, and a gap of one pixel does not`() {
+		val spot = rect(100, 100, 300, 200)
+		assertEquals(true, spot.isHiddenBy(listOf(rect(50, 50, 200, 250), rect(200, 90, 400, 210))))
+		assertEquals(false, spot.isHiddenBy(listOf(rect(50, 50, 200, 250), rect(201, 90, 400, 210))))
+		assertEquals(false, spot.isHiddenBy(emptyList()))
+	}
 }

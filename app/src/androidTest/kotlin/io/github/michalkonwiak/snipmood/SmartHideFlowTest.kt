@@ -70,7 +70,10 @@ class SmartHideFlowTest {
 			compose.onNodeWithText("1 of 3").assertIsDisplayed()
 			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Reject").performScrollTo().performClick()
-			compose.onNodeWithText("Cover the suggested spots", substring = true).performScrollTo().performClick()
+			compose.onNodeWithText("Show the suggested spots (1)").performScrollTo().performClick()
+			compose.onNodeWithText("Cover this spot?").assertIsDisplayed()
+			compose.onNodeWithText("Left to check after that: 1").assertIsDisplayed()
+			click("Cover 1")
 			compose.onNodeWithText("Link").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithContentDescription("Finish review").performClick()
 			// One suggestion is left, and the app says so before it lets it go.

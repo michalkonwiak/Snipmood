@@ -33,6 +33,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +59,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
+import io.github.michalkonwiak.snipmood.core.DetectionConfidence
 import io.github.michalkonwiak.snipmood.core.DetectionRun
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.PixelRect
@@ -291,6 +293,10 @@ private fun EditorScreen(
 	var findingIndex by rememberSaveable { mutableIntStateOf(0) }
 	var confirmClose by rememberSaveable { mutableStateOf(false) }
 	var canvasMenu by rememberSaveable { mutableStateOf(false) }
+	// The suggestions about to be covered together, shown before anything happens.
+	var batch by rememberSaveable { mutableStateOf(false) }
+	val likely = pending.filter { it.confidence == DetectionConfidence.HIGH }
+	val batching = batch && reviewing && likely.isNotEmpty()
 	var confirmLeaveReview by rememberSaveable { mutableStateOf(false) }
 	val leaveReview = { if (pending.isEmpty()) editor.onCloseDetection() else confirmLeaveReview = true }
 	val focusedIndex = findingIndex.coerceAtMost((pending.size - 1).coerceAtLeast(0))
@@ -305,6 +311,7 @@ private fun EditorScreen(
 	BackHandler(enabled = !reviewing && !exporting, onBack = close)
 	BackHandler(enabled = state.cropping, onBack = editor.onCancelCrop)
 	BackHandler(enabled = reviewing, onBack = leaveReview)
+	BackHandler(enabled = batching) { batch = false }
 	BackHandler(enabled = exporting, onBack = editor.onCancelExport)
 	BackHandler(enabled = state.rebuild != RebuildState.Closed, onBack = editor.onCloseRebuild)
 	if (state.rebuild != RebuildState.Closed) {
@@ -371,9 +378,10 @@ private fun EditorScreen(
 					IconAction(Icons.Redo, stringResource(R.string.redo), editor.onRedo, enabled = history?.canRedo == true)
 					IconAction(Icons.Adjust, stringResource(R.string.canvas_menu), { canvasMenu = true }, enabled = history != null)
 				}
-				when (state.session) {
-					is SessionState.Exported -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
-					is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
+				when {
+					// A caption still being typed makes the last file old.
+					state.session is SessionState.Exported && state.styleDraft == null -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
+					state.session is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
 					else -> TopAction(stringResource(R.string.export), onExport)
 				}
 			}
@@ -407,7 +415,20 @@ private fun EditorScreen(
 				MaterialTheme.colorScheme.error,
 			)
 		}
-		if (state.exportHidden) Notice(Icons.Info, stringResource(R.string.export_hidden), Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
+		if (state.exportHidden) {
+			Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				Notice(
+					Icons.Info,
+					stringResource(if (state.exportLoading) R.string.export_loading else R.string.export_hidden),
+					Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+				)
+				if (state.exportLoading) {
+					LinearProgressIndicator(Modifier.fillMaxWidth())
+				} else {
+					TonalButton(stringResource(R.string.export_again), editor.onRegenerate, Modifier.fillMaxWidth())
+				}
+			}
+		}
 		Workspace(
 			modifier = Modifier.weight(1f).fillMaxWidth(),
 			preview = { viewport ->
@@ -429,7 +450,8 @@ private fun EditorScreen(
 						covers = document.redactions,
 						menu = canvasMenu,
 						onMenuClose = { canvasMenu = false },
-						focusedFinding = pending.getOrNull(focusedIndex)?.id,
+						focusedFinding = if (batching) null else pending.getOrNull(focusedIndex)?.id,
+						marked = if (batching) likely.map { it.id }.toSet() else emptySet(),
 					)
 					AnimatedHint(
 						visible = !reviewing && !state.cropping && document.redactions.isEmpty() && document.revision == 0L,
@@ -447,7 +469,24 @@ private fun EditorScreen(
 			},
 			controls = { panel ->
 				if (reviewing) {
-					SmartHideReview(state.detection, pending, focusedIndex, { findingIndex = it }, scan, editor, panel, onIdentity)
+					SmartHideReview(
+						state.detection,
+						pending,
+						focusedIndex,
+						{ findingIndex = it },
+						scan,
+						editor.copy(
+							onCloseDetection = leaveReview,
+							onAcceptHighConfidence = {
+								batch = false
+								editor.onAcceptHighConfidence()
+							},
+						),
+						panel,
+						onIdentity,
+						batching,
+						{ batch = it },
+					)
 				} else {
 					EditorToolbar(state, history, editor.copy(onScan = scan), panel)
 				}
