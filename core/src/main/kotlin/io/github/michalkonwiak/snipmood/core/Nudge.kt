@@ -1,5 +1,25 @@
 package io.github.michalkonwiak.snipmood.core
 
+/** The source edge that the user sees on [side] of the screen: a quarter turn clockwise brings the left edge to the top. */
+fun QuarterTurn.sourceEdge(side: Handle): Handle {
+	val edges = listOf(Handle.TOP, Handle.RIGHT, Handle.BOTTOM, Handle.LEFT)
+	return edges[(edges.indexOf(side) - ordinal + edges.size) % edges.size]
+}
+
+/** [rect] with one visible edge moved in or out by a step, or null when it cannot move further. */
+fun EditDocument.withEdgeMoved(rect: PixelRect, side: Handle, inward: Boolean): PixelRect? {
+	val step = (minOf(sourceSize.width, sourceSize.height) / 40).coerceAtLeast(1) * if (inward) 1 else -1
+	val edge = rotation.sourceEdge(side)
+	val moved = PixelRect.within(
+		sourceSize,
+		rect.left + if (edge == Handle.LEFT) step else 0,
+		rect.top + if (edge == Handle.TOP) step else 0,
+		rect.right - if (edge == Handle.RIGHT) step else 0,
+		rect.bottom - if (edge == Handle.BOTTOM) step else 0,
+	) ?: return null
+	return moved.takeIf { it != rect && it.width >= EditDocument.MIN_CROP_SIDE && it.height >= EditDocument.MIN_CROP_SIDE }
+}
+
 /** Where something is in the picture as the user sees it, in thirds: -1, 0, or 1 across and down. */
 data class Place(val across: Int, val down: Int)
 

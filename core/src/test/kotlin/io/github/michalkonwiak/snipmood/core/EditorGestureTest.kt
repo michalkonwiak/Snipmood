@@ -291,4 +291,16 @@ class EditorGestureTest {
 		assertEquals(Place(0, 1), doc.placeOf(rect(450, 1800, 550, 1900)))
 		assertEquals(Place(1, -1), doc.copy(rotation = QuarterTurn.R90).placeOf(rect(0, 0, 100, 100)))
 	}
+
+	@Test
+	fun `a crop edge moves on the side the user sees, at any rotation`() {
+		val full = rect(0, 0, 1000, 2000)
+		assertEquals(rect(0, 25, 1000, 2000), doc.withEdgeMoved(full, Handle.TOP, inward = true))
+		assertEquals(null, doc.withEdgeMoved(full, Handle.TOP, inward = false))
+		// Turned once, the left edge of the source is on top of the screen. The mapping the canvas uses agrees.
+		val turned = doc.copy(rotation = QuarterTurn.R90)
+		val moved = turned.withEdgeMoved(full, Handle.TOP, inward = true)!!
+		assertEquals(rect(25, 0, 1000, 2000), moved)
+		assertTrue(contentMapping(size, null, QuarterTurn.R90).toOutput(moved).top > 0f)
+	}
 }

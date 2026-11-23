@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
@@ -159,6 +160,8 @@ internal fun CaptionField(style: Style, onPreview: (Style) -> Unit, onStyle: (St
 		committed = next
 		onStyle(style.copy(caption = next))
 	}
+	val leaving by rememberUpdatedState { commit() }
+	DisposableEffect(Unit) { onDispose { leaving() } }
 	OutlinedTextField(
 		value = draft,
 		onValueChange = { text ->

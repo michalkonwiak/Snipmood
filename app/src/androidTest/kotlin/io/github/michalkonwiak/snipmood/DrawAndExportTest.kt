@@ -235,6 +235,27 @@ class DrawAndExportTest {
 	}
 
 	@Test
+	fun aCaptionStillBeingTypedIsInTheExport() {
+		openWhiteScreenshot {
+			compose.onNodeWithText("Caption").performClick()
+			compose.onNode(hasText("Caption") and hasSetTextAction()).performTextInput("Zażółć gęślą jaźń")
+			// No Done, no other panel: straight to Export.
+			val output = export()
+			val document = EditDocument.empty(SourceImage(SessionId("expected"), ImageSize(540, 1200), SourceFormat.PNG, 1))
+				.copy(style = Style.Default.copy(caption = Caption("Zażółć gęślą jaźń")))
+			val band = layout(document).caption!!
+			val light = (band.top.toInt() until band.bottom.toInt()).sumOf { y -> (band.left.toInt() until band.right.toInt()).count { x -> Color.red(output.getPixel(x, y)) > 200 } }
+			assertTrue("caption pixels: $light", light > 1000)
+			compose.onNodeWithContentDescription("Back").performClick()
+			compose.onNodeWithContentDescription("Undo").performClick()
+			compose.waitForIdle()
+			// One undo step takes the whole caption away.
+			compose.onNodeWithText("Caption").performClick()
+			assertEquals(1, compose.onAllNodesWithTextCount("0/120"))
+		}
+	}
+
+	@Test
 	fun exportOpensThePreviewAndAnEditMakesItStale() {
 		openWhiteScreenshot {
 			export()

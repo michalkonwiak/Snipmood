@@ -312,6 +312,7 @@ private fun EditorScreen(
 			state = state.rebuild,
 			onEdit = editor.onEditRebuild,
 			onApply = editor.onApplyRebuild,
+			replacesEdit = state.worthKeeping,
 			onClose = editor.onCloseRebuild,
 			onRetry = {
 				editor.onCloseRebuild()
@@ -360,7 +361,9 @@ private fun EditorScreen(
 				stringResource(if (running) R.string.cancel_export else R.string.smart_hide_done),
 				leaveReview,
 			)
-			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), editor.onCancelCrop)
+			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), editor.onCancelCrop) {
+				IconAction(Icons.Adjust, stringResource(R.string.crop_edges), { canvasMenu = true })
+			}
 			else -> Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
 				IconAction(Icons.Close, stringResource(R.string.close_screenshot), close)
 				Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
@@ -404,6 +407,7 @@ private fun EditorScreen(
 				MaterialTheme.colorScheme.error,
 			)
 		}
+		if (state.exportHidden) Notice(Icons.Info, stringResource(R.string.export_hidden), Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
 		Workspace(
 			modifier = Modifier.weight(1f).fillMaxWidth(),
 			preview = { viewport ->

@@ -94,7 +94,7 @@
 	<string name="smart_hide_failed_categories">Couldn’t check: %1$s</string>
 	<string name="smart_hide_not_checked">Not checked: %1$s</string>
 	<string name="smart_hide_none_found">No suggestions in the checked categories.</string>
-	<string name="smart_hide_reviewed">Review complete.</string>
+	<string name="smart_hide_reviewed">Checked. Covered: %1$d, skipped: %2$d.</string>
 	<string name="smart_hide_finding">%1$d of %2$d</string>
 	<string name="smart_hide_previous">Previous</string>
 	<string name="smart_hide_next">Next</string>
@@ -134,7 +134,7 @@
 	<string name="rebuild_reading">Reading the screenshot…</string>
 	<string name="rebuild_failed">Couldn’t read this screenshot.</string>
 	<string name="rebuild_preview">Rebuilt image preview</string>
-	<string name="rebuild_explanation">Check the text before you continue. Only this text is drawn again, in a neutral layout. Nothing else from the screenshot is kept.</string>
+	<string name="rebuild_explanation">Only this text is drawn again. Check it first.</string>
 	<string name="rebuild_their_name">Their name</string>
 	<string name="rebuild_show_dates">Show dates and times</string>
 	<string name="rebuild_dark">Dark background</string>
@@ -145,14 +145,14 @@
 	<string name="rebuild_remove">Remove</string>
 	<string name="rebuild_mode_chat">Chat</string>
 	<string name="rebuild_mode_post">Post</string>
-	<string name="rebuild_explanation_post">Only the photo and the caption are kept, in a neutral card. The app around them, the account name, and the counters are left out.</string>
+	<string name="rebuild_explanation_post">Only the photo and the caption stay.</string>
 	<string name="rebuild_author_name">Name shown on the card</string>
 	<string name="rebuild_show_name">Show a name on the card</string>
 	<string name="rebuild_caption">Caption</string>
 	<string name="rebuild_speakers">People in this chat</string>
 	<string name="rebuild_speaker_label">Person %1$d</string>
 	<string name="rebuild_mode_text">Text</string>
-	<string name="rebuild_explanation_text">Only the text is kept, as headings and paragraphs on a neutral card. Icons, images, and the app around them are left out.</string>
+	<string name="rebuild_explanation_text">Only the text stays, as headings and paragraphs.</string>
 	<string name="rebuild_block_heading">Heading</string>
 	<string name="rebuild_block_paragraph">Paragraph</string>
 	<string name="rebuild_person">Person</string>
@@ -224,8 +224,21 @@
 	<string name="replace_body">Opening a new screenshot removes the one you were editing.</string>
 	<string name="replace_keep">Keep my edit</string>
 	<string name="replace_open">Open the new one</string>
-	<plurals name="smart_hide_accept_high">
-		<item quantity="one">Cover the %d most likely</item>
-		<item quantity="other">Cover the %d most likely</item>
-	</plurals>
+	<string name="smart_hide_accept_high">Cover the suggested spots (%1$d)</string>
+	<string name="export_hidden">The file is ready, but it couldn’t be shown. Tap View export to try again.</string>
+	<string name="crop_edges">Crop edges</string>
+	<string name="edge_top">Top</string>
+	<string name="edge_bottom">Bottom</string>
+	<string name="edge_left">Left</string>
+	<string name="edge_right">Right</string>
+	<string name="edge_in">Move in: %1$s</string>
+	<string name="edge_out">Move out: %1$s</string>
+	<string name="pan_left">Show left</string>
+	<string name="pan_right">Show right</string>
+	<string name="pan_up">Show up</string>
+	<string name="pan_down">Show down</string>
+	<string name="rebuild_replace_title">Replace your edit?</string>
+	<string name="rebuild_replace_body">The rebuilt image replaces the screenshot and its covers.</string>
+	<string name="rebuild_preview_expand">Show the preview larger</string>
+	<string name="rebuild_preview_collapse">Show the preview smaller</string>
 </resources>

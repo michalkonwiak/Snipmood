@@ -32,7 +32,9 @@ import io.github.michalkonwiak.snipmood.core.ViewTransform
 import io.github.michalkonwiak.snipmood.core.ViewportSize
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -62,6 +64,19 @@ internal fun ZoomControls(zoom: Float, onZoom: (Float) -> Unit, modifier: Modifi
 			IconAction(Icons.Minus, stringResource(R.string.zoom_out), { onZoom(zoom / ZOOM_STEP) }, enabled = zoom > 1.01f)
 			IconAction(Icons.Fit, stringResource(R.string.zoom_fit), { onZoom(1f) }, enabled = zoom > 1.01f)
 			IconAction(Icons.Plus, stringResource(R.string.zoom_in), { onZoom(zoom * ZOOM_STEP) }, enabled = zoom < ViewTransform.MAX_ZOOM - 0.01f)
+		}
+	}
+}
+
+/** Moving around a zoomed image without a gesture. */
+@Composable
+private fun PanControls(onPan: (Int, Int) -> Unit) {
+	Row(Modifier.background(Color(0xE6101010), CircleShape).padding(horizontal = 2.dp)) {
+		CompositionLocalProvider(LocalContentColor provides Color.White) {
+			IconAction(Icons.Previous, stringResource(R.string.pan_left), { onPan(-1, 0) })
+			IconAction(Icons.Up, stringResource(R.string.pan_up), { onPan(0, -1) })
+			IconAction(Icons.Down, stringResource(R.string.pan_down), { onPan(0, 1) })
+			IconAction(Icons.Next, stringResource(R.string.pan_right), { onPan(1, 0) })
 		}
 	}
 }
@@ -136,11 +151,13 @@ internal fun ZoomableImage(
 				}
 			}
 		}
-		ZoomControls(
-			current?.zoom ?: 1f,
-			{ target -> view()?.let { v -> animateTo(v.zoomedTo(target, ViewPoint(v.viewport.width / 2f, v.viewport.height / 2f))) } },
-			Modifier.align(Alignment.BottomEnd).padding(12.dp),
-		)
+		Column(Modifier.align(Alignment.BottomEnd).padding(12.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+			if ((current?.zoom ?: 1f) > 1.05f) PanControls { x, y -> view()?.let { v -> animateTo(v.pannedBy(-x * v.viewport.width / 3f, -y * v.viewport.height / 3f)) } }
+			ZoomControls(
+				current?.zoom ?: 1f,
+				{ target -> view()?.let { v -> animateTo(v.zoomedTo(target, ViewPoint(v.viewport.width / 2f, v.viewport.height / 2f))) } },
+			)
+		}
 	}
 }
 

@@ -7,12 +7,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -133,10 +133,10 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 			}
 		}
 		if (!state.cropping) {
-			// Large text keeps its size: the dock scrolls sideways instead of squeezing five labels into the width.
+			// Large text keeps its size: the dock takes a second row, so every tool stays in sight.
 			val large = LocalDensity.current.fontScale > 1.25f
-			Row((if (large) Modifier.horizontalScroll(rememberScrollState()) else Modifier).fillMaxWidth().padding(vertical = 4.dp).selectableGroup()) {
-				for (option in EditorPanel.entries) DockItem(option, option == panel, if (large) Modifier.widthIn(min = 104.dp) else Modifier.weight(1f)) { panel = option }
+			FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp).selectableGroup(), maxItemsInEachRow = if (large) 3 else EditorPanel.entries.size) {
+				for (option in EditorPanel.entries) DockItem(option, option == panel, Modifier.weight(1f)) { panel = option }
 			}
 		}
 	}

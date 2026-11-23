@@ -29,7 +29,6 @@ import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -41,6 +40,7 @@ import io.github.michalkonwiak.snipmood.core.DetectionFailure
 import io.github.michalkonwiak.snipmood.core.DetectionFinding
 import io.github.michalkonwiak.snipmood.core.DetectionRun
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory
+import io.github.michalkonwiak.snipmood.core.UserDecision
 
 @Composable
 internal fun SmartHideReview(
@@ -60,6 +60,11 @@ internal fun SmartHideReview(
 		when (run) {
 			is DetectionRun.Completed -> {
 				val finding = pending.getOrNull(index)
+				if (run.coverage.failed.isNotEmpty()) {
+					// A gap stands next to the decision it weakens.
+					val names = run.coverage.failed.sortedBy { it.ordinal }.map { stringResource(it.label()) }.joinToString()
+					Notice(Icons.Info, stringResource(R.string.smart_hide_failed_categories, names), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.error)
+				}
 				if (finding == null) Finished(run, actions) else Suggestion(finding, index, pending, onSelected, actions)
 				Coverage(run, onIdentity)
 			}
@@ -98,7 +103,7 @@ private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<Dete
 	}
 	val likely = pending.count { it.confidence == DetectionConfidence.HIGH }
 	if (likely > 0 && pending.size > 1) {
-		TonalButton(pluralStringResource(R.plurals.smart_hide_accept_high, likely, likely), actions.onAcceptHighConfidence, Modifier.fillMaxWidth(), icon = Icons.Check)
+		TonalButton(stringResource(R.string.smart_hide_accept_high, likely), actions.onAcceptHighConfidence, Modifier.fillMaxWidth(), icon = Icons.Check)
 	}
 }
 
@@ -106,7 +111,12 @@ private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<Dete
 private fun Finished(run: DetectionRun.Completed, actions: EditorActions) {
 	Notice(
 		if (run.findings.isEmpty()) Icons.Look else Icons.Check,
-		stringResource(if (run.findings.isEmpty()) R.string.smart_hide_none_found else R.string.smart_hide_reviewed),
+		if (run.findings.isEmpty()) {
+			stringResource(R.string.smart_hide_none_found)
+		} else {
+			val covered = run.findings.count { it.decision is UserDecision.Accepted }
+			stringResource(R.string.smart_hide_reviewed, covered, run.findings.size - covered)
+		},
 		Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
 	)
 	PrimaryButton(stringResource(R.string.smart_hide_back), actions.onCloseDetection, Modifier.fillMaxWidth())

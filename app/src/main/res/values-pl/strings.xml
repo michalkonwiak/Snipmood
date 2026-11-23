@@ -95,7 +95,7 @@
 	<string name="smart_hide_failed_categories">Nie udało się sprawdzić: %1$s</string>
 	<string name="smart_hide_not_checked">Niesprawdzone: %1$s</string>
 	<string name="smart_hide_none_found">Brak sugestii w sprawdzonych kategoriach.</string>
-	<string name="smart_hide_reviewed">Przegląd zakończony.</string>
+	<string name="smart_hide_reviewed">Sprawdzone. Zakryte: %1$d, pominięte: %2$d.</string>
 	<string name="smart_hide_finding">%1$d z %2$d</string>
 	<string name="smart_hide_previous">Poprzednia</string>
 	<string name="smart_hide_next">Następna</string>
@@ -135,7 +135,7 @@
 	<string name="rebuild_reading">Odczytuję zrzut ekranu…</string>
 	<string name="rebuild_failed">Nie udało się odczytać tego zrzutu ekranu.</string>
 	<string name="rebuild_preview">Podgląd przerysowanego obrazu</string>
-	<string name="rebuild_explanation">Sprawdź tekst, zanim przejdziesz dalej. Tylko ten tekst zostanie narysowany od nowa, w neutralnym układzie. Nic innego ze zrzutu ekranu nie zostaje.</string>
+	<string name="rebuild_explanation">Tylko ten tekst zostanie narysowany od nowa. Sprawdź go.</string>
 	<string name="rebuild_their_name">Imię rozmówcy</string>
 	<string name="rebuild_show_dates">Pokaż daty i godziny</string>
 	<string name="rebuild_dark">Ciemne tło</string>
@@ -146,14 +146,14 @@
 	<string name="rebuild_remove">Usuń</string>
 	<string name="rebuild_mode_chat">Czat</string>
 	<string name="rebuild_mode_post">Post</string>
-	<string name="rebuild_explanation_post">Zostają tylko zdjęcie i podpis, w neutralnej karcie. Aplikacja wokół nich, nazwa konta i liczniki są pomijane.</string>
+	<string name="rebuild_explanation_post">Zostają tylko zdjęcie i podpis.</string>
 	<string name="rebuild_author_name">Nazwa na karcie</string>
 	<string name="rebuild_show_name">Pokaż nazwę na karcie</string>
 	<string name="rebuild_caption">Podpis</string>
 	<string name="rebuild_speakers">Osoby w tej rozmowie</string>
 	<string name="rebuild_speaker_label">Osoba %1$d</string>
 	<string name="rebuild_mode_text">Tekst</string>
-	<string name="rebuild_explanation_text">Zostaje tylko tekst, jako nagłówki i akapity na neutralnej karcie. Ikony, obrazy i aplikacja wokół nich są pomijane.</string>
+	<string name="rebuild_explanation_text">Zostaje tylko tekst, jako nagłówki i akapity.</string>
 	<string name="rebuild_block_heading">Nagłówek</string>
 	<string name="rebuild_block_paragraph">Akapit</string>
 	<string name="rebuild_person">Osoba</string>
@@ -224,10 +224,21 @@
 	<string name="replace_body">Otwarcie nowego zrzutu usunie ten, nad którym pracujesz.</string>
 	<string name="replace_keep">Zostaw moją edycję</string>
 	<string name="replace_open">Otwórz nowy</string>
-	<plurals name="smart_hide_accept_high">
-		<item quantity="one">Zakryj %d najpewniejsze</item>
-		<item quantity="few">Zakryj %d najpewniejsze</item>
-		<item quantity="many">Zakryj %d najpewniejszych</item>
-		<item quantity="other">Zakryj %d najpewniejszego</item>
-	</plurals>
+	<string name="smart_hide_accept_high">Zakryj proponowane miejsca (%1$d)</string>
+	<string name="export_hidden">Plik jest gotowy, ale nie udało się go pokazać. Dotknij „Pokaż eksport”, żeby spróbować ponownie.</string>
+	<string name="crop_edges">Krawędzie przycięcia</string>
+	<string name="edge_top">Góra</string>
+	<string name="edge_bottom">Dół</string>
+	<string name="edge_left">Lewa</string>
+	<string name="edge_right">Prawa</string>
+	<string name="edge_in">Przytnij: %1$s</string>
+	<string name="edge_out">Poszerz: %1$s</string>
+	<string name="pan_left">Pokaż lewą stronę</string>
+	<string name="pan_right">Pokaż prawą stronę</string>
+	<string name="pan_up">Pokaż wyżej</string>
+	<string name="pan_down">Pokaż niżej</string>
+	<string name="rebuild_replace_title">Zastąpić edycję?</string>
+	<string name="rebuild_replace_body">Przerysowany obraz zastąpi zrzut razem z zakryciami.</string>
+	<string name="rebuild_preview_expand">Powiększ podgląd</string>
+	<string name="rebuild_preview_collapse">Zmniejsz podgląd</string>
 </resources>

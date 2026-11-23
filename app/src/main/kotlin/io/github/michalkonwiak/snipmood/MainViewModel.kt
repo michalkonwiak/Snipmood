@@ -161,6 +161,8 @@ sealed interface HomeState {
 		val styleDraft: Style? = null,
 		/** True for an image Rebuild drew: work worth keeping even before the first edit. */
 		val rebuilt: Boolean = false,
+		/** The export was written but its preview could not be read. */
+		val exportHidden: Boolean = false,
 	) : HomeState {
 		fun displayed(document: EditDocument): EditDocument {
 			val styled = styleDraft?.let { document.copy(style = it) } ?: document
@@ -312,6 +314,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	/** Goes back to Home and keeps the edit, so it can be continued. */
 	fun leave() {
+		commitDraft()
 		val open = mutableState.value as? HomeState.Open ?: return
 		if (open.history == null) return
 		detectionJob?.cancel()
@@ -324,6 +327,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun export() {
+		commitDraft()
 		val open = mutableState.value as? HomeState.Open ?: return
 		if (open.detection != DetectionRun.NotRun) return
 		val exporting = (open.session.on(SessionEvent.ExportRequested) as? Transition.Moved)?.state as? SessionState.Exporting ?: return
@@ -356,7 +360,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				is SessionState.Exported -> {
 					val size = next.artifact.size
 					SafeLog.info(LogEvent.EXPORT_DONE, (System.nanoTime() - started) / 1_000_000, size.width.toLong(), size.height.toLong())
-					current.copy(session = next, exportFailure = null, exportView = view, showingExport = view != null, saveOutcome = null)
+					current.copy(session = next, exportFailure = null, exportView = view, showingExport = view != null, exportHidden = view == null, saveOutcome = null)
 				}
 				else -> current.copy(session = next)
 			}
@@ -399,8 +403,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		SessionWrites.scope.launch { store.deleteExportsExcept(current) }
 	}
 
-	fun showExport(visible: Boolean) = updateOpen { open ->
-		open.copy(showingExport = visible && open.session is SessionState.Exported && open.exportView != null)
+	fun showExport(visible: Boolean) {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val artifact = (open.session as? SessionState.Exported)?.artifact
+		if (!visible || artifact == null || open.exportView != null) {
+			updateOpen { it.copy(showingExport = visible && it.session is SessionState.Exported && it.exportView != null) }
+			return
+		}
+		// The file is there but could not be shown. Try again from the file.
+		val metrics = getApplication<Application>().resources.displayMetrics
+		viewModelScope.launch {
+			val side = maxOf(metrics.widthPixels, metrics.heightPixels)
+			val view = withContext(Dispatchers.Default) { (SourceDecoder.decode(store.exportFile(artifact), side) as? DecodeResult.Decoded)?.bitmap }
+			updateOpen { current ->
+				val same = (current.session as? SessionState.Exported)?.artifact == artifact
+				if (same) current.copy(exportView = view, showingExport = view != null, exportHidden = view == null) else current
+			}
+		}
 	}
 
 	private val mutableSettingsVisible = MutableStateFlow(false)
@@ -455,6 +474,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun scan() {
+		commitDraft()
 		val open = mutableState.value as? HomeState.Open ?: return
 		val document = open.history?.current ?: return
 		if (open.cropping || open.showingExport || open.detection is DetectionRun.Running) return
@@ -476,8 +496,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			updateOpen { current ->
 				if (current.sessionId != open.sessionId || current.detection !== running) return@updateOpen current
 				val crop = document.crop
-				val visible = if (result is DetectionRun.Completed && crop != null) {
-					result.copy(findings = result.findings.filter { it.rect.intersect(crop) != null })
+				// What is cropped away or already under a cover is not a suggestion.
+				val covers = current.history?.current?.redactions.orEmpty().map { it.rect }
+				val visible = if (result is DetectionRun.Completed) {
+					result.copy(findings = result.findings.filter { finding ->
+						(crop == null || finding.rect.intersect(crop) != null) && covers.none { it.intersect(finding.rect) == finding.rect }
+					})
 				} else {
 					result
 				}
@@ -491,6 +515,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	/** [person] is the word for an anonymous speaker in the interface language, such as "Person" or "Osoba". */
 	fun startRebuild(person: String = "Person") {
+		commitDraft()
 		val open = mutableState.value as? HomeState.Open ?: return
 		if (open.rebuild != RebuildState.Closed || open.detection != DetectionRun.NotRun) return
 		val source = store.sourceFile(open.sessionId)
@@ -670,7 +695,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
-	fun undo() = edit { it.undo() }
+	fun undo() {
+		commitDraft()
+		edit { it.undo() }
+	}
 
 	fun redo() = edit { it.redo() }
 
@@ -691,6 +719,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun resetCrop() = edit { it.commit(EditCommand.SetCrop(null)).changedOrNull() }
 
 	fun selectPreset(preset: PresetId) {
+		commitDraft()
 		edit { it.commit(EditCommand.SelectPreset(preset)).changedOrNull() }
 		viewModelScope.launch(Dispatchers.IO) { settings.setLastPreset(preset) }
 	}
@@ -714,6 +743,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	/** Starts cropping, or ends it and keeps the crop as one undo step. */
 	fun setCropping(cropping: Boolean) {
+		commitDraft()
 		val open = mutableState.value as? HomeState.Open ?: return
 		val history = open.history ?: return
 		if (open.cropping == cropping || open.detection != DetectionRun.NotRun) return
@@ -750,6 +780,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		mutableState.value = change(open)
 	}
 
+	/** A style still being typed or dragged becomes part of the edit before anything that depends on it. */
+	private fun commitDraft() {
+		(mutableState.value as? HomeState.Open)?.styleDraft?.let(::setStyle)
+	}
+
 	private fun edit(change: (EditHistory) -> EditHistory?): EditHistory? {
 		val open = mutableState.value as? HomeState.Open ?: return null
 		if (open.detection != DetectionRun.NotRun) return null
@@ -762,7 +797,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val editing = (open.session.on(SessionEvent.EditApplied(next)) as? Transition.Moved)?.state as? SessionState.Editing ?: return
 		val document = next.current
 		val selected = open.selected?.takeIf { id -> document.redactions.any { it.id == id } }
-		mutableState.value = open.copy(session = editing, exportFailure = null, selected = selected, exportView = null, showingExport = false)
+		mutableState.value = open.copy(session = editing, exportFailure = null, selected = selected, exportView = null, showingExport = false, exportHidden = false)
 		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
 		val sessionId = editing.source.sessionId
 		SessionWrites.scope.launch { store.writeDocument(sessionId, DocumentCodec.encode(document)) }
@@ -818,7 +853,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val metrics = getApplication<Application>().resources.displayMetrics
 		val previewMaxSide = maxOf(metrics.widthPixels, metrics.heightPixels)
 		viewModelScope.launch {
-			val result = withContext(Dispatchers.IO) { block(previewMaxSide) }
+			val (result, storedRebuild) = withContext(Dispatchers.IO) {
+				val opened = block(previewMaxSide)
+				val document = (opened as? OpenResult.Opened)?.editing?.history?.current
+				// Only a rebuilt image is stored before its first edit.
+				opened to (!replaces && document?.revision == 0L && store.readDocument(opened.editing.source.sessionId) != null)
+			}
 			mutableState.value = when (result) {
 				is OpenResult.Opened -> {
 					val size = result.editing.source.size
@@ -827,7 +867,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					val document = result.editing.history.current
 					// A rebuilt image has no edit yet, but it is not in the gallery either, so it is stored as one.
 					if (rebuilt) SessionWrites.scope.launch { store.writeDocument(result.editing.source.sessionId, DocumentCodec.encode(document)) }
-					HomeState.Open(result.editing, result.previews, rebuilt = rebuilt)
+					HomeState.Open(result.editing, result.previews, rebuilt = rebuilt || storedRebuild)
 				}
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())
