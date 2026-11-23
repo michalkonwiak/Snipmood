@@ -348,13 +348,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun leave() {
 		commitDraft()
 		val open = mutableState.value as? HomeState.Open ?: return
-		if (open.history == null) return
+		val document = open.history?.current ?: return
 		detectionJob?.cancel()
 		val id = open.sessionId
 		mutableState.value = HomeState.Idle(resumable = id)
 		dropExpired()
 		viewModelScope.launch {
-			val thumbnail = withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE, captionTypeface) }
+			// From the edit in memory, not from the file: the last cover may still be on its way to disk, and what it hides
+			// must not show on Home.
+			val thumbnail = withContext(Dispatchers.Default) {
+				val full = open.previews.base
+				val scale = (THUMBNAIL_SIDE.toFloat() / maxOf(full.width, full.height)).coerceAtMost(1f)
+				val small = Bitmap.createScaledBitmap(full, (full.width * scale).toInt().coerceAtLeast(1), (full.height * scale).toInt().coerceAtLeast(1), true)
+				Previews.burned(small, document, template = true, captionTypeface)
+			}
 			(mutableState.value as? HomeState.Idle)?.takeIf { it.resumable == id }?.let { mutableState.value = it.copy(thumbnail = thumbnail) }
 		}
 	}
@@ -506,10 +513,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private fun loadIdentity(busy: IdentityState, operation: () -> List<PrivacyRule>) {
 		identityJob?.cancel()
 		mutableIdentity.value = busy
+		// Said as soon as the change starts, so leaving before it is written cannot hide it.
+		if (busy is IdentityState.Updating) updateOpen { it.copy(rulesChanged = it.detection is DetectionRun.Completed) }
 		identityJob = viewModelScope.launch {
 			val rules = readIdentity(operation)
 			mutableIdentity.value = if (rules == null) IdentityState.Failed else IdentityState.Ready(rules)
-			if (rules != null && busy is IdentityState.Updating) updateOpen { it.copy(rulesChanged = it.detection is DetectionRun.Completed) }
 		}
 	}
 
@@ -937,6 +945,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					}
 				}
 			}
+			// The time may have passed while the import ran.
+			dropExpired()
 		}
 	}
 

@@ -269,4 +269,5 @@
 	<string name="rebuild_add_below">Dodaj wiadomość niżej</string>
 	<string name="rebuild_change_speaker">Zmień, kto to napisał</string>
 	<string name="rebuild_type_here">Wiadomość</string>
+	<string name="rebuild_more">Opcje wiadomości</string>
 </resources>

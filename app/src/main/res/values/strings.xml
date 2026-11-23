@@ -267,4 +267,5 @@
 	<string name="rebuild_add_below">Add a message below</string>
 	<string name="rebuild_change_speaker">Change who said it</string>
 	<string name="rebuild_type_here">Message</string>
+	<string name="rebuild_more">Message options</string>
 </resources>

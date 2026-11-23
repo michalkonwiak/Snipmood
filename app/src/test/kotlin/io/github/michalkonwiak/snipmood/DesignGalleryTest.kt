@@ -5,6 +5,7 @@ import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.SemanticsActions
@@ -324,8 +325,9 @@ class DesignGalleryTest {
 		val options = RebuildOptions(person = "Osoba")
 		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap, previewReady = true)
 		show(editor().copy(rebuild = review), Appearance.LIGHT)
-		compose.onNode(hasText("jasne, o 18 pod kinem")).performSemanticsAction(SemanticsActions.RequestFocus)
-		capture("RebuildEditingLight")
+		compose.onAllNodesWithContentDescription("Opcje wiadomości")[1].performSemanticsAction(SemanticsActions.OnClick)
+		compose.waitForIdle()
+		com.github.takahirom.roborazzi.captureScreenRoboImage("src/test/snapshots/design/RebuildEditingLight.png")
 	}
 
 	private fun export(outcome: SaveOutcome?, appearance: Appearance, name: String) {

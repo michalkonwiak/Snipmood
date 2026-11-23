@@ -67,17 +67,21 @@ internal fun SmartHideReview(
 	onBatch: (Boolean) -> Unit = {},
 	rulesChanged: Boolean = false,
 ) {
-	Column(
-		modifier.heightIn(min = 208.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
-		verticalArrangement = Arrangement.spacedBy(12.dp),
-	) {
+	Column(modifier.heightIn(min = 208.dp)) {
+		if (rulesChanged && run is DetectionRun.Completed) {
+			// Outside the scroll, so it stays in sight wherever the review is.
+			Column(Modifier.padding(horizontal = 8.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				Notice(Icons.Person, stringResource(R.string.smart_hide_rules_changed), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
+				TonalButton(stringResource(R.string.smart_hide_again), onRetry, Modifier.fillMaxWidth(), icon = Icons.Find)
+			}
+		}
+		Column(
+			Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
+			verticalArrangement = Arrangement.spacedBy(12.dp),
+		) {
 		when (run) {
 			is DetectionRun.Completed -> {
 				val finding = pending.getOrNull(index)
-				if (rulesChanged) {
-					Notice(Icons.Person, stringResource(R.string.smart_hide_rules_changed), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
-					TonalButton(stringResource(R.string.smart_hide_again), onRetry, Modifier.fillMaxWidth(), icon = Icons.Find)
-				}
 				if (run.coverage.failed.isNotEmpty()) {
 					// A gap stands next to the decision it weakens.
 					val names = run.coverage.failed.sortedBy { it.ordinal }.map { stringResource(it.label()) }.joinToString()
@@ -99,6 +103,7 @@ internal fun SmartHideReview(
 				ReviewStatus(run)
 				TonalButton(stringResource(R.string.cancel_export), actions.onCloseDetection, Modifier.fillMaxWidth())
 			}
+		}
 		}
 	}
 }

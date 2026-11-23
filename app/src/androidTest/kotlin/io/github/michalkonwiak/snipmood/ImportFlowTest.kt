@@ -15,6 +15,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
@@ -110,6 +112,11 @@ class ImportFlowTest {
 			compose.onNodeWithText("Keep for later").performClick()
 			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Continue editing") == 1 }
 			assertEquals(1, sessionsDir.listFiles().orEmpty().size)
+			// The thumbnail has the cover that was just added, whatever has reached the disk by now.
+			compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Your last edit") == 1 }
+			val thumbnail = compose.onNodeWithContentDescription("Your last edit").captureToImage().asAndroidBitmap()
+			val black = (0 until thumbnail.height step 2).sumOf { y -> (0 until thumbnail.width step 2).count { x -> thumbnail.getPixel(x, y) == android.graphics.Color.BLACK } }
+			assertTrue("black pixels in the thumbnail: $black", black > 50)
 			compose.onNodeWithText("Continue editing").performClick()
 			waitForImport()
 			compose.onNodeWithContentDescription("Close").performClick()

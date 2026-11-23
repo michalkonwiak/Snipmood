@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -64,23 +67,27 @@ fun ExportPreviewScreen(
 			controls = { panel ->
 				Column(panel.verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 					val failed = !saving && saveOutcome == SaveOutcome.FAILED
-					Notice(
-						if (saving) Icons.Save else when (saveOutcome) {
-							null -> Icons.Look
-							SaveOutcome.FAILED -> Icons.Info
-							else -> Icons.Check
-						},
-						stringResource(
-							if (saving) R.string.saving else when (saveOutcome) {
-								null -> R.string.export_preview_note
-								SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
-								SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
-								SaveOutcome.FAILED -> R.string.save_failed
+					Box {
+						// The room the longest message needs, so saving never resizes the image above.
+						for (text in messages) Notice(Icons.Info, stringResource(text), Modifier.fillMaxWidth().alpha(0f).clearAndSetSemantics {})
+						Notice(
+							if (saving) Icons.Save else when (saveOutcome) {
+								null -> Icons.Look
+								SaveOutcome.FAILED -> Icons.Info
+								else -> Icons.Check
 							},
-						),
-						Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-						if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-					)
+							stringResource(
+								if (saving) R.string.saving else when (saveOutcome) {
+									null -> R.string.export_preview_note
+									SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
+									SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
+									SaveOutcome.FAILED -> R.string.save_failed
+								},
+							),
+							Modifier.matchParentSize().semantics { liveRegion = LiveRegionMode.Polite },
+							if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+						)
+					}
 					PrimaryButton(stringResource(R.string.share), onShare, Modifier.fillMaxWidth(), icon = Icons.Share)
 					Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 						TonalButton(stringResource(R.string.save), onSave, Modifier.weight(1f), icon = Icons.Save, enabled = !saving)
@@ -91,3 +98,5 @@ fun ExportPreviewScreen(
 		)
 	}
 }
+
+private val messages = listOf(R.string.export_preview_note, R.string.saving, R.string.save_done, R.string.save_file_done, R.string.save_failed)

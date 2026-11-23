@@ -489,6 +489,7 @@ private fun CanvasMenu(
 						IconAction(icon, stringResource(nudge.label()), { document.nudged(region.rect, nudge)?.let { onGesture(GestureResult.Command(EditCommand.UpdateRegion(region.id, it))) } })
 					}
 				}
+				Column { EdgeRows(document, region, onGesture) }
 				TonalButton(
 					stringResource(R.string.delete_cover),
 					{ onGesture(GestureResult.Command(EditCommand.RemoveRegion(region.id))) },
@@ -517,15 +518,21 @@ private fun CropMenu(document: EditDocument, region: RedactionRegion, onGesture:
 	ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, scrimColor = Color.Black.copy(alpha = 0.2f)) {
 		Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
 			Text(stringResource(R.string.crop_edges), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
-			for ((side, label) in listOf(Handle.TOP to R.string.edge_top, Handle.BOTTOM to R.string.edge_bottom, Handle.LEFT to R.string.edge_left, Handle.RIGHT to R.string.edge_right)) {
-				val name = stringResource(label)
-				Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-					Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-					for ((inward, icon, action) in listOf(Triple(true, Icons.Minus, R.string.edge_in), Triple(false, Icons.Plus, R.string.edge_out))) {
-						val moved = document.withEdgeMoved(region.rect, side, inward)
-						IconAction(icon, stringResource(action, name), { moved?.let { onGesture(GestureResult.Command(EditCommand.UpdateRegion(region.id, it))) } }, enabled = moved != null)
-					}
-				}
+			EdgeRows(document, region, onGesture)
+		}
+	}
+}
+
+/** One row per edge the user sees, to move it in or out. */
+@Composable
+private fun EdgeRows(document: EditDocument, region: RedactionRegion, onGesture: (GestureResult) -> Unit) {
+	for ((side, label) in listOf(Handle.TOP to R.string.edge_top, Handle.BOTTOM to R.string.edge_bottom, Handle.LEFT to R.string.edge_left, Handle.RIGHT to R.string.edge_right)) {
+		val name = stringResource(label)
+		Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+			Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+			for ((inward, icon, action) in listOf(Triple(true, Icons.Minus, R.string.edge_in), Triple(false, Icons.Plus, R.string.edge_out))) {
+				val moved = document.withEdgeMoved(region.rect, side, inward)
+				IconAction(icon, stringResource(action, name), { moved?.let { onGesture(GestureResult.Command(EditCommand.UpdateRegion(region.id, it))) } }, enabled = moved != null)
 			}
 		}
 	}

@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import io.github.michalkonwiak.snipmood.ui.Icons
@@ -57,8 +58,9 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -304,11 +306,10 @@ private fun FullPreview(preview: Bitmap, onClose: () -> Unit) {
 
 /**
  * The transcript as the chat it will become. Every bubble is typed in where it stands. The name above it changes who
- * said it, and the bubble being edited shows what else can be done with it.
+ * said it, and the menu next to it adds a message above or below, or removes this one.
  */
 @Composable
 private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onChange: (Transcript) -> Unit) {
-	var active by rememberSaveable { mutableStateOf<Int?>(null) }
 	// The bubble to move the keyboard to, once it is there.
 	var wanted by remember { mutableStateOf<Int?>(null) }
 	fun replace(index: Int, item: TranscriptItem?) =
@@ -333,23 +334,30 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 				else -> Alignment.Start
 			},
 		) {
-			when (item) {
-				is TranscriptItem.Message -> Text(
-					when {
-						mine -> stringResource(R.string.rebuild_side_me)
-						speakers > 1 -> options.nameOf(item.speaker)
-						else -> stringResource(R.string.rebuild_side_them)
-					},
-					style = MaterialTheme.typography.labelMedium,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-					modifier = Modifier
-						.clip(MaterialTheme.shapes.small)
-						.clickable(onClickLabel = stringResource(R.string.rebuild_change_speaker), role = Role.Button) { replace(index, nextSpeaker(item, speakers)) }
-						.heightIn(min = 48.dp)
-						.wrapContentHeight()
-						.padding(horizontal = 10.dp),
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				when (item) {
+					is TranscriptItem.Message -> Text(
+						when {
+							mine -> stringResource(R.string.rebuild_side_me)
+							speakers > 1 -> options.nameOf(item.speaker)
+							else -> stringResource(R.string.rebuild_side_them)
+						},
+						style = MaterialTheme.typography.labelMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						modifier = Modifier
+							.clip(MaterialTheme.shapes.small)
+							.clickable(onClickLabel = stringResource(R.string.rebuild_change_speaker), role = Role.Button) { replace(index, nextSpeaker(item, speakers)) }
+							.heightIn(min = 48.dp)
+							.wrapContentHeight()
+							.padding(horizontal = 10.dp),
+					)
+					is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+				}
+				BubbleMenu(
+					onAddAbove = { add(index, item) },
+					onAddBelow = { add(index + 1, item) },
+					onRemove = { replace(index, null) },
 				)
-				is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 			}
 			val focus = remember { FocusRequester() }
 			LaunchedEffect(wanted) {
@@ -374,17 +382,31 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 						},
 					)
 				},
-				modifier = Modifier.focusRequester(focus).onFocusChanged { if (it.isFocused) active = index },
+				modifier = Modifier.focusRequester(focus),
 			)
-			if (active == index) {
-				Row {
-					IconAction(Icons.AddAbove, stringResource(R.string.rebuild_add_above), { add(index, item) })
-					IconAction(Icons.AddBelow, stringResource(R.string.rebuild_add_below), { add(index + 1, item) })
-					IconAction(Icons.Trash, stringResource(R.string.rebuild_remove), {
-						active = null
-						replace(index, null)
-					})
-				}
+		}
+	}
+}
+
+@Composable
+private fun BubbleMenu(onAddAbove: () -> Unit, onAddBelow: () -> Unit, onRemove: () -> Unit) {
+	var open by remember { mutableStateOf(false) }
+	Box {
+		IconAction(Icons.More, stringResource(R.string.rebuild_more), { open = true })
+		DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.background, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+			for ((label, icon, action) in listOf(
+				Triple(R.string.rebuild_add_above, Icons.AddAbove, onAddAbove),
+				Triple(R.string.rebuild_add_below, Icons.AddBelow, onAddBelow),
+				Triple(R.string.rebuild_remove, Icons.Trash, onRemove),
+			)) {
+				DropdownMenuItem(
+					text = { Text(stringResource(label), style = MaterialTheme.typography.titleSmall) },
+					leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
+					onClick = {
+						open = false
+						action()
+					},
+				)
 			}
 		}
 	}
