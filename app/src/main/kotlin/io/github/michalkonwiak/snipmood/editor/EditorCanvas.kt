@@ -15,6 +15,8 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +33,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -72,6 +75,9 @@ import io.github.michalkonwiak.snipmood.core.TrashZone
 import io.github.michalkonwiak.snipmood.core.beginGesture
 import io.github.michalkonwiak.snipmood.core.isOverTrash
 import io.github.michalkonwiak.snipmood.core.isTap
+import io.github.michalkonwiak.snipmood.core.pinchedBy
+import io.github.michalkonwiak.snipmood.core.scrolledBy
+import io.github.michalkonwiak.snipmood.core.target
 import io.github.michalkonwiak.snipmood.core.handlePoint
 import io.github.michalkonwiak.snipmood.core.currentRect
 import io.github.michalkonwiak.snipmood.core.finish
@@ -137,6 +143,28 @@ fun EditorCanvas(
 	val currentSelected by rememberUpdatedState(selected)
 	val currentFill by rememberUpdatedState(fill)
 	val currentOnGesture by rememberUpdatedState(onGesture)
+	val currentScaling by rememberUpdatedState(coverActions)
+	// Zoomed in, a cover or handle held against an edge scrolls the view toward it. Frames run only while it scrolls.
+	val edgeBand = with(density) { 40.dp.toPx() }
+	val edgeSpeed = with(density) { 480.dp.toPx() }
+	fun scrolled(g: Gesture, step: Float): ViewTransform? = view()?.let { v ->
+		val held = (g is Gesture.Move || g is Gesture.Resize) && !g.isTap(rules) && !overTrash
+		if (held) v.scrolledTowardEdge(g.currentView, edgeBand, step).takeIf { it != v } else null
+	}
+	val scrolling = gesture?.let { scrolled(it, edgeSpeed / 60f) } != null
+	LaunchedEffect(scrolling) {
+		if (!scrolling) return@LaunchedEffect
+		var last = withFrameNanos { it }
+		while (true) {
+			val now = withFrameNanos { it }
+			val g = gesture ?: break
+			val before = view() ?: break
+			val after = scrolled(g, edgeSpeed * (now - last) / 1e9f) ?: break
+			last = now
+			storedView = after
+			gesture = g.scrolledBy(after.offsetX - before.offsetX, after.offsetY - before.offsetY)
+		}
+	}
 	val handleZones: List<Rect> = view()?.let { t ->
 		val region = document.redactions.firstOrNull { it.id == selected } ?: return@let emptyList()
 		val projection = projectionOf(t, document, template)
@@ -209,6 +237,18 @@ fun EditorCanvas(
 							if (over && !overTrash) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
 							overTrash = over
 						},
+						onPinchStart = { first, second ->
+							val scale = view()?.takeIf { currentScaling }?.let { gesture?.pinchedBy(ViewPoint(first.x, first.y), ViewPoint(second.x, second.y), projectionOf(it, currentDocument, template), rules) }
+							if (scale != null) {
+								gesture = scale
+								overTrash = false
+								haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+							}
+							scale != null
+						},
+						onPinchMove = { first, second ->
+							gesture = (gesture as? Gesture.Scale)?.copy(currentA = ViewPoint(first.x, first.y), currentB = ViewPoint(second.x, second.y))
+						},
 						onEditEnd = {
 							val g = gesture
 							val t = view()
@@ -247,7 +287,7 @@ fun EditorCanvas(
 				drawRect(Color.White, offset, size, style = Stroke(width / 2))
 			}
 			val g = gesture
-			val moving = (g as? Gesture.Move)?.region?.id ?: (g as? Gesture.Resize)?.region?.id
+			val moving = g?.target?.id
 			val live = g?.currentRect(projection, rules)
 			val visible = projection.mapping.crop
 			val dropping = g?.isOverTrash(trash, rules) == true
@@ -369,6 +409,8 @@ internal suspend fun PointerInputScope.detectEditorGestures(
 	onDoubleTap: (Offset) -> Unit = {},
 	onEditDrag: () -> Unit = {},
 	onEditMove: (Offset) -> Unit,
+	onPinchStart: (Offset, Offset) -> Boolean = { _, _ -> false },
+	onPinchMove: (Offset, Offset) -> Unit = { _, _ -> },
 	onEditEnd: () -> Unit,
 	onEditCancel: () -> Unit,
 ) {
@@ -378,10 +420,30 @@ internal suspend fun PointerInputScope.detectEditorGestures(
 		val down = awaitFirstDown(requireUnconsumed = false)
 		var editing = true
 		var dragging = false
+		// The second finger of a pinch that scales a cover. Two fingers anywhere else zoom the image.
+		var partner: PointerId? = null
 		onEditStart(down.position)
 		do {
 			val event = awaitPointerEvent()
-			if (event.changes.count { it.pressed } >= 2) {
+			val pressed = event.changes.filter { it.pressed }
+			if (editing && partner == null && pressed.size >= 2) {
+				val first = pressed.firstOrNull { it.id == down.id }
+				val second = pressed.firstOrNull { it.id != down.id }
+				if (first != null && second != null && onPinchStart(first.position, second.position)) partner = second.id
+			}
+			val with = partner
+			if (with != null) {
+				val first = pressed.firstOrNull { it.id == down.id }
+				val second = pressed.firstOrNull { it.id == with }
+				if (editing && first != null && second != null) {
+					onPinchMove(first.position, second.position)
+				} else if (editing) {
+					// Either finger lifting ends the pinch, so the one left on the screen moves nothing.
+					editing = false
+					onEditEnd()
+				}
+				event.changes.forEach { if (it.positionChanged()) it.consume() }
+			} else if (pressed.size >= 2) {
 				if (editing) {
 					editing = false
 					onEditCancel()
@@ -408,7 +470,7 @@ internal suspend fun PointerInputScope.detectEditorGestures(
 		val previous = lastTap
 		val quick = previous != null && down.uptimeMillis - previous.first <= viewConfiguration.doubleTapTimeoutMillis &&
 			(down.position - previous.second).getDistance() <= viewConfiguration.touchSlop * 4
-		lastTap = if (editing && !dragging && !quick) down.uptimeMillis to down.position else null
+		lastTap = if (editing && partner == null && !dragging && !quick) down.uptimeMillis to down.position else null
 		if (editing && !dragging && quick) onDoubleTap(down.position)
 	}
 }

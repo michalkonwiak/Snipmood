@@ -1348,6 +1348,24 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
 - Evidence: Reproduced before fixing, with touch sent through the system on `snip36`: selecting a cover shrank the canvas from 1255 to 1167 px, a pinch then left the visible zoom at 1.0, and a 150 px drag left the cover 45 px from its start. Touch handling had kept a transform object that a size change replaced. Earlier device tests missed it because they exported between gestures, which rebuilt the canvas. Fix: one state object in `EditorCanvas`, `ViewTransform.adaptedTo`, and a fixed slot for the hint and the Delete button. `RealTouchEditorTest` 2 of 2 failed before and passes after. `EditorCanvasTest.gesturesStillWorkAfterTheCanvasChangesSize` failed before and passes after. Local verification of `3430872` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, tools pytest 34 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 45 tests, 0 failures. Not run on a physical phone.
 
+### SNIP-M10-005: Covers like stickers
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M10-004
+- Objective: Scale a cover with two fingers, recolor it with one tap, and drag it past the edge of a zoomed view.
+- Value: The owner asked for an editor as comfortable as Stories.
+- Scope: `Gesture.Scale`, `EditCommand.SetMethod`, edge scrolling, and two defects found on the way: a crash when resizing a cover smaller than 16 dp at the image edge, and a cover picked up in the trash area being deleted.
+- Out of scope: Rotating covers, snapping, multi-select.
+- Modules: `core`, `app`
+- Guidance: Decisions stay in `core`. Two fingers zoom the image unless both are on the same cover.
+- Acceptance criteria: Two fingers on a cover give one `UpdateRegion` and no zoom. A color recolors the selected cover and Undo restores it. A still finger at the edge of a zoomed view keeps scrolling. Nothing crashes at the minimum size.
+- Tests: `EditorGestureTest`, `ViewTransformTest`, `EditorCanvasTest`, `RealTouchEditorTest`.
+- Security and privacy: Covers stay opaque. Every color is an `OpaqueColor`, and the export path is unchanged.
+- Done when: project DoD.
+- References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
+- Evidence: `Gesture.Scale`, `pinchedBy`, `scrolledBy`, and `target` in `core/EditorGesture.kt`, `ViewTransform.scrolledTowardEdge`, and `EditCommand.SetMethod`. Both defects failed a new `EditorGestureTest` case on the old code and pass now. The first edge scrolling loop ran for as long as a cover was held and `EditorCanvasTest` never went idle, so it now runs only while the view scrolls. `RealTouchEditorTest` 4 of 4 with touch sent through the system: scale with no zoom, recolor and Undo, and a still finger that keeps scrolling. The last case needs the Compose test clock advanced by hand. The same drag, edge scrolling, and recolor were checked on the installed app on `snip36` with `adb` and screenshots. Two fingers on a cover were checked by tests only. Local verification of `7362251` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 69 tasks and 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 47 tests, 0 failures. Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1396,6 +1414,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 4 | 4 | 0 | 0 | 0 |
+| M10 | 5 | 5 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

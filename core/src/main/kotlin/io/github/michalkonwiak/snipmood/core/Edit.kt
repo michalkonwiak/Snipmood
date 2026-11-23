@@ -116,6 +116,8 @@ sealed interface EditCommand {
 
 	data class UpdateRegion(val id: RegionId, val rect: PixelRect) : EditCommand
 
+	data class SetMethod(val id: RegionId, val method: RedactionMethod) : EditCommand
+
 	data class RemoveRegion(val id: RegionId) : EditCommand
 
 	data class SetCrop(val crop: PixelRect?) : EditCommand
@@ -157,6 +159,11 @@ fun EditDocument.apply(command: EditCommand): EditOutcome {
 			val index = redactions.indexOfFirst { it.id == command.id }
 			if (index < 0) return rejected(EditError.RegionNotFound(command.id))
 			copy(redactions = redactions.toMutableList().also { it[index] = it[index].copy(rect = command.rect) })
+		}
+		is EditCommand.SetMethod -> {
+			val index = redactions.indexOfFirst { it.id == command.id }
+			if (index < 0) return rejected(EditError.RegionNotFound(command.id))
+			copy(redactions = redactions.toMutableList().also { it[index] = it[index].copy(method = command.method) })
 		}
 		is EditCommand.RemoveRegion -> {
 			if (redactions.none { it.id == command.id }) return rejected(EditError.RegionNotFound(command.id))

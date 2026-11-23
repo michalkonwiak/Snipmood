@@ -54,7 +54,10 @@ One button, "Got it".
 - **Pan and zoom.** Two fingers pan and pinch, up to 8 times. A double tap zooms to 2.5 times on the tapped point, and a double tap while zoomed in fits the whole image again, both animated. While zoomed in, a "Fit to screen" button in the top corner of the canvas does the same. One-finger drag never pans while the redaction tool is active, so drawing is predictable.
 - **Move.** Drag any cover to move it. It follows the finger and becomes selected. No tap is needed first.
 - **Select and resize.** Tap a cover to select it. Eight handles appear: four corners and four edge midpoints. A handle can be grabbed up to 24 dp outside the cover. Inside the cover a handle only reaches a quarter of the shorter side, so the middle of a small cover always moves it. A resize stops at 16 dp on screen. The Delete button appears on the selection.
-- **Delete by dragging.** While a cover is dragged, a round trash appears at the bottom middle of the canvas. With the finger over it, the trash grows and turns light, the cover disappears, and the phone gives a tick. Letting go deletes the cover. Undo brings it back. The Delete button does the same for the selected cover.
+- **Two fingers on a cover** scale and move it. The point between the fingers stays between them. Both fingers must land on the cover or within 24 dp of it. Anywhere else, two fingers zoom the image.
+- **Color.** Picking a color recolors the selected cover and sets the color of the next one. The ring shows the color of the selected cover.
+- **Edge scrolling.** While zoomed in, a cover or handle held within 40 dp of an edge scrolls the view toward it.
+- **Delete by dragging.** While a cover is dragged, a round trash appears at the bottom middle of the canvas. With the finger over it, the trash grows and turns light, the cover disappears, and the phone gives a tick. Letting go deletes the cover. Undo brings it back. A cover picked up inside the trash area only moves. The Delete button deletes the selected cover.
 - **Undo and redo.** Always visible in the top bar.
 - **Minimum size.** A drag shorter than 8 dp in both directions is treated as a tap, not a redaction.
 

@@ -14,13 +14,15 @@ import androidx.test.platform.app.InstrumentationRegistry
 object RealTouch {
 	private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
-	fun drag(from: Offset, to: Offset, steps: Int = 20, stepMillis: Long = 16) {
+	fun drag(from: Offset, to: Offset, steps: Int = 20, stepMillis: Long = 16, whileHeld: () -> Unit = {}) {
 		val down = SystemClock.uptimeMillis()
 		send(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, from.x, from.y, 0))
 		for (i in 1..steps) {
 			val p = from + (to - from) * (i / steps.toFloat())
 			send(MotionEvent.obtain(down, down + i * stepMillis, MotionEvent.ACTION_MOVE, p.x, p.y, 0))
 		}
+		// A still finger sends no events, so anything that happens now comes from the app itself.
+		whileHeld()
 		send(MotionEvent.obtain(down, down + (steps + 1) * stepMillis, MotionEvent.ACTION_UP, to.x, to.y, 0))
 	}
 

@@ -38,6 +38,19 @@ data class ViewTransform private constructor(
 		fun pannedBy(dx: Float, dy: Float): ViewTransform = copy(offsetX = offsetX + dx, offsetY = offsetY + dy).clamped()
 
 	/**
+	 * One step of scrolling toward the edge that a finger at [at] is dragging against: nothing outside [band] of an
+	 * edge, up to [step] at the edge or past it. It stops at the end of the content, and at fit there is nothing to scroll.
+	 */
+	fun scrolledTowardEdge(at: ViewPoint, band: Float, step: Float): ViewTransform {
+		fun push(position: Float, length: Float): Float = when {
+			position < band -> ((band - position) / band).coerceAtMost(1f) * step
+			position > length - band -> -((position - (length - band)) / band).coerceAtMost(1f) * step
+			else -> 0f
+		}
+		return pannedBy(push(at.x, viewport.width), push(at.y, viewport.height))
+	}
+
+	/**
 	 * The same view after the viewport or the content changed. A new viewport keeps the zoom and the point in its
 	 * middle. New content, such as another template, has no matching point, so it starts fitted.
 	 */

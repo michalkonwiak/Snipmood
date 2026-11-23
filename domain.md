@@ -176,6 +176,7 @@ All edits are commands applied by one pure reducer:
 sealed interface EditCommand {
 	data class AddRegion(val id: RegionId, val rect: PixelRect, val method: RedactionMethod) : EditCommand
 	data class UpdateRegion(val id: RegionId, val rect: PixelRect) : EditCommand
+	data class SetMethod(val id: RegionId, val method: RedactionMethod) : EditCommand
 	data class RemoveRegion(val id: RegionId) : EditCommand
 	data class SetCrop(val crop: PixelRect?) : EditCommand
 	data class Rotate(val turn: QuarterTurn) : EditCommand // relative: adds `turn` to the current rotation
@@ -193,7 +194,7 @@ fun EditDocument.apply(command: EditCommand): EditOutcome
 
 The caller creates the `RegionId` for `AddRegion`, so the reducer stays pure and deterministic. `EditError` is `RectOutsideSource`, `DuplicateRegion`, `RegionNotFound`, `CropTooSmall`, or `NoChange`. A command that would not change the document is rejected with `NoChange`, so the revision and the undo history only move on real edits. `Style`, `Caption`, and `Background.LinearGradient` check their ranges in their constructors, so an invalid style cannot exist.
 
-Gestures become commands in `core/EditorGesture.kt`, which keeps the rules testable without Android. `beginGesture` hit-tests in viewport pixels. On the selected region, the middle half always moves it, a corner within the handle radius resizes it, and the rest of the body moves it. Anywhere else, the gesture draws. `finish` returns one `GestureResult`: `Command` (exactly one `AddRegion` or `UpdateRegion`), `Select` (a tap, picking the topmost region under the finger or clearing the selection), or `Nothing` (for example, a move blocked by the image edge). A gesture shorter than the tap slop is a tap. A second finger cancels the gesture and becomes pan and zoom.
+Gestures become commands in `core/EditorGesture.kt`, which keeps the rules testable without Android. `beginGesture` hit-tests in viewport pixels. A handle of the selected region resizes it, any region under the finger moves, and anywhere else the gesture draws ([ADR-0009](docs/adr/0009-live-covers-in-the-editor.md)). `finish` returns one `GestureResult`: `Command` (exactly one `AddRegion`, `UpdateRegion`, or `RemoveRegion`, with the region to select), `Select` (a tap, or a grab that changed nothing), or `Nothing`. A gesture shorter than the tap slop is a tap. A second finger on the same region turns the gesture into `Scale`. A second finger anywhere else cancels it and becomes pan and zoom.
 
 `EditHistory.commit(command)` returns `HistoryOutcome.Changed(history)` or `Unchanged(error)`. `undo()` and `redo()` return `null` when there is nothing to move to. `DocumentCodec` encodes the document as JSON through private surrogate classes and decodes to `Decoded`, `UnknownSchemaVersion`, or `Malformed`. Decoding rebuilds every value through the domain constructors, so a tampered file cannot produce a document that breaks an invariant.
 

@@ -590,7 +590,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		edit { it.commit(EditCommand.RemoveRegion(id)).changedOrNull() }
 	}
 
-	fun selectFill(color: OpaqueColor) = updateOpen { it.copy(fill = color) }
+	/** Sets the color for new covers, and recolors the selected cover. */
+	fun selectFill(color: OpaqueColor) {
+		updateOpen { it.copy(fill = color) }
+		val id = (mutableState.value as? HomeState.Open)?.selected ?: return
+		edit { it.commit(EditCommand.SetMethod(id, RedactionMethod.SolidFill(color))).changedOrNull() }
+	}
 
 	fun rotate() = edit { it.commit(EditCommand.Rotate(QuarterTurn.R90)).changedOrNull() }
 
