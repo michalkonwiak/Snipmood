@@ -2,6 +2,12 @@ package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
 import io.github.michalkonwiak.snipmood.core.EditHistory
+import io.github.michalkonwiak.snipmood.core.FailureReason
+import io.github.michalkonwiak.snipmood.core.Side
+import io.github.michalkonwiak.snipmood.core.TextBlock
+import io.github.michalkonwiak.snipmood.core.Transcript
+import io.github.michalkonwiak.snipmood.core.TranscriptItem
+import io.github.michalkonwiak.snipmood.render.RebuildOptions
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SessionState
@@ -45,5 +51,26 @@ class RecoveryRulesTest {
 		assertEquals("b", list[1])
 		// Inserting x at the top moves every place down by one.
 		assertEquals(listOf(3, 1), shifted(listOf(2, 0), 0))
+	}
+
+	@Test
+	fun anExportThatEndsDuringAnImportIsNotLostWhenTheImportFails() {
+		val exporting = open(revision = 1, exporting = true)
+		val ended = HomeState.Importing(exporting).withOpen { it.copy(session = (it.session as SessionState.Exporting).editing, showingExport = true, saving = false) }
+		val back = ended.openOrHeld()!!.afterFailedImport(FailureReason.StorageFull)
+		assertEquals(exporting.let { (it.session as SessionState.Exporting).editing }, back.session)
+		assertEquals(FailureReason.StorageFull, back.exportFailure)
+		assertEquals(false, back.showingExport)
+	}
+
+	@Test
+	fun correctionsAreNamedByTheModeTheyWereMadeIn() {
+		val message = TranscriptItem.Message(Side.THEM, "a")
+		val read = RebuildState.Review(Transcript(listOf(message)), null, listOf(TextBlock("a", heading = false)), RebuildMode.CHAT, RebuildOptions())
+		assertEquals(emptyList<RebuildMode>(), read.copy(mode = RebuildMode.TEXT).corrected)
+		val removed = read.copy(transcript = Transcript(emptyList()))
+		assertEquals(listOf(RebuildMode.CHAT), removed.corrected)
+		assertEquals(emptyList<RebuildMode>(), removed.copy(transcript = Transcript(listOf(message))).corrected)
+		assertEquals(listOf(RebuildMode.CHAT, RebuildMode.TEXT), removed.copy(blocks = emptyList()).corrected)
 	}
 }

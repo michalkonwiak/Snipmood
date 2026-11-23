@@ -15,6 +15,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.foundation.BorderStroke
@@ -137,7 +138,7 @@ internal fun RebuildScreen(
 		ScreenBar(stringResource(R.string.rebuild_title), Icons.Close, stringResource(R.string.rebuild_cancel), leave)
 		when (state) {
 			RebuildState.Closed -> Unit
-			RebuildState.Reading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+			RebuildState.Scanning -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
 				Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
 					CircularProgressIndicator()
 					Text(stringResource(R.string.rebuild_reading), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -166,6 +167,16 @@ internal fun RebuildScreen(
 							stringResource(if (state.removed.last() is Removed.FromChat) R.string.rebuild_removed_chat else R.string.rebuild_removed_text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
 						TextButton(onClick = onUndoRemoval, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.undo)) }
 					}
+				}
+				val elsewhere = state.corrected - state.mode
+				if (elsewhere.isNotEmpty()) {
+					// Beside the button, so nobody publishes here what they took out in another mode.
+					Notice(
+						Icons.Info,
+						stringResource(R.string.rebuild_elsewhere, stringResource(state.mode.label()), elsewhere.map { stringResource(it.label()) }.joinToString()),
+						Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+						MaterialTheme.colorScheme.error,
+					)
 				}
 				PrimaryButton(
 					stringResource(R.string.rebuild_apply),
@@ -197,6 +208,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 	var large by rememberSaveable { mutableStateOf(false) }
 	// Only the picture of this very draft is shown or enlarged.
 	val preview = state.preview?.takeIf { state.previewReady }
+	val last = state.preview
 	if (large && preview != null) FullPreview(preview) { large = false }
 	// The modes and the preview stay in place above the text, so a change far down the list can be seen without scrolling.
 	Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -205,15 +217,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 		Segmented(
 			modes,
 			state.mode,
-			{
-				stringResource(
-					when (it) {
-						RebuildMode.CHAT -> R.string.rebuild_mode_chat
-						RebuildMode.POST -> R.string.rebuild_mode_post
-						RebuildMode.TEXT -> R.string.rebuild_mode_text
-					},
-				)
-			},
+			{ stringResource(it.label()) },
 			{ mode -> onEdit { it.copy(mode = mode) } },
 		)
 		Row(
@@ -227,15 +231,19 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			horizontalArrangement = Arrangement.spacedBy(14.dp),
 		) {
 			Box(Modifier.size(width = 64.dp, height = 88.dp), contentAlignment = Alignment.Center) {
-				if (preview == null) {
-					CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-				} else {
+				// The last picture stays while the next one is drawn, so typing does not make it blink.
+				if (last != null) {
 					Image(
-						preview.asImageBitmap(),
-						contentDescription = stringResource(R.string.rebuild_preview),
+						last.asImageBitmap(),
+						contentDescription = stringResource(if (state.previewReady) R.string.rebuild_preview else R.string.rebuild_preview_updating),
 						modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.extraSmall),
 						contentScale = ContentScale.Fit,
 					)
+				}
+				if (!state.previewReady) {
+					Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) {
+						CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+					}
 				}
 			}
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -249,7 +257,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 					),
 					style = MaterialTheme.typography.bodyMedium,
 				)
-				if (state.edited && modes.size > 1) {
+				if (state.mode in state.corrected && state.corrected.size == 1 && modes.size > 1) {
 					Text(stringResource(R.string.rebuild_mode_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 				}
 				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -509,8 +517,17 @@ private fun nextSpeaker(message: TranscriptItem.Message, speakers: Int): Transcr
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-	Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+	Row(
+		Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
 		Text(label, Modifier.weight(1f))
-		Switch(checked = checked, onCheckedChange = onChange)
+		Switch(checked = checked, onCheckedChange = null)
 	}
+}
+
+private fun RebuildMode.label(): Int = when (this) {
+	RebuildMode.CHAT -> R.string.rebuild_mode_chat
+	RebuildMode.POST -> R.string.rebuild_mode_post
+	RebuildMode.TEXT -> R.string.rebuild_mode_text
 }

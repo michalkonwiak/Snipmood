@@ -78,6 +78,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.core.DetectionFinding
@@ -285,7 +286,8 @@ fun EditorCanvas(
 				.handleGestureExclusion(1) { handleZones }
 				.handleGestureExclusion(2) { handleZones }
 				.handleGestureExclusion(3) { handleZones }
-				.clipToBounds()
+				// Crop handles reach into the margin the caller clips at.
+				.then(if (dimOutsideSelection) Modifier else Modifier.clipToBounds())
 				.onSizeChanged { size ->
 					if (size.width > 0 && size.height > 0) viewport = ViewportSize(size.width.toFloat(), size.height.toFloat())
 				}
@@ -385,7 +387,7 @@ fun EditorCanvas(
 			}
 			val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
 			if (outlined != null && !dropping) drawSelection(projection, outlined, rules)
-			if (outlined != null && edge != null) drawEdge(projection, outlined, edge)
+			if (outlined != null && edge != null) drawEdge(projection, outlined, edge, inset = if (dimOutsideSelection) (-10).dp else 4.dp)
 			// The finger hides the edge it is placing, so a magnifier shows it above the finger.
 			if ((g is Gesture.Draw || g is Gesture.Resize) && !g.isTap(rules)) drawMagnifier(Offset(g.currentView.x, g.currentView.y)) { scene() }
 			if (g is Gesture.Move && trash != null && !g.isTap(rules)) drawTrash(trash, dropping)
@@ -642,15 +644,18 @@ private fun DrawScope.drawCover(projection: EditorProjection, rect: PixelRect, f
 	drawRect(fill, offset, size)
 }
 
-/** A bar outside one edge, so it points at the edge without hiding what is under it. */
-private fun DrawScope.drawEdge(projection: EditorProjection, rect: PixelRect, edge: Handle) {
+/** A bar outside one edge, so it points at the edge without hiding what is under it. It never leaves the canvas. */
+private fun DrawScope.drawEdge(projection: EditorProjection, rect: PixelRect, edge: Handle, inset: Dp) {
 	val (offset, size) = viewportRect(projection, rect)
 	val gap = 12.dp.toPx()
+	val closest = inset.toPx()
+	fun x(value: Float) = value.coerceIn(closest, this.size.width - closest)
+	fun y(value: Float) = value.coerceIn(closest, this.size.height - closest)
 	val (from, to) = when (edge) {
-		Handle.LEFT -> Offset(offset.x - gap, offset.y) to Offset(offset.x - gap, offset.y + size.height)
-		Handle.RIGHT -> Offset(offset.x + size.width + gap, offset.y) to Offset(offset.x + size.width + gap, offset.y + size.height)
-		Handle.TOP -> Offset(offset.x, offset.y - gap) to Offset(offset.x + size.width, offset.y - gap)
-		else -> Offset(offset.x, offset.y + size.height + gap) to Offset(offset.x + size.width, offset.y + size.height + gap)
+		Handle.LEFT -> x(offset.x - gap).let { Offset(it, y(offset.y)) to Offset(it, y(offset.y + size.height)) }
+		Handle.RIGHT -> x(offset.x + size.width + gap).let { Offset(it, y(offset.y)) to Offset(it, y(offset.y + size.height)) }
+		Handle.TOP -> y(offset.y - gap).let { Offset(x(offset.x), it) to Offset(x(offset.x + size.width), it) }
+		else -> y(offset.y + size.height + gap).let { Offset(x(offset.x), it) to Offset(x(offset.x + size.width), it) }
 	}
 	drawLine(Color.Black, from, to, 6.dp.toPx(), StrokeCap.Round)
 	drawLine(Color.White, from, to, 3.dp.toPx(), StrokeCap.Round)

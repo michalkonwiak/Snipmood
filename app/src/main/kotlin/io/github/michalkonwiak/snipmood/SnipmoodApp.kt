@@ -43,11 +43,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -61,6 +63,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
 import io.github.michalkonwiak.snipmood.core.DetectionConfidence
 import io.github.michalkonwiak.snipmood.core.DetectionRun
@@ -212,7 +215,7 @@ fun SnipmoodApp(
 
 @Composable
 private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Unit, onSettings: () -> Unit) {
-	val busy = state == HomeState.Starting || state == HomeState.Importing
+	val busy = state == HomeState.Starting || state is HomeState.Importing
 	val resumable = (state as? HomeState.Idle)?.resumable ?: (state as? HomeState.Failed)?.resumable
 	val thumbnail = (state as? HomeState.Idle)?.thumbnail ?: (state as? HomeState.Failed)?.thumbnail
 	Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
@@ -251,7 +254,7 @@ private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Uni
 		}
 		Box(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp), contentAlignment = Alignment.Center) {
 			PrimaryButton(
-				stringResource(if (state == HomeState.Importing) R.string.opening else R.string.pick_screenshot),
+				stringResource(if (state is HomeState.Importing) R.string.opening else R.string.pick_screenshot),
 				onPick,
 				Modifier.fillMaxWidth(),
 				icon = if (busy) null else Icons.Plus,
@@ -326,6 +329,16 @@ private fun EditorScreen(
 	var confirmLeaveReview by rememberSaveable { mutableStateOf(false) }
 	val leaveReview = { if (pending.isEmpty()) editor.onCloseDetection() else confirmLeaveReview = true }
 	val focusedIndex = findingIndex.coerceAtMost((pending.size - 1).coerceAtLeast(0))
+	// After taking an answer back, the review returns to what it was about.
+	var refocus by remember { mutableStateOf<Set<FindingId>?>(null) }
+	LaunchedEffect(refocus, pending) {
+		val wanted = refocus ?: return@LaunchedEffect
+		val index = pending.indexOfFirst { it.id in wanted }
+		if (index >= 0) {
+			findingIndex = index
+			refocus = null
+		}
+	}
 	val scan = {
 		findingIndex = 0
 		batch = false
@@ -415,7 +428,14 @@ private fun EditorScreen(
 				stringResource(if (running) R.string.cancel_export else R.string.smart_hide_done),
 				leaveReview,
 			) {
-				if (!running) IconAction(Icons.Adjust, stringResource(R.string.zoom_and_pan), { canvasMenu = true })
+				if (!running) {
+					IconAction(Icons.Undo, stringResource(R.string.smart_hide_undo), {
+						refocus = state.answers.lastOrNull()
+						batch = false
+						editor.onUndoAnswer()
+					}, enabled = state.answers.isNotEmpty())
+					IconAction(Icons.Adjust, stringResource(R.string.zoom_and_pan), { canvasMenu = true })
+				}
 			}
 			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), editor.onCancelCrop) {
 				IconAction(Icons.Adjust, stringResource(R.string.crop_edges), { edges = !edges })
@@ -498,7 +518,7 @@ private fun EditorScreen(
 						description = stringResource(R.string.imported_screenshot),
 						onGesture = editor.onGesture,
 						// Room for the crop handles, which sit on the edge of the image.
-						modifier = Modifier.matchParentSize().padding(if (state.cropping) 14.dp else 0.dp),
+						modifier = Modifier.matchParentSize().clipToBounds().padding(if (state.cropping) 14.dp else 0.dp),
 						coverActions = !state.cropping && !reviewing,
 						editingEnabled = !reviewing,
 						findings = pending,

@@ -147,7 +147,7 @@ sealed interface Removed {
 sealed interface RebuildState {
 	data object Closed : RebuildState
 
-	data object Reading : RebuildState
+	data object Scanning : RebuildState
 
 	/**
 	 * Both readings are kept, so the user can switch between them: a chat with a large shared photo can look like a
@@ -166,7 +166,19 @@ sealed interface RebuildState {
 		val previewReady: Boolean = false,
 		/** Everything removed, the latest last, to bring back in any mode. */
 		val removed: List<Removed> = emptyList(),
-	) : RebuildState
+		/** What was read, before any correction. */
+		val read: Reading = Reading(transcript, blocks, post?.caption),
+	) : RebuildState {
+		/** The modes whose content differs from what was read. */
+		val corrected: List<RebuildMode>
+			get() = listOfNotNull(
+				RebuildMode.CHAT.takeIf { transcript != read.transcript },
+				RebuildMode.POST.takeIf { post?.caption != read.caption },
+				RebuildMode.TEXT.takeIf { blocks != read.blocks },
+			)
+	}
+
+	data class Reading(val transcript: Transcript, val blocks: List<TextBlock>, val caption: String?)
 
 	data object Failed : RebuildState
 }
@@ -176,7 +188,8 @@ sealed interface HomeState {
 
 	data class Idle(val resumable: SessionId?, val thumbnail: Bitmap? = null) : HomeState
 
-	data object Importing : HomeState
+	/** [held] is the edit on screen before. Work already running on it goes on, so it can come back when the import fails. */
+	data class Importing(val held: Open? = null) : HomeState
 
 	data class Open(
 		val session: SessionState,
@@ -201,6 +214,8 @@ sealed interface HomeState {
 		/** "Keep for later" is storing the edit; nothing else changes it meanwhile. */
 		val leaving: Boolean = false,
 		val leaveFailed: Boolean = false,
+		/** The answers given in this review, the latest last, to take back. One answer may settle several suggestions. */
+		val answers: List<Set<FindingId>> = emptyList(),
 		/** My Identity changed after the review on screen was made. */
 		val rulesChanged: Boolean = false,
 		/** The export was written but its preview could not be read. */
@@ -244,6 +259,22 @@ sealed interface HomeState {
 
 	data class Failed(val reason: FailureReason, val resumable: SessionId? = null, val thumbnail: Bitmap? = null) : HomeState
 }
+
+/** The edit on screen, or the one held while an import decides whether to replace it. */
+internal fun HomeState.openOrHeld(): HomeState.Open? = when (this) {
+	is HomeState.Open -> this
+	is HomeState.Importing -> held
+	HomeState.Starting, is HomeState.Idle, is HomeState.Failed -> null
+}
+
+internal fun HomeState.withOpen(change: (HomeState.Open) -> HomeState.Open): HomeState = when (this) {
+	is HomeState.Open -> change(this)
+	is HomeState.Importing -> copy(held = held?.let(change))
+	HomeState.Starting, is HomeState.Idle, is HomeState.Failed -> this
+}
+
+/** The held edit after the import that would have replaced it failed, in the editor, where the failure is said. */
+internal fun HomeState.Open.afterFailedImport(reason: FailureReason): HomeState.Open = copy(exportFailure = reason, showingExport = false)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val store = SessionStore(application.noBackupFilesDir, application.cacheDir)
@@ -303,7 +334,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun import(uri: Uri) {
 		val current = mutableState.value
-		if (current == HomeState.Importing) return
+		if (current is HomeState.Importing) return
 		if (current == HomeState.Starting) {
 			pendingImport = uri
 			return
@@ -333,11 +364,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		is HomeState.Idle -> state.resumable
 		is HomeState.Failed -> state.resumable
 		is HomeState.Open -> state.sessionId
-		HomeState.Starting, HomeState.Importing -> null
+		HomeState.Starting, is HomeState.Importing -> null
 	}
 
 	private fun load(uri: Uri) {
-		detectionJob?.cancel()
 		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide, settings.lastPreset(), captionTypeface) }
 	}
 
@@ -404,10 +434,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					false
 				}
 			}.await()
-			val current = mutableState.value as? HomeState.Open ?: return@launch
-			if (current.sessionId != id) return@launch
-			if (!stored) {
-				mutableState.value = current.copy(leaving = false, leaveFailed = true)
+			val current = mutableState.value
+			if (current.openOrHeld()?.sessionId != id) return@launch
+			// The import that began meanwhile decides what comes next.
+			if (!stored || current is HomeState.Importing) {
+				updateOpen { it.copy(leaving = false, leaveFailed = !stored) }
 				return@launch
 			}
 			mutableState.value = HomeState.Idle(resumable = id)
@@ -441,7 +472,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				outcome to view
 			}
 			val (outcome, view) = result
-			val current = mutableState.value as? HomeState.Open ?: return@launch
+			val current = mutableState.value.openOrHeld() ?: return@launch
 			if (current.session != exporting) return@launch
 			val event = when (outcome) {
 				is ExportResult.Exported -> SessionEvent.ExportSucceeded(outcome.artifact)
@@ -449,7 +480,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				ExportResult.Cancelled -> SessionEvent.ExportCancelled
 			}
 			val next = (exporting.on(event) as Transition.Moved).state
-			mutableState.value = when (next) {
+			val shown = when (next) {
 				is SessionState.Failed -> {
 					SafeLog.warn(LogEvent.EXPORT_FAILED, next.reason.ordinal.toLong())
 					current.copy(session = next.resume!!, exportFailure = next.reason)
@@ -461,6 +492,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				}
 				else -> current.copy(session = next)
 			}
+			updateOpen { shown }
 		}
 	}
 
@@ -507,8 +539,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun onBackground() {
-		if ((mutableState.value as? HomeState.Open)?.detection is DetectionRun.Running) closeDetection()
-		val current = ((mutableState.value as? HomeState.Open)?.session as? SessionState.Exported)?.artifact
+		if (mutableState.value.openOrHeld()?.detection is DetectionRun.Running) closeDetection()
+		val current = (mutableState.value.openOrHeld()?.session as? SessionState.Exported)?.artifact
 		SessionWrites.scope.launch { store.deleteExportsExcept(current) }
 	}
 
@@ -601,7 +633,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		if (open.cropping || open.showingExport || open.detection is DetectionRun.Running) return
 		val running = DetectionRun.Running(Instant.now())
 		val source = store.sourceFile(open.sessionId)
-		mutableState.value = open.copy(detection = running, selected = null, rulesChanged = false)
+		mutableState.value = open.copy(detection = running, selected = null, rulesChanged = false, answers = emptyList())
 		detectionJob = viewModelScope.launch {
 			val rules = readIdentity(identityStore::read)
 			val run = runInterruptible(Dispatchers.Default) {
@@ -634,7 +666,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		if (open.rebuild != RebuildState.Closed || open.detection != DetectionRun.NotRun) return
 		val source = store.sourceFile(open.sessionId)
 		val document = open.history?.current ?: return
-		mutableState.value = open.copy(rebuild = RebuildState.Reading, selected = null, exportFailure = null)
+		mutableState.value = open.copy(rebuild = RebuildState.Scanning, selected = null, exportFailure = null)
 		rebuildJob = viewModelScope.launch {
 			val review = runInterruptible(Dispatchers.Default) {
 				when (val decoded = SourceDecoder.decode(source)) {
@@ -650,7 +682,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			}
 			SafeLog.info(LogEvent.REBUILD_READ, review?.transcript?.items?.size?.toLong() ?: -1, if (review?.post != null) 1 else 0)
 			updateOpen { current ->
-				if (current.sessionId != open.sessionId || current.rebuild != RebuildState.Reading) return@updateOpen current
+				if (current.sessionId != open.sessionId || current.rebuild != RebuildState.Scanning) return@updateOpen current
 				current.copy(rebuild = review ?: RebuildState.Failed)
 			}
 			if (review != null) editRebuild { it }
@@ -786,7 +818,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun closeDetection() {
 		detectionJob?.cancel()
-		updateOpen { it.copy(detection = DetectionRun.NotRun) }
+		updateOpen { it.copy(detection = DetectionRun.NotRun, answers = emptyList()) }
 	}
 
 	fun acceptFinding(id: FindingId) = acceptFindings { it.id == id }
@@ -807,16 +839,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val decided = run.findings.map { finding ->
 			commands[finding.id]?.let { finding.copy(decision = UserDecision.Accepted(it.id)) } ?: finding
 		}
-		applyHistory(open.copy(detection = run.copy(findings = decided)), next)
+		applyHistory(open.copy(detection = run.copy(findings = decided), answers = open.answers.plusElement(commands.keys)), next)
 	}
 
 	fun rejectFinding(id: FindingId) = updateOpen { open ->
 		val run = open.detection as? DetectionRun.Completed ?: return@updateOpen open
-		open.copy(detection = run.copy(findings = run.findings.map {
-			if (it.id == id && it.decision == UserDecision.Pending) it.copy(decision = UserDecision.Rejected) else it
-		}))
+		if (run.findings.none { it.id == id && it.decision == UserDecision.Pending }) return@updateOpen open
+		open.copy(
+			detection = run.copy(findings = run.findings.map { if (it.id == id) it.copy(decision = UserDecision.Rejected) else it }),
+			answers = open.answers.plusElement(setOf(id)),
+		)
 	}
 
+	/** Takes back the last answer in the review: what it covered is uncovered, and it is asked again. */
+	fun undoAnswer() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val run = open.detection as? DetectionRun.Completed ?: return
+		val last = open.answers.lastOrNull() ?: return
+		val covered = run.findings.any { it.id in last && it.decision is UserDecision.Accepted }
+		val asked = open.copy(
+			detection = run.copy(findings = run.findings.map { if (it.id in last) it.copy(decision = UserDecision.Pending) else it }),
+			answers = open.answers.dropLast(1),
+		)
+		if (!covered) {
+			mutableState.value = asked
+			return
+		}
+		// Nothing but answers changes the edit during a review, so its last step is this answer.
+		applyHistory(asked, open.history?.undo() ?: return)
+	}
 
 	fun onGesture(result: GestureResult) {
 		val open = mutableState.value as? HomeState.Open ?: return
@@ -916,8 +967,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	private fun updateOpen(change: (HomeState.Open) -> HomeState.Open) {
-		val open = mutableState.value as? HomeState.Open ?: return
-		mutableState.value = change(open)
+		mutableState.value = mutableState.value.withOpen(change)
 	}
 
 	/** A style still being typed or dragged becomes part of the edit before anything that depends on it. */
@@ -972,7 +1022,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			while (true) {
 				val next = wanted ?: break
 				wanted = null
-				val open = mutableState.value as? HomeState.Open ?: break
+				val open = mutableState.value.openOrHeld() ?: break
 				val started = System.nanoTime()
 				val previews = withContext(Dispatchers.Default) { open.previews.rerender(next.displayed, next.template) }
 				SafeLog.info(LogEvent.PREVIEW_RENDERED, (System.nanoTime() - started) / 1_000_000, previews.rendered.width.toLong(), previews.rendered.height.toLong())
@@ -1000,7 +1050,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	 */
 	private fun open(replaces: Boolean = true, rebuilt: Boolean = false, block: (Int) -> OpenResult) {
 		val before = mutableState.value
-		mutableState.value = HomeState.Importing
+		mutableState.value = HomeState.Importing(before as? HomeState.Open)
 		val metrics = getApplication<Application>().resources.displayMetrics
 		val previewMaxSide = maxOf(metrics.widthPixels, metrics.heightPixels)
 		viewModelScope.launch {
@@ -1021,13 +1071,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				is OpenResult.Opened -> {
 					val size = result.editing.source.size
 					SafeLog.info(LogEvent.IMPORT_OPENED, size.width.toLong(), size.height.toLong(), result.editing.source.byteLength)
+					for (job in listOf(exportJob, detectionJob, rebuildJob, rebuildPreviewJob)) job?.cancel()
 					if (replaces) resumable(before)?.let(::deleteInBackground)
 					HomeState.Open(result.editing, result.previews, rebuilt = rebuilt || storedRebuild, keptUntil = store.keptUntil(result.editing.source.sessionId))
 				}
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())
 					when {
-						before is HomeState.Open -> before.copy(exportFailure = result.reason)
+						before is HomeState.Open -> (mutableState.value.openOrHeld() ?: before).afterFailedImport(result.reason)
 						!replaces -> HomeState.Failed(result.reason)
 						else -> {
 							// An edit that expired while the import ran never comes back, not even for a moment.

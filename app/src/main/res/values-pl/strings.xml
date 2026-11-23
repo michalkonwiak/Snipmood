@@ -283,4 +283,6 @@
 	<string name="rebuild_removed_chat">Usunięto z trybu Czat</string>
 	<string name="rebuild_removed_text">Usunięto z trybu Tekst</string>
 	<string name="rebuild_mode_note">Poprawki dotyczą tylko tego trybu.</string>
+	<string name="smart_hide_undo">Cofnij ostatnią decyzję</string>
+	<string name="rebuild_elsewhere">%1$s może nadal pokazywać to, co zmieniono lub usunięto w trybie %2$s.</string>
 </resources>

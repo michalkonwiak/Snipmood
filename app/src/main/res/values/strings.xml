@@ -279,4 +279,6 @@
 	<string name="rebuild_removed_chat">Removed from Chat</string>
 	<string name="rebuild_removed_text">Removed from Text</string>
 	<string name="rebuild_mode_note">Corrections apply only to this mode.</string>
+	<string name="smart_hide_undo">Undo last answer</string>
+	<string name="rebuild_elsewhere">%1$s may still show what you changed or removed in %2$s.</string>
 </resources>

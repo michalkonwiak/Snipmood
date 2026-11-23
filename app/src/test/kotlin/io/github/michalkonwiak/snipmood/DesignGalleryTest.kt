@@ -35,11 +35,13 @@ import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.Side
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
+import io.github.michalkonwiak.snipmood.core.TextBlock
 import io.github.michalkonwiak.snipmood.core.Transcript
 import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import io.github.michalkonwiak.snipmood.editor.Previews
 import io.github.michalkonwiak.snipmood.identity.IdentityState
 import io.github.michalkonwiak.snipmood.render.RebuildOptions
+import io.github.michalkonwiak.snipmood.render.TextCardRenderer
 import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.settings.AppLanguage
@@ -327,6 +329,32 @@ class DesignGalleryTest {
 		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap, previewReady = true)
 		show(editor().copy(rebuild = review))
 		capture("RebuildDark")
+	}
+
+	@Test
+	fun rebuildWarnsAboutCorrectionsInAnotherMode() {
+		val options = RebuildOptions(person = "Osoba")
+		val blocks = listOf(TextBlock("super, wyślij mi zdjęcia", heading = false))
+		val review = RebuildState.Review(chat, null, blocks, RebuildMode.CHAT, options)
+		show(
+			editor().copy(
+				rebuild = review.copy(
+					transcript = Transcript(chat.items.drop(1)), mode = RebuildMode.TEXT, edited = true, previewReady = true,
+					preview = TextCardRenderer.render(blocks, options, font).bitmap, removed = listOf(Removed.FromChat(0, chat.items.first())),
+				),
+			),
+		)
+		capture("RebuildElsewhereDark")
+	}
+
+	@Test
+	fun croppingAnEdgeAtTheBorder() {
+		val editing = editor()
+		show(editing.copy(cropping = true, selected = null, previews = Previews.render(screenshot, history(true).current, template = false)))
+		compose.onNodeWithContentDescription("Krawędzie przycięcia").performSemanticsAction(SemanticsActions.OnClick)
+		compose.waitForIdle()
+		tap("Lewa")
+		capture("EditorCropEdgesDark")
 	}
 
 	@Test
