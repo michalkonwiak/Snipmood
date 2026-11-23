@@ -259,7 +259,7 @@ class DrawAndExportTest {
 	fun exportOpensThePreviewAndAnEditMakesItStale() {
 		openWhiteScreenshot {
 			export()
-			compose.onNodeWithText("This is the exact file. Check all of it and the edges of your covers.").assertExists()
+			compose.onNodeWithText("This is the exact file. Is anything private still visible?").assertExists()
 			compose.onNodeWithContentDescription("Exported image").assertExists()
 			compose.onNodeWithContentDescription("Back").performClick()
 			compose.onNodeWithText("View export").assertExists()
