@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import io.github.michalkonwiak.snipmood.core.Place
 import io.github.michalkonwiak.snipmood.core.placeOf
 import io.github.michalkonwiak.snipmood.core.visibleHandles
 import io.github.michalkonwiak.snipmood.core.withEdgeMoved
@@ -42,6 +41,7 @@ import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.TonalButton
 import io.github.michalkonwiak.snipmood.ui.PanControls
 import io.github.michalkonwiak.snipmood.ui.ZoomControls
+import io.github.michalkonwiak.snipmood.ui.placeName
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -406,22 +406,6 @@ private fun CanvasChip(icon: ImageVector, label: String, modifier: Modifier, onC
 	}
 }
 
-/** Where a cover is, in words. */
-@Composable
-private fun placeName(place: Place): String = stringResource(
-	when (place.down) {
-		-1 -> R.string.place_top
-		1 -> R.string.place_bottom
-		else -> R.string.place_middle
-	},
-) + stringResource(
-	when (place.across) {
-		-1 -> R.string.place_left
-		1 -> R.string.place_right
-		else -> R.string.place_center
-	},
-)
-
 /** Everything the canvas does with a finger, as buttons: zoom, pick a cover by its place, move, resize, add, delete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -443,7 +427,7 @@ private fun CanvasMenu(
 				Text(stringResource(R.string.zoom_level, (zoom * 100).roundToInt()), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
 				ZoomControls(zoom, onZoom)
 			}
-			if (zoom > 1.05f) PanControls(Modifier.align(Alignment.End), onPan)
+			if (zoom > 1.05f) PanControls(Modifier.align(Alignment.End), onPan = onPan)
 			document.redactions.forEachIndexed { index, region ->
 				val chosen = region.id == selected
 				Row(

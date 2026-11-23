@@ -26,6 +26,15 @@ import io.github.michalkonwiak.snipmood.ui.ListRow
 import io.github.michalkonwiak.snipmood.ui.Notice
 import io.github.michalkonwiak.snipmood.ui.PrimaryButton
 import io.github.michalkonwiak.snipmood.ui.TonalButton
+import androidx.compose.foundation.background
+import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.OpaqueColor
+import io.github.michalkonwiak.snipmood.core.RedactionMethod
+import io.github.michalkonwiak.snipmood.core.RedactionRegion
+import io.github.michalkonwiak.snipmood.core.RegionId
+import io.github.michalkonwiak.snipmood.core.placeOf
+import io.github.michalkonwiak.snipmood.core.shows
+import io.github.michalkonwiak.snipmood.ui.placeName
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +62,7 @@ internal fun SmartHideReview(
 	actions: EditorActions,
 	modifier: Modifier,
 	onIdentity: () -> Unit,
+	document: EditDocument,
 	batching: Boolean = false,
 	onBatch: (Boolean) -> Unit = {},
 ) {
@@ -70,7 +80,7 @@ internal fun SmartHideReview(
 				}
 				when {
 					finding == null -> Finished(run, actions)
-					batching -> Batch(pending, actions) { onBatch(false) }
+					batching -> Batch(pending, document, actions) { onBatch(false) }
 					else -> Suggestion(finding, index, pending, onSelected, actions) { onBatch(true) }
 				}
 				Coverage(run, onIdentity)
@@ -116,19 +126,46 @@ private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<Dete
 
 /** Says exactly what one tap will cover and what is left after it. The image marks the same spots. */
 @Composable
-private fun Batch(pending: List<DetectionFinding>, actions: EditorActions, onBack: () -> Unit) {
-	val count = pending.count { it.confidence == DetectionConfidence.HIGH }
+private fun Batch(pending: List<DetectionFinding>, document: EditDocument, actions: EditorActions, onBack: () -> Unit) {
+	val (covered, others) = pending.partition { it.confidence == DetectionConfidence.HIGH }
+	// Covering one spot can hide another, so what is left is counted on the picture as it will be.
+	val after = document.copy(redactions = document.redactions + covered.map { RedactionRegion(RegionId(it.id.value), it.rect, RedactionMethod.SolidFill(OpaqueColor.Black)) })
+	val left = others.filter { after.shows(it.rect) }
 	Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-		Text(pluralStringResource(R.plurals.batch_title, count, count), style = MaterialTheme.typography.headlineSmall)
+		Text(pluralStringResource(R.plurals.batch_title, covered.size, covered.size), style = MaterialTheme.typography.headlineSmall)
 		Text(
-			stringResource(R.string.batch_rest, pending.size - count),
+			stringResource(R.string.batch_rest, left.size),
 			style = MaterialTheme.typography.bodyMedium,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
 	}
 	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 		TonalButton(stringResource(R.string.back_to_editing), onBack, Modifier.weight(1f).heightIn(min = 56.dp))
-		PrimaryButton(stringResource(R.string.batch_cover, count), actions.onAcceptHighConfidence, Modifier.weight(1f))
+		PrimaryButton(stringResource(R.string.batch_cover, covered.size), actions.onAcceptHighConfidence, Modifier.weight(1f))
+	}
+	Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+		for (finding in pending) {
+			val status = when {
+				finding in covered -> R.string.batch_item_covered
+				finding in left -> R.string.batch_item_left
+				else -> R.string.batch_item_hidden
+			}
+			Row(
+				Modifier
+					.fillMaxWidth()
+					.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+					.padding(horizontal = 14.dp, vertical = 10.dp)
+					.semantics(mergeDescendants = true) {},
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(12.dp),
+			) {
+				Column(Modifier.weight(1f)) {
+					Text(stringResource(finding.category.label()), style = MaterialTheme.typography.titleSmall)
+					Text(placeName(document.placeOf(finding.rect)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+				}
+				Text(stringResource(status), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+			}
+		}
 	}
 }
 
@@ -139,8 +176,8 @@ private fun Finished(run: DetectionRun.Completed, actions: EditorActions) {
 		if (run.findings.isEmpty()) {
 			stringResource(R.string.smart_hide_none_found)
 		} else {
-			val covered = run.findings.count { it.decision is UserDecision.Accepted }
-			stringResource(R.string.smart_hide_reviewed, covered, run.findings.size - covered)
+			val skipped = run.findings.count { it.decision == UserDecision.Rejected }
+			stringResource(R.string.smart_hide_reviewed, run.findings.size - skipped, skipped)
 		},
 		Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
 	)

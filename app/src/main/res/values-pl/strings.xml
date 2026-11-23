@@ -254,4 +254,7 @@
 		<item quantity="many">Zakryć %d miejsc?</item>
 		<item quantity="other">Zakryć te %d miejsca?</item>
 	</plurals>
+	<string name="batch_item_covered">Do zakrycia</string>
+	<string name="batch_item_left">Do sprawdzenia</string>
+	<string name="batch_item_hidden">Zakryte przy okazji</string>
 </resources>

@@ -239,7 +239,7 @@
 	<string name="pan_down">Show down</string>
 	<string name="rebuild_replace_title">Replace your edit?</string>
 	<string name="rebuild_replace_body">The rebuilt image replaces the screenshot and its covers.</string>
-	<string name="rebuild_preview_expand">Show the preview larger</string>
+	<string name="rebuild_preview_expand">Show larger</string>
 	<string name="export_loading">Opening the file…</string>
 	<string name="export_again">Make it again</string>
 	<string name="batch_rest">Left to check after that: %1$d</string>
@@ -252,4 +252,7 @@
 		<item quantity="one">Cover this spot?</item>
 		<item quantity="other">Cover these %d spots?</item>
 	</plurals>
+	<string name="batch_item_covered">Will be covered</string>
+	<string name="batch_item_left">Left to check</string>
+	<string name="batch_item_hidden">Hidden with them</string>
 </resources>

@@ -44,6 +44,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.michalkonwiak.snipmood.ui.ZoomableImage
+import io.github.michalkonwiak.snipmood.core.FailureReason
+import io.github.michalkonwiak.snipmood.ui.diagnosticCode
+import io.github.michalkonwiak.snipmood.ui.messageRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +81,7 @@ internal fun RebuildScreen(
 	modifier: Modifier = Modifier,
 	/** The screenshot being rebuilt has edits of its own, which the rebuilt image replaces. */
 	replacesEdit: Boolean = false,
+	failure: FailureReason? = null,
 ) {
 	var confirm by rememberSaveable { mutableStateOf(false) }
 	var leaving by rememberSaveable { mutableStateOf(false) }
@@ -126,6 +130,14 @@ internal fun RebuildScreen(
 				TonalButton(stringResource(R.string.smart_hide_retry), onRetry, Modifier.fillMaxWidth())
 			}
 			is RebuildState.Review -> {
+				failure?.let {
+					Notice(
+						Icons.Info,
+						stringResource(R.string.failure_with_code, stringResource(it.messageRes()), it.diagnosticCode()),
+						Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+						MaterialTheme.colorScheme.error,
+					)
+				}
 				Review(state, onEdit, Modifier.weight(1f))
 				PrimaryButton(
 					stringResource(R.string.rebuild_apply),
@@ -185,18 +197,22 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 					contentScale = ContentScale.Fit,
 				)
 			}
-			Text(
-				stringResource(
-					when (state.mode) {
-						RebuildMode.POST -> R.string.rebuild_explanation_post
-						RebuildMode.TEXT -> R.string.rebuild_explanation_text
-						RebuildMode.CHAT -> R.string.rebuild_explanation
-					},
-				),
-				style = MaterialTheme.typography.bodyMedium,
-				modifier = Modifier.weight(1f),
-			)
-			Icon(Icons.Find, contentDescription = null, modifier = Modifier.size(22.dp))
+			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				Text(
+					stringResource(
+						when (state.mode) {
+							RebuildMode.POST -> R.string.rebuild_explanation_post
+							RebuildMode.TEXT -> R.string.rebuild_explanation_text
+							RebuildMode.CHAT -> R.string.rebuild_explanation
+						},
+					),
+					style = MaterialTheme.typography.bodyMedium,
+				)
+				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					Icon(Icons.Expand, contentDescription = null, modifier = Modifier.size(18.dp))
+					Text(stringResource(R.string.rebuild_preview_expand), style = MaterialTheme.typography.titleSmall)
+				}
+			}
 		}
 	}
 	Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

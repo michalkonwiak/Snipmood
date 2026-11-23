@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,7 +65,7 @@ import io.github.michalkonwiak.snipmood.core.DetectionRun
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.core.SessionState
-import io.github.michalkonwiak.snipmood.core.UserDecision
+import io.github.michalkonwiak.snipmood.core.pendingIn
 import io.github.michalkonwiak.snipmood.core.asCropEditing
 import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
@@ -289,12 +290,13 @@ private fun EditorScreen(
 ) {
 	val reviewing = state.detection != DetectionRun.NotRun
 	val running = state.detection is DetectionRun.Running
-	val pending = (state.detection as? DetectionRun.Completed)?.findings.orEmpty().filter { it.decision == UserDecision.Pending }
+	val pending = state.history?.current?.let { (state.detection as? DetectionRun.Completed)?.pendingIn(it) }.orEmpty()
 	var findingIndex by rememberSaveable { mutableIntStateOf(0) }
-	var confirmClose by rememberSaveable { mutableStateOf(false) }
-	var canvasMenu by rememberSaveable { mutableStateOf(false) }
 	// The suggestions about to be covered together, shown before anything happens.
 	var batch by rememberSaveable { mutableStateOf(false) }
+	LaunchedEffect(reviewing) { if (!reviewing) batch = false }
+	var confirmClose by rememberSaveable { mutableStateOf(false) }
+	var canvasMenu by rememberSaveable { mutableStateOf(false) }
 	val likely = pending.filter { it.confidence == DetectionConfidence.HIGH }
 	val batching = batch && reviewing && likely.isNotEmpty()
 	var confirmLeaveReview by rememberSaveable { mutableStateOf(false) }
@@ -302,6 +304,7 @@ private fun EditorScreen(
 	val focusedIndex = findingIndex.coerceAtMost((pending.size - 1).coerceAtLeast(0))
 	val scan = {
 		findingIndex = 0
+		batch = false
 		editor.onScan()
 	}
 	val history = state.history
@@ -319,7 +322,8 @@ private fun EditorScreen(
 			state = state.rebuild,
 			onEdit = editor.onEditRebuild,
 			onApply = editor.onApplyRebuild,
-			replacesEdit = state.worthKeeping,
+			replacesEdit = state.worthKeeping && (state.rebuilt || (history?.current?.revision ?: 0) > 0),
+			failure = state.exportFailure,
 			onClose = editor.onCloseRebuild,
 			onRetry = {
 				editor.onCloseRebuild()
@@ -484,6 +488,7 @@ private fun EditorScreen(
 						),
 						panel,
 						onIdentity,
+						document,
 						batching,
 						{ batch = it },
 					)

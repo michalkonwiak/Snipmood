@@ -90,7 +90,7 @@ import io.github.michalkonwiak.snipmood.render.TextCardRenderer
 import io.github.michalkonwiak.snipmood.export.exportRegion
 import io.github.michalkonwiak.snipmood.render.RenderExecutor
 import io.github.michalkonwiak.snipmood.core.PixelRect
-import io.github.michalkonwiak.snipmood.core.isHiddenBy
+import io.github.michalkonwiak.snipmood.core.shows
 import io.github.michalkonwiak.snipmood.core.contentMapping
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.RenderTarget
@@ -174,7 +174,7 @@ sealed interface HomeState {
 		}
 
 		/** Closing or replacing this would lose something. */
-		val worthKeeping: Boolean get() = rebuilt || styleDraft != null || (history?.current?.revision ?: 0) > 0
+		val worthKeeping: Boolean get() = rebuilt || styleDraft != null || (rebuild as? RebuildState.Review)?.edited == true || (history?.current?.revision ?: 0) > 0
 
 		val history: EditHistory?
 			get() = when (session) {
@@ -509,16 +509,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			} else run
 			updateOpen { current ->
 				if (current.sessionId != open.sessionId || current.detection !== running) return@updateOpen current
-				val crop = document.crop
-				// What is cropped away or already under a cover is not a suggestion.
-				val covers = current.history?.current?.redactions.orEmpty().map { it.rect }
-				val visible = if (result is DetectionRun.Completed) {
-					result.copy(findings = result.findings.filter { finding ->
-						(crop == null || finding.rect.intersect(crop) != null) && !finding.rect.isHiddenBy(covers)
-					})
-				} else {
-					result
-				}
+				// What is cropped away or already under covers is not a suggestion.
+				val shown = current.history?.current ?: document
+				val visible = if (result is DetectionRun.Completed) result.copy(findings = result.findings.filter { shown.shows(it.rect) }) else result
 				current.copy(detection = visible)
 			}
 		}
@@ -534,7 +527,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		if (open.rebuild != RebuildState.Closed || open.detection != DetectionRun.NotRun) return
 		val source = store.sourceFile(open.sessionId)
 		val document = open.history?.current ?: return
-		mutableState.value = open.copy(rebuild = RebuildState.Reading, selected = null)
+		mutableState.value = open.copy(rebuild = RebuildState.Reading, selected = null, exportFailure = null)
 		rebuildJob = viewModelScope.launch {
 			val review = runInterruptible(Dispatchers.Default) {
 				when (val decoded = SourceDecoder.decode(source)) {
@@ -887,7 +880,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())
 					when {
-						before is HomeState.Open -> before.copy(exportFailure = result.reason, rebuild = RebuildState.Closed)
+						before is HomeState.Open -> before.copy(exportFailure = result.reason)
 						!replaces -> HomeState.Failed(result.reason)
 						else -> HomeState.Failed(result.reason, resumable(before), (before as? HomeState.Idle)?.thumbnail ?: (before as? HomeState.Failed)?.thumbnail)
 					}

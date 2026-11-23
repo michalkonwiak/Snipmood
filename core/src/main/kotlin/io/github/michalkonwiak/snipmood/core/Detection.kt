@@ -83,3 +83,13 @@ object DetectionRuns {
 		)
 	}
 }
+
+/** True when some part of [rect] that the picture shows is not under a cover yet. */
+fun EditDocument.shows(rect: PixelRect): Boolean {
+	val visible = (if (crop == null) rect else rect.intersect(crop)) ?: return false
+	return !visible.isHiddenBy(redactions.map { it.rect })
+}
+
+/** The suggestions still to decide: not answered, and still showing something in [document]. */
+fun DetectionRun.Completed.pendingIn(document: EditDocument): List<DetectionFinding> =
+	findings.filter { it.decision == UserDecision.Pending && document.shows(it.rect) }

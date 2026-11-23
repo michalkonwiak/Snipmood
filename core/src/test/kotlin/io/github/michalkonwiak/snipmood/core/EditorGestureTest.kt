@@ -311,4 +311,14 @@ class EditorGestureTest {
 		assertEquals(false, spot.isHiddenBy(listOf(rect(50, 50, 200, 250), rect(201, 90, 400, 210))))
 		assertEquals(false, spot.isHiddenBy(emptyList()))
 	}
+
+	@Test
+	fun `a suggestion is done once the part the crop leaves is covered`() {
+		val spot = rect(200, 350, 600, 450)
+		assertEquals(true, doc.shows(spot))
+		// Region a covers 100..300 by 200..400. Cropped to it, nothing of the spot shows.
+		assertEquals(false, doc.copy(crop = rect(100, 200, 300, 400)).shows(spot))
+		assertEquals(true, doc.copy(crop = rect(100, 200, 400, 400)).shows(spot))
+		assertEquals(false, doc.copy(crop = rect(700, 700, 900, 900)).shows(spot))
+	}
 }

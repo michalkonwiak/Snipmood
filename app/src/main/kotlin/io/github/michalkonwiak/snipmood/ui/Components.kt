@@ -36,6 +36,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
+import io.github.michalkonwiak.snipmood.R
+import io.github.michalkonwiak.snipmood.core.Place
 import androidx.compose.ui.unit.dp
 
 /** An icon-only button. [label] is what TalkBack says and what the button does. */
@@ -208,3 +211,18 @@ internal fun PageBars(count: Int, current: Int, description: String, modifier: M
 	}
 }
 
+/** Where something is in the picture, in words. */
+@Composable
+internal fun placeName(place: Place): String = stringResource(
+	when (place.down) {
+		-1 -> R.string.place_top
+		1 -> R.string.place_bottom
+		else -> R.string.place_middle
+	},
+) + stringResource(
+	when (place.across) {
+		-1 -> R.string.place_left
+		1 -> R.string.place_right
+		else -> R.string.place_center
+	},
+)
