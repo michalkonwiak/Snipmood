@@ -82,6 +82,15 @@ def test_reports_done_task_without_evidence(repo_copy: Path) -> None:
     assert any(f"{match.group(1)}: DONE without evidence" in p for p in problems)
 
 
+def test_checks_two_digit_milestones(repo_copy: Path) -> None:
+    plan = repo_copy / "plan.md"
+    text = plan.read_text(encoding="utf-8")
+    line = next(row for row in text.splitlines() if row.startswith("| M10 |"))
+    plan.write_text(text.replace(line, "| M10 | 99 | 0 | 0 | 0 | 99 |"), encoding="utf-8")
+    problems, _, _ = check(repo_copy)
+    assert any("progress summary for M10" in p for p in problems)
+
+
 def test_reports_banned_dash(repo_copy: Path) -> None:
     with (repo_copy / "README.md").open("a", encoding="utf-8") as f:
         f.write("\nA — B\n")
