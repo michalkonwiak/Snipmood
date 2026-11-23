@@ -101,7 +101,6 @@
 	<string name="smart_hide_next">Następna</string>
 	<string name="smart_hide_accept">Zakryj</string>
 	<string name="smart_hide_reject">Pomiń</string>
-	<string name="smart_hide_accept_high">Zakryj wszystkie pewne</string>
 	<string name="smart_hide_email">E-mail</string>
 	<string name="smart_hide_phone">Numer telefonu</string>
 	<string name="smart_hide_url">Link</string>
@@ -201,7 +200,7 @@
 	<string name="first_run_cover_title">Zakrycia są pełne</string>
 	<string name="first_run_check_title">Sprawdź przed publikacją</string>
 	<string name="first_run_consent_title">Najpierw zapytaj</string>
-	<string name="action_select_cover">Zaznacz zakrycie %1$d z %2$d</string>
+	<string name="action_select_cover">Zakrycie %1$d, %2$s</string>
 	<string name="leave_review_body">Smart Hide możesz uruchomić ponownie w każdej chwili.</string>
 	<string name="leave_review_stay">Sprawdzaj dalej</string>
 	<string name="leave_review_leave">Zostaw odkryte</string>
@@ -210,5 +209,25 @@
 		<item quantity="few">%d miejsca zostaną odkryte</item>
 		<item quantity="many">%d miejsc zostanie odkrytych</item>
 		<item quantity="other">%d miejsca zostanie odkryte</item>
+	</plurals>
+	<string name="zoom_in">Powiększ</string>
+	<string name="zoom_out">Pomniejsz</string>
+	<string name="canvas_menu">Zakrycia i powiększenie</string>
+	<string name="place_top">u góry</string>
+	<string name="place_middle">na środku</string>
+	<string name="place_bottom">na dole</string>
+	<string name="place_left">" po lewej"</string>
+	<string name="place_center"></string>
+	<string name="place_right">" po prawej"</string>
+	<string name="rebuild_look">Wygląd</string>
+	<string name="replace_title">Zastąpić edycję?</string>
+	<string name="replace_body">Otwarcie nowego zrzutu usunie ten, nad którym pracujesz.</string>
+	<string name="replace_keep">Zostaw moją edycję</string>
+	<string name="replace_open">Otwórz nowy</string>
+	<plurals name="smart_hide_accept_high">
+		<item quantity="one">Zakryj %d najpewniejsze</item>
+		<item quantity="few">Zakryj %d najpewniejsze</item>
+		<item quantity="many">Zakryj %d najpewniejszych</item>
+		<item quantity="other">Zakryj %d najpewniejszego</item>
 	</plurals>
 </resources>

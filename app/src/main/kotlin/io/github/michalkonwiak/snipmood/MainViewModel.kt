@@ -87,6 +87,12 @@ import io.github.michalkonwiak.snipmood.core.ScreenClassifier
 import io.github.michalkonwiak.snipmood.core.ScreenKind
 import io.github.michalkonwiak.snipmood.core.TextBlock
 import io.github.michalkonwiak.snipmood.render.TextCardRenderer
+import io.github.michalkonwiak.snipmood.export.exportRegion
+import io.github.michalkonwiak.snipmood.render.RenderExecutor
+import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.contentMapping
+import io.github.michalkonwiak.snipmood.core.planRender
+import io.github.michalkonwiak.snipmood.core.RenderTarget
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.Locale
@@ -148,8 +154,20 @@ sealed interface HomeState {
 		val saveOutcome: SaveOutcome? = null,
 		val detection: DetectionRun = DetectionRun.NotRun,
 		val rebuild: RebuildState = RebuildState.Closed,
+		/** The history when cropping began, to go back to when the user leaves without finishing. */
+		val cropStart: EditHistory? = null,
+		/** A style being dragged or typed, shown but not yet part of the history. */
+		val styleDraft: Style? = null,
+		/** True for an image Rebuild drew: work worth keeping even before the first edit. */
+		val rebuilt: Boolean = false,
 	) : HomeState {
-		fun displayed(document: EditDocument): EditDocument = if (cropping) document.copy(crop = null) else document
+		fun displayed(document: EditDocument): EditDocument {
+			val styled = styleDraft?.let { document.copy(style = it) } ?: document
+			return if (cropping) styled.copy(crop = null) else styled
+		}
+
+		/** Closing or replacing this would lose something. */
+		val worthKeeping: Boolean get() = rebuilt || (history?.current?.revision ?: 0) > 0
 
 		val history: EditHistory?
 			get() = when (session) {
@@ -175,7 +193,7 @@ sealed interface HomeState {
 			}
 	}
 
-	data class Failed(val reason: FailureReason) : HomeState
+	data class Failed(val reason: FailureReason, val resumable: SessionId? = null, val thumbnail: Bitmap? = null) : HomeState
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -225,20 +243,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
+	private val mutableReplacement = MutableStateFlow<Uri?>(null)
+
+	/** A screenshot waiting for the user to say whether it may replace the edit in progress. */
+	val replacement: StateFlow<Uri?> = mutableReplacement.asStateFlow()
+
 	fun import(uri: Uri) {
-		when (val current = mutableState.value) {
-			HomeState.Starting -> {
-				pendingImport = uri
-				return
-			}
-			HomeState.Importing -> return
-			is HomeState.Idle -> current.resumable?.let(::deleteInBackground)
-			is HomeState.Open -> {
-				detectionJob?.cancel()
-				deleteInBackground(current.sessionId)
-			}
-			is HomeState.Failed -> Unit
+		val current = mutableState.value
+		if (current == HomeState.Importing) return
+		if (current == HomeState.Starting) {
+			pendingImport = uri
+			return
 		}
+		if (current is HomeState.Open) {
+			if (current.worthKeeping) mutableReplacement.value = uri else load(uri)
+			return
+		}
+		val kept = resumable(current)
+		viewModelScope.launch {
+			val edited = kept != null && withContext(Dispatchers.IO) { store.readDocument(kept) != null }
+			if (edited) mutableReplacement.value = uri else load(uri)
+		}
+	}
+
+	fun replaceEdit() {
+		val uri = mutableReplacement.value ?: return
+		mutableReplacement.value = null
+		load(uri)
+	}
+
+	fun keepEdit() {
+		mutableReplacement.value = null
+	}
+
+	private fun resumable(state: HomeState): SessionId? = when (state) {
+		is HomeState.Idle -> state.resumable
+		is HomeState.Failed -> state.resumable
+		is HomeState.Open -> state.sessionId
+		HomeState.Starting, HomeState.Importing -> null
+	}
+
+	private fun load(uri: Uri) {
+		detectionJob?.cancel()
 		open { maxSide -> openSession(uri, getApplication<Application>().contentResolver, store, maxSide, settings.lastPreset(), captionTypeface) }
 	}
 
@@ -252,8 +298,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun resume() {
-		val id = (mutableState.value as? HomeState.Idle)?.resumable ?: return
-		open { maxSide -> openStoredSession(id, store, maxSide, captionTypeface = captionTypeface) }
+		val id = resumable(mutableState.value) ?: return
+		open(replaces = false) { maxSide -> openStoredSession(id, store, maxSide, captionTypeface = captionTypeface) }
 	}
 
 	fun close() {
@@ -447,12 +493,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val open = mutableState.value as? HomeState.Open ?: return
 		if (open.rebuild != RebuildState.Closed || open.detection != DetectionRun.NotRun) return
 		val source = store.sourceFile(open.sessionId)
+		val document = open.history?.current ?: return
 		mutableState.value = open.copy(rebuild = RebuildState.Reading, selected = null)
 		rebuildJob = viewModelScope.launch {
 			val review = runInterruptible(Dispatchers.Default) {
 				when (val decoded = SourceDecoder.decode(source)) {
 					is DecodeResult.Decoded -> try {
-						read(decoded.bitmap, person)
+						read(asEdited(decoded.bitmap, document), document, person)
 					} catch (failure: InterruptedException) {
 						throw failure
 					} catch (_: Exception) {
@@ -470,13 +517,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
+	/** How much of [area], in the edited image, lies under covers. A large cover is not a photo. */
+	private fun coveredShare(document: EditDocument, area: PixelRect): Float {
+		val mapping = contentMapping(document.sourceSize, document.crop, document.rotation)
+		val covered = document.redactions.sumOf { region ->
+			val r = mapping.toOutput(region.rect)
+			val width = minOf(r.right, area.right.toFloat()) - maxOf(r.left, area.left.toFloat())
+			val height = minOf(r.bottom, area.bottom.toFloat()) - maxOf(r.top, area.top.toFloat())
+			(width.coerceAtLeast(0f) * height.coerceAtLeast(0f)).toDouble()
+		}
+		return (covered / (area.width.toDouble() * area.height)).toFloat()
+	}
+
+	/** The screenshot as the user left it. Covered and cropped parts are gone before Rebuild reads a single pixel. */
+	private fun asEdited(source: Bitmap, document: EditDocument): Bitmap =
+		RenderExecutor.execute(planRender(document, RenderTarget.Preview(ImageSize(source.width, source.height), template = false)), source, captionTypeface)
+
 	/** Reads the screenshot both as a chat and, when it has a media region, as a feed post. */
-	private fun read(bitmap: Bitmap, person: String): RebuildState.Review {
+	private fun read(bitmap: Bitmap, document: EditDocument, person: String): RebuildState.Review {
 		val size = ImageSize(bitmap.width, bitmap.height)
 		val lines = ChatScanner(getApplication()).scan(bitmap)
 		val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
 		val media = MediaLocator.find(pixels, bitmap.width, bitmap.height)
-			?.takeIf { it.width.toLong() * it.height >= size.width.toLong() * size.height * MIN_MEDIA_SHARE }
+			?.takeIf { it.width.toLong() * it.height >= size.width.toLong() * size.height * MIN_MEDIA_SHARE && coveredShare(document, it) < MAX_COVERED_MEDIA }
 		val post = media?.let { rect ->
 			PostDraft(Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height), FeedReader.read(lines, rect, size).caption)
 		}
@@ -533,9 +596,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		rebuildJob?.cancel()
 		rebuildPreviewJob?.cancel()
 		detectionJob?.cancel()
-		deleteInBackground(open.sessionId)
 		SafeLog.info(LogEvent.REBUILD_APPLIED, review.transcript.items.size.toLong(), review.mode.ordinal.toLong())
-		open { maxSide ->
+		open(rebuilt = true) { maxSide ->
 			val png = ByteArrayOutputStream().use { out ->
 				draw(review).compress(Bitmap.CompressFormat.PNG, 100, out)
 				out.toByteArray()
@@ -619,15 +681,54 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		viewModelScope.launch(Dispatchers.IO) { settings.setLastPreset(preset) }
 	}
 
-	fun setStyle(style: Style) = edit { it.commit(EditCommand.SetStyle(style)).changedOrNull() }
+	fun setStyle(style: Style) {
+		updateOpen { it.copy(styleDraft = null) }
+		edit { it.commit(EditCommand.SetStyle(style)).changedOrNull() } ?: showCurrent()
+	}
 
-	fun setCropping(cropping: Boolean) {
+	/** Shows [style] without an undo step, while a slider moves or a caption is typed. [setStyle] ends it. */
+	fun previewStyle(style: Style) {
+		updateOpen { if (it.detection == DetectionRun.NotRun && !it.cropping) it.copy(styleDraft = style) else it }
+		showCurrent()
+	}
+
+	private fun showCurrent() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val document = open.history?.current ?: return
+		rerender(open.displayed(document), template = !open.cropping)
+	}
+
+	/** Starts cropping, or ends it and keeps the crop as one undo step. */
+	fun setCropping(cropping: Boolean) {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val history = open.history ?: return
 		if (open.cropping == cropping || open.detection != DetectionRun.NotRun) return
-		val next = open.copy(cropping = cropping, selected = null)
-		mutableState.value = next
-		rerender(next.displayed(document), template = !next.cropping)
+		if (cropping) {
+			mutableState.value = open.copy(cropping = true, selected = null, cropStart = history, styleDraft = null)
+			showCurrent()
+			return
+		}
+		val start = open.cropStart ?: history
+		val crop = history.current.crop
+		mutableState.value = open.copy(cropping = false, cropStart = null)
+		restore(start)
+		if (crop != start.current.crop) edit { it.commit(EditCommand.SetCrop(crop)).changedOrNull() } else showCurrent()
+	}
+
+	/** Leaves cropping with the crop from before. */
+	fun cancelCropping() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		val start = open.cropStart ?: return
+		mutableState.value = open.copy(cropping = false, cropStart = null)
+		restore(start)
+		showCurrent()
+	}
+
+	/** Puts an earlier history of this same session back. */
+	private fun restore(history: EditHistory) = updateOpen { open ->
+		val editing = open.session as? SessionState.Editing ?: return@updateOpen open
+		SessionWrites.scope.launch { store.writeDocument(editing.source.sessionId, DocumentCodec.encode(history.current)) }
+		open.copy(session = editing.copy(history = history))
 	}
 
 	private fun updateOpen(change: (HomeState.Open) -> HomeState.Open) {
@@ -635,12 +736,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		mutableState.value = change(open)
 	}
 
-	private fun edit(change: (EditHistory) -> EditHistory?) {
-		val open = mutableState.value as? HomeState.Open ?: return
-		if (open.detection != DetectionRun.NotRun) return
-		val history = open.history ?: return
-		val next = change(history) ?: return
+	private fun edit(change: (EditHistory) -> EditHistory?): EditHistory? {
+		val open = mutableState.value as? HomeState.Open ?: return null
+		if (open.detection != DetectionRun.NotRun) return null
+		val next = change(open.history ?: return null) ?: return null
 		applyHistory(open, next)
+		return next
 	}
 
 	private fun applyHistory(open: HomeState.Open, next: EditHistory) {
@@ -658,24 +759,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
+	private class Wanted(val displayed: EditDocument, val template: Boolean)
+
+	private var wanted: Wanted? = null
+	private var renderJob: Job? = null
+
+	/** Renders the newest request and drops the ones it overtakes, so dragging a slider never builds a queue. */
 	private fun rerender(displayed: EditDocument, template: Boolean) {
-		val base = (mutableState.value as? HomeState.Open)?.previews ?: return
-		viewModelScope.launch {
-			val started = System.nanoTime()
-			val previews = withContext(Dispatchers.Default) { base.rerender(displayed, template) }
-			SafeLog.info(LogEvent.PREVIEW_RENDERED, (System.nanoTime() - started) / 1_000_000, previews.rendered.width.toLong(), previews.rendered.height.toLong())
-			val current = mutableState.value as? HomeState.Open ?: return@launch
-			val document = current.history?.current ?: return@launch
-			// Only covers may have changed since the render started: they are drawn live, so the render is still current.
-			if (current.cropping == !template && current.displayed(document).withoutCovers() == displayed.withoutCovers()) mutableState.value = current.copy(previews = previews)
+		wanted = Wanted(displayed, template)
+		if (renderJob?.isActive == true) return
+		renderJob = viewModelScope.launch {
+			while (true) {
+				val next = wanted ?: break
+				wanted = null
+				val open = mutableState.value as? HomeState.Open ?: break
+				val started = System.nanoTime()
+				val previews = withContext(Dispatchers.Default) { open.previews.rerender(next.displayed, next.template) }
+				SafeLog.info(LogEvent.PREVIEW_RENDERED, (System.nanoTime() - started) / 1_000_000, previews.rendered.width.toLong(), previews.rendered.height.toLong())
+				updateOpen { current ->
+					val document = current.history?.current
+					// The canvas draws covers at the geometry of the preview it has, so an overtaken style may show in between.
+					val sameView = current.sessionId == open.sessionId && current.cropping == !next.template && document != null &&
+						current.displayed(document).withoutCovers().copy(style = next.displayed.style) == next.displayed.withoutCovers()
+					if (sameView) current.copy(previews = previews) else current
+				}
+			}
 		}
 	}
 
 	private fun HistoryOutcome.changedOrNull(): EditHistory? = (this as? HistoryOutcome.Changed)?.history
 
+	/** A part of the exported file at full resolution, for looking closely. */
+	suspend fun exportDetail(artifact: ExportArtifact, part: PixelRect): Bitmap? =
+		withContext(Dispatchers.IO) { exportRegion(store.exportFile(artifact), part) }
+
 	fun shareIntent(context: Context, artifact: ExportArtifact): Intent = shareIntent(context, store, artifact)
 
-	private fun open(block: (Int) -> OpenResult) {
+	/**
+	 * Opens an image. The edit it replaces is deleted only once the new one is open, and comes back when it cannot be.
+	 */
+	private fun open(replaces: Boolean = true, rebuilt: Boolean = false, block: (Int) -> OpenResult) {
+		val before = mutableState.value
 		mutableState.value = HomeState.Importing
 		val metrics = getApplication<Application>().resources.displayMetrics
 		val previewMaxSide = maxOf(metrics.widthPixels, metrics.heightPixels)
@@ -685,11 +809,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				is OpenResult.Opened -> {
 					val size = result.editing.source.size
 					SafeLog.info(LogEvent.IMPORT_OPENED, size.width.toLong(), size.height.toLong(), result.editing.source.byteLength)
-					HomeState.Open(result.editing, result.previews)
+					if (replaces) resumable(before)?.let(::deleteInBackground)
+					val document = result.editing.history.current
+					// A rebuilt image has no edit yet, but it is not in the gallery either, so it is stored as one.
+					if (rebuilt) SessionWrites.scope.launch { store.writeDocument(result.editing.source.sessionId, DocumentCodec.encode(document)) }
+					HomeState.Open(result.editing, result.previews, rebuilt = rebuilt)
 				}
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())
-					HomeState.Failed(result.reason)
+					when {
+						before is HomeState.Open -> before.copy(exportFailure = result.reason, rebuild = RebuildState.Closed)
+						!replaces -> HomeState.Failed(result.reason)
+						else -> HomeState.Failed(result.reason, resumable(before), (before as? HomeState.Idle)?.thumbnail ?: (before as? HomeState.Failed)?.thumbnail)
+					}
 				}
 			}
 		}
@@ -704,3 +836,6 @@ private const val THUMBNAIL_SIDE = 480
 
 /** A media region must cover this share of the screenshot before the screenshot is read as a post. */
 private const val MIN_MEDIA_SHARE = 0.2
+
+/** Past this share of covers a media region is mostly covers. */
+private const val MAX_COVERED_MEDIA = 0.5f

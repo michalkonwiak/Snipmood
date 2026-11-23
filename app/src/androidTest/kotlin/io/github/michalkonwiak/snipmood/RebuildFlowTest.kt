@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -155,6 +156,37 @@ class RebuildFlowTest {
 			waitFor("Rebuild")
 			val source = BitmapFactory.decodeFile(File(sessions.listFiles()!!.single { it.name != originalSession.name }, "source").path)
 			assertEquals(0xFFF4F4F2.toInt(), source.getPixel(4, 4))
+		}
+	}
+
+	@Test
+	fun coveredTextNeverReachesTheRebuild() {
+		val intent = Intent(Intent.ACTION_SEND)
+			.setClass(context, MainActivity::class.java)
+			.setType("image/png")
+			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("settings.png"))
+			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		ActivityScenario.launch<MainActivity>(intent).use {
+			waitFor("Rebuild")
+			// A cover over the middle of the screenshot hides some rows and leaves others.
+			val canvas = compose.onNodeWithContentDescription("Imported screenshot")
+			canvas.runCustomAction("Add cover")
+			compose.waitForIdle()
+			repeat(20) { compose.runOnIdle { compose.onNodeWithContentDescription("Imported screenshot").runCustomAction("Make cover bigger") } }
+			compose.waitForIdle()
+			val document = sessions.walkTopDown().first { it.name == "document.json" }
+			compose.waitUntil(5_000) { document.isFile }
+			Thread.sleep(500)
+			val decoded = io.github.michalkonwiak.snipmood.core.DocumentCodec.decode(document.readText()) as io.github.michalkonwiak.snipmood.core.DocumentDecoding.Decoded
+			val rect = decoded.document.redactions.single().rect
+			// Row i of the fixture spans 320 + 200 i to 490 + 200 i.
+			val rows = listOf("Display", "Battery", "Privacy", "Storage", "About phone")
+			val covered = rows.filterIndexed { i, _ -> 320 + 200 * i >= rect.top && 490 + 200 * i <= rect.bottom }
+			assertTrue("the cover $rect hides no row", covered.isNotEmpty() && covered.size < rows.size)
+			compose.onNodeWithText("Rebuild").performClick()
+			waitFor("Use this image")
+			for (row in covered) assertTrue("$row came back", compose.onAllNodesWithText(row, substring = true).fetchSemanticsNodes().isEmpty())
+			assertTrue(compose.onAllNodesWithText("Display", substring = true).fetchSemanticsNodes().isNotEmpty())
 		}
 	}
 }

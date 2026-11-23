@@ -14,6 +14,32 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import io.github.michalkonwiak.snipmood.core.Place
+import io.github.michalkonwiak.snipmood.core.placeOf
+import io.github.michalkonwiak.snipmood.core.visibleHandles
+import io.github.michalkonwiak.snipmood.ui.IconAction
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.TonalButton
+import io.github.michalkonwiak.snipmood.ui.ZoomControls
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -112,13 +138,15 @@ fun EditorCanvas(
 	findings: List<DetectionFinding> = emptyList(),
 	focusedFinding: FindingId? = null,
 	/** The covers drawn over the preview (ADR-0009). In crop mode [document] holds only the crop rect, so they differ. */
+	menu: Boolean = false,
+	onMenuClose: () -> Unit = {},
 	covers: List<RedactionRegion> = if (dimOutsideSelection) emptyList() else document.redactions,
 ) {
 	val frame = editorFrame(document, template)
 	val content = frame.size
 	val image = remember(rendered) { rendered.asImageBitmap() }
 	val density = LocalDensity.current
-	val rules = remember(density) { with(density) { GestureRules(handleRadius = 24.dp.toPx(), tapSlop = 8.dp.toPx(), minSize = 16.dp.toPx()) } }
+	val rules = remember(density) { with(density) { GestureRules(handleRadius = 24.dp.toPx(), tapSlop = 8.dp.toPx(), minSize = 16.dp.toPx(), thinSide = 36.dp.toPx(), edgeRoom = 64.dp.toPx()) } }
 	val haptics = LocalHapticFeedback.current
 	var viewport by remember { mutableStateOf<ViewportSize?>(null) }
 	// Touch handling starts once and lives on, so the view is one state object that never gets replaced. Keying it on the
@@ -199,7 +227,8 @@ fun EditorCanvas(
 	val coversLabel = pluralStringResource(R.plurals.cover_count, document.redactions.size, document.redactions.size)
 	val addLabel = stringResource(R.string.action_add_cover)
 	val nudgeLabels = Nudge.entries.associateWith { stringResource(it.label()) }
-	val selectLabels = List(document.redactions.size) { stringResource(R.string.action_select_cover, it + 1, document.redactions.size) }
+	val places = document.redactions.map { placeName(document.placeOf(it.rect)) }
+	val selectLabels = document.redactions.indices.map { stringResource(R.string.action_select_cover, it + 1, places[it]) }
 	val selectedRegion = document.redactions.firstOrNull { it.id == selected }
 	val actions = buildList {
 		if (coverActions) {
@@ -331,26 +360,129 @@ fun EditorCanvas(
 			focus?.rect?.intersect(visible)?.let { dimOutside(projection, it, t) }
 			for (finding in findings) finding.rect.intersect(visible)?.let { drawFinding(projection, it, finding.id == focusedFinding) }
 			val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
-			if (outlined != null && !dropping) drawSelection(projection, outlined)
+			if (outlined != null && !dropping) drawSelection(projection, outlined, rules)
 			// The finger hides the edge it is placing, so a magnifier shows it above the finger.
 			if ((g is Gesture.Draw || g is Gesture.Resize) && !g.isTap(rules)) drawMagnifier(Offset(g.currentView.x, g.currentView.y)) { scene() }
 			if (g is Gesture.Move && trash != null && !g.isTap(rules)) drawTrash(trash, dropping)
 		}
-		val zoomed = (view()?.zoom ?: 1f) > 1.05f
-		if (zoomed) {
+		if (coverActions && (view()?.zoom ?: 1f) > 1.05f) {
 			// Back to the whole image in one tap; a double tap on the image does the same.
-			Surface(
-				onClick = { animateZoom(1f, ViewPoint((viewport?.width ?: 0f) / 2f, (viewport?.height ?: 0f) / 2f)) },
-				modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-				shape = MaterialTheme.shapes.small,
-				color = Color(0xE6151515),
-				contentColor = Color.White,
-			) {
-				Text(stringResource(R.string.zoom_fit), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
-			}
+			CanvasChip(Icons.Fit, stringResource(R.string.zoom_fit), Modifier.align(Alignment.TopEnd)) { view()?.let { animateZoom(1f, it.middle()) } }
+		}
+		if (menu && coverActions) {
+			CanvasMenu(
+				document = document,
+				selected = selected,
+				names = selectLabels,
+				zoom = view()?.zoom ?: 1f,
+				onZoom = { target -> view()?.let { animateZoom(target, it.middle()) } },
+				fill = fill,
+				onGesture = onGesture,
+				onDismiss = onMenuClose,
+			)
 		}
 	}
 }
+
+private fun ViewTransform.middle() = ViewPoint(viewport.width / 2f, viewport.height / 2f)
+
+@Composable
+private fun CanvasChip(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+	Surface(onClick = onClick, modifier = modifier.padding(8.dp).size(48.dp).padding(3.dp), shape = CircleShape, color = Color(0xD9101010), contentColor = Color.White) {
+		Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp)) }
+	}
+}
+
+/** Where a cover is, in words. */
+@Composable
+private fun placeName(place: Place): String = stringResource(
+	when (place.down) {
+		-1 -> R.string.place_top
+		1 -> R.string.place_bottom
+		else -> R.string.place_middle
+	},
+) + stringResource(
+	when (place.across) {
+		-1 -> R.string.place_left
+		1 -> R.string.place_right
+		else -> R.string.place_center
+	},
+)
+
+/** Everything the canvas does with a finger, as buttons: zoom, pick a cover by its place, move, resize, add, delete. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CanvasMenu(
+	document: EditDocument,
+	selected: RegionId?,
+	names: List<String>,
+	zoom: Float,
+	onZoom: (Float) -> Unit,
+	fill: OpaqueColor,
+	onGesture: (GestureResult) -> Unit,
+	onDismiss: () -> Unit,
+) {
+	ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, scrimColor = Color.Black.copy(alpha = 0.2f)) {
+		Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+			Text(stringResource(R.string.canvas_menu), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+			Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+				Text(stringResource(R.string.zoom_level, (zoom * 100).roundToInt()), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+				ZoomControls(zoom, onZoom)
+			}
+			document.redactions.forEachIndexed { index, region ->
+				val chosen = region.id == selected
+				Row(
+					Modifier
+						.fillMaxWidth()
+						.clip(MaterialTheme.shapes.medium)
+						.background(if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+						.selectable(selected = chosen, role = Role.RadioButton) { onGesture(GestureResult.Select(region.id)) }
+						.heightIn(min = 52.dp)
+						.padding(horizontal = 16.dp, vertical = 10.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Text(
+						names[index],
+						style = MaterialTheme.typography.titleSmall,
+						color = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+					)
+				}
+			}
+			document.redactions.firstOrNull { it.id == selected }?.let { region ->
+				FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+					for ((nudge, icon) in nudgeIcons) {
+						IconAction(icon, stringResource(nudge.label()), { document.nudged(region.rect, nudge)?.let { onGesture(GestureResult.Command(EditCommand.UpdateRegion(region.id, it))) } })
+					}
+				}
+				TonalButton(
+					stringResource(R.string.delete_cover),
+					{ onGesture(GestureResult.Command(EditCommand.RemoveRegion(region.id))) },
+					Modifier.fillMaxWidth(),
+					icon = Icons.Trash,
+					color = MaterialTheme.colorScheme.error,
+				)
+			}
+			TonalButton(
+				stringResource(R.string.action_add_cover),
+				{
+					val id = RegionId.random()
+					onGesture(GestureResult.Command(EditCommand.AddRegion(id, document.centeredCoverRect(), RedactionMethod.SolidFill(fill)), select = id))
+				},
+				Modifier.fillMaxWidth(),
+				icon = Icons.Plus,
+			)
+		}
+	}
+}
+
+private val nudgeIcons = listOf(
+	Nudge.LEFT to Icons.Previous,
+	Nudge.UP to Icons.Up,
+	Nudge.DOWN to Icons.Down,
+	Nudge.RIGHT to Icons.Next,
+	Nudge.SHRINK to Icons.Minus,
+	Nudge.GROW to Icons.Plus,
+)
 
 private fun Nudge.label(): Int = when (this) {
 	Nudge.UP -> R.string.action_move_up
@@ -455,22 +587,14 @@ private fun DrawScope.drawCover(projection: EditorProjection, rect: PixelRect, f
 	drawRect(fill, offset, size)
 }
 
-/**
- * A two-tone outline that shows on any image, with a round handle at each corner. The handles on the edges appear once
- * there is room for them, so they never hide a small cover. All of them can be grabbed either way.
- */
-private fun DrawScope.drawSelection(projection: EditorProjection, rect: PixelRect) {
+/** A two-tone outline that shows on any image, with the handles this cover has at its size on screen. */
+private fun DrawScope.drawSelection(projection: EditorProjection, rect: PixelRect, rules: GestureRules) {
 	val (offset, size) = viewportRect(projection, rect)
 	drawRect(Color.Black, offset, size, style = Stroke(3.dp.toPx()))
 	drawRect(Color.White, offset, size, style = Stroke(1.5.dp.toPx()))
-	val room = 64.dp.toPx()
-	for (handle in Handle.entries) {
+	for (handle in visibleHandles(rect, projection, rules)) {
 		val p = projection.toViewport(handlePoint(rect, handle))
-		val corner = handle.x != 0 && handle.y != 0
-		// A quarter turn swaps which side an edge handle sits on, so compare with the edge's own length on screen.
-		val along = if ((handle.y != 0) == (projection.mapping.rotation.degrees % 180 == 0)) size.width else size.height
-		if (!corner && along < room) continue
-		val radius = if (corner) 6.5.dp.toPx() else 4.5.dp.toPx()
+		val radius = if (handle.x != 0 && handle.y != 0) 6.5.dp.toPx() else 4.5.dp.toPx()
 		drawCircle(Color.Black.copy(alpha = 0.55f), radius + 1.5.dp.toPx(), Offset(p.x, p.y))
 		drawCircle(Color.White, radius, Offset(p.x, p.y))
 	}

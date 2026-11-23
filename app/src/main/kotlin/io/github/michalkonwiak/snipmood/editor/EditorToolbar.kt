@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -21,9 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +66,8 @@ data class EditorActions(
 	val onResetCrop: () -> Unit = {},
 	val onPreset: (PresetId) -> Unit = {},
 	val onStyle: (Style) -> Unit = {},
+	val onPreviewStyle: (Style) -> Unit = {},
+	val onCancelCrop: () -> Unit = {},
 	val onShowExport: (Boolean) -> Unit = {},
 	val onCancelExport: () -> Unit = {},
 	val onSave: () -> Unit = {},
@@ -126,14 +127,16 @@ fun EditorToolbar(state: HomeState.Open, history: EditHistory, actions: EditorAc
 					EditorPanel.COVER -> CoverPanel(state, actions)
 					EditorPanel.FORMAT -> FormatPanel(history.current.preset, actions)
 					EditorPanel.BACKGROUND -> BackgroundPanel(style, actions.onStyle)
-					EditorPanel.FRAME -> FramePanel(style, actions.onStyle)
-					EditorPanel.CAPTION -> CaptionField(style, actions.onStyle)
+					EditorPanel.FRAME -> FramePanel(style, actions.onPreviewStyle, actions.onStyle)
+					EditorPanel.CAPTION -> CaptionField(style, actions.onPreviewStyle, actions.onStyle)
 				}
 			}
 		}
 		if (!state.cropping) {
-			Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).selectableGroup()) {
-				for (option in EditorPanel.entries) DockItem(option, option == panel, Modifier.weight(1f)) { panel = option }
+			// Large text keeps its size: the dock scrolls sideways instead of squeezing five labels into the width.
+			val large = LocalDensity.current.fontScale > 1.25f
+			Row((if (large) Modifier.horizontalScroll(rememberScrollState()) else Modifier).fillMaxWidth().padding(vertical = 4.dp).selectableGroup()) {
+				for (option in EditorPanel.entries) DockItem(option, option == panel, if (large) Modifier.widthIn(min = 104.dp) else Modifier.weight(1f)) { panel = option }
 			}
 		}
 	}
@@ -157,16 +160,13 @@ private fun DockItem(panel: EditorPanel, chosen: Boolean, modifier: Modifier, on
 		) {
 			Icon(panel.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = if (chosen) colors.onPrimary else colors.onSurfaceVariant)
 		}
-		// Five labels share the width, so past a point larger text would run them into each other.
-		val density = LocalDensity.current
-		CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.25f))) {
-			Text(
-				stringResource(panel.label),
-				style = MaterialTheme.typography.labelSmall,
-				color = if (chosen) colors.onSurface else colors.onSurfaceVariant,
-				maxLines = 1,
-			)
-		}
+		Text(
+			stringResource(panel.label),
+			style = MaterialTheme.typography.labelSmall,
+			color = if (chosen) colors.onSurface else colors.onSurfaceVariant,
+			maxLines = 1,
+			modifier = Modifier.padding(horizontal = 4.dp),
+		)
 	}
 }
 

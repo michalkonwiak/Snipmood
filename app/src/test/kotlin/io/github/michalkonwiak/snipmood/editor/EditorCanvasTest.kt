@@ -13,6 +13,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -143,10 +144,10 @@ class EditorCanvasTest {
 		compose.waitForIdle()
 		assertTrue(zoomState(), zoomState().startsWith("Zoom 250%"))
 		assertTrue("a double tap never edits: $results", results.none { it is GestureResult.Command })
-		compose.onNodeWithText("Fit to screen").performClick()
+		compose.onNodeWithContentDescription("Fit to screen").performClick()
 		compose.waitForIdle()
 		assertTrue(zoomState(), zoomState().startsWith("Zoom 100%"))
-		assertEquals(0, compose.onAllNodesWithText("Fit to screen").fetchSemanticsNodes().size)
+		assertEquals(0, compose.onAllNodesWithContentDescription("Fit to screen").fetchSemanticsNodes().size)
 	}
 
 	@Test
@@ -260,7 +261,7 @@ class EditorCanvasTest {
 	fun moveActionsAppearOnlyWithASelection() {
 		show(selected = null)
 		val labels = node().fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
-		assertEquals(listOf("Add cover", "Select cover 1 of 1"), labels)
+		assertEquals(listOf("Add cover", "Cover 1, top left"), labels)
 	}
 }
 

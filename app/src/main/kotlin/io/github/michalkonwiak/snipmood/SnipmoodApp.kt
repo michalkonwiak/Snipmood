@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
 import io.github.michalkonwiak.snipmood.core.DetectionRun
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
+import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.UserDecision
 import io.github.michalkonwiak.snipmood.core.asCropEditing
@@ -134,11 +135,26 @@ fun SnipmoodApp(
 	settingsVisible: Boolean = false,
 	settings: SettingsActions = SettingsActions(),
 	onLeave: () -> Unit = {},
+	exportDetail: suspend (ExportArtifact, PixelRect) -> Bitmap? = { _, _ -> null },
+	replacing: Boolean = false,
+	onReplace: () -> Unit = {},
+	onKeepEdit: () -> Unit = {},
 ) {
 	SnipmoodTheme(appearance) {
 		val colors = MaterialTheme.colorScheme
 		Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
 			Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+				if (replacing && !firstRunVisible) {
+					ChoiceDialog(
+						title = stringResource(R.string.replace_title),
+						body = stringResource(R.string.replace_body),
+						primary = stringResource(R.string.replace_keep),
+						secondary = stringResource(R.string.replace_open),
+						onPrimary = onKeepEdit,
+						onSecondary = onReplace,
+						onDismiss = onKeepEdit,
+					)
+				}
 				AnimatedContent(
 					targetState = screenOf(firstRunVisible, settingsVisible, identity, state),
 					contentKey = { it::class },
@@ -158,6 +174,8 @@ fun SnipmoodApp(
 								onShare = { onShare(screen.session.artifact) },
 								onSave = editor.onSave,
 								onSaveAsFile = editor.onSaveAsFile,
+								full = screen.session.artifact.size,
+								detail = { exportDetail(screen.session.artifact, it) },
 							)
 							is Screen.Editor -> EditorScreen(screen.state, editor, onClose, onLeave, onExport, identityActions.open)
 							is Screen.Home -> HomeScreen(screen.state, onPickScreenshot, onResume, settings.open)
@@ -172,7 +190,8 @@ fun SnipmoodApp(
 @Composable
 private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Unit, onSettings: () -> Unit) {
 	val busy = state == HomeState.Starting || state == HomeState.Importing
-	val idle = state as? HomeState.Idle
+	val resumable = (state as? HomeState.Idle)?.resumable ?: (state as? HomeState.Failed)?.resumable
+	val thumbnail = (state as? HomeState.Idle)?.thumbnail ?: (state as? HomeState.Failed)?.thumbnail
 	Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
 		Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
 			Wordmark(Modifier.weight(1f))
@@ -184,18 +203,18 @@ private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Uni
 				if (roomy) {
 					Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
 						when {
-							idle?.resumable != null -> Resume(idle.thumbnail, onResume)
+							resumable != null -> Resume(thumbnail, onResume)
 							state is HomeState.Starting -> Unit
 							else -> CoverScene(active = true, Modifier.widthIn(max = 420.dp))
 						}
 					}
 				}
 				Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-					if (idle?.resumable == null || !roomy) {
+					if (resumable == null || !roomy) {
 						Text(stringResource(R.string.home_title), style = MaterialTheme.typography.displayMedium, modifier = Modifier.semantics { heading() })
 					}
 					Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-					if (!roomy && idle?.resumable != null) TonalButton(stringResource(R.string.continue_editing), onResume, Modifier.fillMaxWidth())
+					if (!roomy && resumable != null) TonalButton(stringResource(R.string.continue_editing), onResume, Modifier.fillMaxWidth())
 					if (state is HomeState.Failed) {
 						Notice(
 							Icons.Info,
@@ -271,6 +290,7 @@ private fun EditorScreen(
 	val pending = (state.detection as? DetectionRun.Completed)?.findings.orEmpty().filter { it.decision == UserDecision.Pending }
 	var findingIndex by rememberSaveable { mutableIntStateOf(0) }
 	var confirmClose by rememberSaveable { mutableStateOf(false) }
+	var canvasMenu by rememberSaveable { mutableStateOf(false) }
 	var confirmLeaveReview by rememberSaveable { mutableStateOf(false) }
 	val leaveReview = { if (pending.isEmpty()) editor.onCloseDetection() else confirmLeaveReview = true }
 	val focusedIndex = findingIndex.coerceAtMost((pending.size - 1).coerceAtLeast(0))
@@ -281,9 +301,9 @@ private fun EditorScreen(
 	val history = state.history
 	val exporting = state.session is SessionState.Exporting
 	// Nothing to lose without an edit, so closing asks only when there is one.
-	val close = { if (history != null && history.current.revision > 0) confirmClose = true else onClose() }
+	val close = { if (state.worthKeeping) confirmClose = true else onClose() }
 	BackHandler(enabled = !reviewing && !exporting, onBack = close)
-	BackHandler(enabled = state.cropping) { editor.onCropping(false) }
+	BackHandler(enabled = state.cropping, onBack = editor.onCancelCrop)
 	BackHandler(enabled = reviewing, onBack = leaveReview)
 	BackHandler(enabled = exporting, onBack = editor.onCancelExport)
 	BackHandler(enabled = state.rebuild != RebuildState.Closed, onBack = editor.onCloseRebuild)
@@ -340,12 +360,13 @@ private fun EditorScreen(
 				stringResource(if (running) R.string.cancel_export else R.string.smart_hide_done),
 				leaveReview,
 			)
-			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), { editor.onCropping(false) })
+			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), editor.onCancelCrop)
 			else -> Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
 				IconAction(Icons.Close, stringResource(R.string.close_screenshot), close)
 				Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
 					IconAction(Icons.Undo, stringResource(R.string.undo), editor.onUndo, enabled = history?.canUndo == true)
 					IconAction(Icons.Redo, stringResource(R.string.redo), editor.onRedo, enabled = history?.canRedo == true)
+					IconAction(Icons.Adjust, stringResource(R.string.canvas_menu), { canvasMenu = true }, enabled = history != null)
 				}
 				when (state.session) {
 					is SessionState.Exported -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
@@ -369,7 +390,12 @@ private fun EditorScreen(
 			}
 			return@Column
 		}
-		val document = history.current
+		// Covers are drawn over the preview that is on screen, so both use the geometry it was rendered with.
+		val document = if (state.cropping) {
+			history.current
+		} else {
+			state.previews.shown.let { history.current.copy(crop = it.crop, rotation = it.rotation, preset = it.preset, style = it.style) }
+		}
 		state.exportFailure?.let { reason ->
 			Notice(
 				Icons.Info,
@@ -397,6 +423,8 @@ private fun EditorScreen(
 						editingEnabled = !reviewing,
 						findings = pending,
 						covers = document.redactions,
+						menu = canvasMenu,
+						onMenuClose = { canvasMenu = false },
 						focusedFinding = pending.getOrNull(focusedIndex)?.id,
 					)
 					AnimatedHint(

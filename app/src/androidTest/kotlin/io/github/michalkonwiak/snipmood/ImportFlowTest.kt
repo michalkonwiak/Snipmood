@@ -11,6 +11,10 @@ import android.provider.MediaStore
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
@@ -26,6 +30,7 @@ import androidx.test.filters.SdkSuppress
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -111,6 +116,70 @@ class ImportFlowTest {
 			compose.onNodeWithText("Discard").performClick()
 			compose.waitUntil(5_000) { sessionsDir.listFiles().orEmpty().isEmpty() }
 			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Continue editing") == 0 }
+		}
+	}
+
+	@Test
+	fun aNewScreenshotAsksBeforeItReplacesAnEditAndABrokenOneReplacesNothing() {
+		val (uri, _) = insertImage()
+		ActivityScenario.launch<MainActivity>(shareIntent(uri)).use {
+			waitForImport()
+			compose.onNodeWithContentDescription("Imported screenshot").runCustomAction("Add cover")
+			compose.waitForIdle()
+			val edited = sessionsDir.listFiles()!!.single().name
+			fun share(target: Uri) = context.startActivity(shareIntent(target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+
+			share(FixtureProvider.uri("green-300x600.png"))
+			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Keep my edit") == 1 }
+			compose.onNodeWithText("Keep my edit").performClick()
+			compose.waitForIdle()
+			assertEquals(listOf(edited), sessionsDir.listFiles()!!.map { it.name })
+
+			share(Uri.parse("content://io.github.michalkonwiak.snipmood.missing/none.png"))
+			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Open the new one") == 1 }
+			compose.onNodeWithText("Open the new one").performClick()
+			waitForImport()
+			assertTrue(sessionsDir.listFiles()!!.any { it.name == edited })
+
+			share(FixtureProvider.uri("green-300x600.png"))
+			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Open the new one") == 1 }
+			compose.onNodeWithText("Open the new one").performClick()
+			waitForImport()
+			compose.waitUntil(5_000) { sessionsDir.listFiles()!!.none { it.name == edited } }
+		}
+	}
+
+	@Test
+	fun leavingCropWithoutFinishingKeepsTheOldCrop() {
+		ActivityScenario.launch<MainActivity>(shareIntent(FixtureProvider.uri("white-540x1200.png"))).use {
+			waitForImport()
+			compose.onNodeWithText("Format").performClick()
+			compose.onNodeWithText("Crop").performClick()
+			compose.waitForIdle()
+			dragTheBottomRightCorner()
+			compose.waitForIdle()
+			compose.onNodeWithText("Reset crop").assertIsEnabled()
+			compose.onNodeWithContentDescription("Close crop").performClick()
+			compose.waitForIdle()
+			compose.onNodeWithText("Crop").performClick()
+			compose.waitForIdle()
+			compose.onNodeWithText("Reset crop").assertIsNotEnabled()
+			dragTheBottomRightCorner()
+			compose.waitForIdle()
+			compose.onNodeWithText("Done").performClick()
+			compose.waitForIdle()
+			// The whole crop is one undo step.
+			compose.onNodeWithContentDescription("Undo").assertIsEnabled().performClick()
+			compose.waitForIdle()
+			compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
+		}
+	}
+
+	/** The 540 by 1200 image fills the crop canvas's height. */
+	private fun dragTheBottomRightCorner() {
+		compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
+			val corner = androidx.compose.ui.geometry.Offset(width / 2f + height * 0.225f - 4f, height - 4f)
+			swipe(corner, corner - androidx.compose.ui.geometry.Offset(120f, 300f), 400)
 		}
 	}
 

@@ -1,5 +1,19 @@
 package io.github.michalkonwiak.snipmood.core
 
+/** Where something is in the picture as the user sees it, in thirds: -1, 0, or 1 across and down. */
+data class Place(val across: Int, val down: Int)
+
+fun EditDocument.placeOf(rect: PixelRect): Place {
+	val content = contentSize(sourceSize, crop, rotation)
+	val area = contentMapping(sourceSize, crop, rotation).toOutput(rect)
+	fun third(middle: Float, length: Int) = when {
+		middle < length / 3f -> -1
+		middle > length * 2 / 3f -> 1
+		else -> 0
+	}
+	return Place(third((area.left + area.right) / 2f, content.width), third((area.top + area.bottom) / 2f, content.height))
+}
+
 enum class Nudge { UP, DOWN, LEFT, RIGHT, GROW, SHRINK }
 
 fun EditDocument.centeredCoverRect(): PixelRect {

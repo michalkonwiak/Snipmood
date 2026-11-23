@@ -201,6 +201,14 @@ class DesignGalleryTest {
 	}
 
 	@Test
+	fun canvasMenu() {
+		show(editor(), Appearance.LIGHT)
+		compose.onNodeWithContentDescription("Zakrycia i powiększenie").performClick()
+		compose.waitForIdle()
+		com.github.takahirom.roborazzi.captureScreenRoboImage("src/test/snapshots/design/EditorMenuLight.png")
+	}
+
+	@Test
 	fun closeDialog() = dialog("DialogCloseLight", Appearance.LIGHT) {
 		ChoiceDialog("Zostawić ten zrzut?", "Możesz do niego wrócić ze strony głównej.", "Zachowaj na później", "Odrzuć", {}, {}, {})
 	}

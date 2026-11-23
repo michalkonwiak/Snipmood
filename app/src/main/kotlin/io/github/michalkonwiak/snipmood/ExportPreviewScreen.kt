@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.michalkonwiak.snipmood.core.ImageSize
+import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.Notice
 import io.github.michalkonwiak.snipmood.ui.PrimaryButton
@@ -40,6 +42,8 @@ fun ExportPreviewScreen(
 	onShare: () -> Unit,
 	onSave: () -> Unit,
 	onSaveAsFile: () -> Unit,
+	full: ImageSize = ImageSize(exported.width, exported.height),
+	detail: suspend (PixelRect) -> Bitmap? = { null },
 ) {
 	BackHandler(onBack = onBack)
 	val image = remember(exported) { exported.asImageBitmap() }
@@ -52,6 +56,8 @@ fun ExportPreviewScreen(
 					image,
 					stringResource(R.string.export_preview_image),
 					viewport.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow),
+					full,
+					detail,
 				)
 			},
 			controls = { panel ->

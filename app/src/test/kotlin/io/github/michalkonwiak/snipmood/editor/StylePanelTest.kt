@@ -34,8 +34,8 @@ class StylePanelTest {
 			androidx.compose.foundation.layout.Column {
 				FormatPanel(PresetId.STORY_9_16, EditorActions(onPreset = { presets += it }))
 				BackgroundPanel(style) { styles += it }
-				FramePanel(style) { styles += it }
-				CaptionField(style) { styles += it }
+				FramePanel(style, {}) { styles += it }
+				CaptionField(style, {}) { styles += it }
 			}
 		}
 	}

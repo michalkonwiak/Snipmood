@@ -209,7 +209,7 @@ class DrawAndExportTest {
 			assertSolidCover(output, defaultPlacement(ImageSize(540, 1200), preset = PresetId.SQUARE_1_1))
 		}
 		exportsDir.deleteRecursively()
-		openWhiteScreenshot {
+		openWhiteScreenshot(replacing = true) {
 			val output = export()
 			assertEquals(1080, output.height)
 		}
@@ -262,12 +262,16 @@ class DrawAndExportTest {
 		}
 	}
 
-	private fun openWhiteScreenshot(body: () -> Unit) {
+	private fun openWhiteScreenshot(replacing: Boolean = false, body: () -> Unit) {
 		val share = Intent(Intent.ACTION_SEND)
 			.setClass(context, MainActivity::class.java)
 			.setType("image/png")
 			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("white-540x1200.png"))
 		ActivityScenario.launch<MainActivity>(share).use {
+			if (replacing) {
+				compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithTextCount("Open the new one") == 1 }
+				compose.onNodeWithText("Open the new one").performClick()
+			}
 			compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1 }
 			body()
 		}

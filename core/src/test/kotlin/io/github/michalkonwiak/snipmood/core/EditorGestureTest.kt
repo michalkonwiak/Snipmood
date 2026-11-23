@@ -265,4 +265,30 @@ class EditorGestureTest {
 		assertEquals(before.left + 36, after.left)
 		assertEquals(before.top, after.top)
 	}
+
+	@Test
+	fun `a thin cover has one grip, and only drawn handles can be grabbed`() {
+		val rules = rules.copy(thinSide = 36f, edgeRoom = 64f)
+		val thin = RedactionRegion(a, rect(100, 200, 500, 240), RedactionMethod.SolidFill(fill))
+		val document = doc.copy(redactions = listOf(thin))
+		assertEquals(listOf(Handle.BOTTOM_RIGHT), visibleHandles(thin.rect, transform, rules))
+		assertTrue(beginGesture(document, a, transform, ViewPoint(50f, 95f), rules) is Gesture.Draw)
+		assertEquals(Handle.BOTTOM_RIGHT, (beginGesture(document, a, transform, ViewPoint(255f, 125f), rules) as Gesture.Resize).handle)
+		// 200 by 50 px on screen: corners, and the long edges only.
+		val wide = rect(100, 200, 500, 300)
+		assertEquals(setOf(Handle.TOP_LEFT, Handle.TOP, Handle.TOP_RIGHT, Handle.BOTTOM_RIGHT, Handle.BOTTOM, Handle.BOTTOM_LEFT), visibleHandles(wide, transform, rules).toSet())
+		// On a quarter turn the grip is still the one at the bottom right of the screen.
+		val turned = visibleHandles(rect(100, 200, 120, 600), rotated, rules).single()
+		val at = rotated.toViewport(handlePoint(rect(100, 200, 120, 600), turned))
+		val area = rotated.viewportOf(rect(100, 200, 120, 600))
+		assertEquals(area.right, at.x, 1f)
+		assertEquals(area.bottom, at.y, 1f)
+	}
+
+	@Test
+	fun `the place of a cover follows what the user sees`() {
+		assertEquals(Place(-1, -1), doc.placeOf(rect(0, 0, 100, 100)))
+		assertEquals(Place(0, 1), doc.placeOf(rect(450, 1800, 550, 1900)))
+		assertEquals(Place(1, -1), doc.copy(rotation = QuarterTurn.R90).placeOf(rect(0, 0, 100, 100)))
+	}
 }

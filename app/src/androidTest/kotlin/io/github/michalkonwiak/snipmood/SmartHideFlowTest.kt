@@ -70,9 +70,12 @@ class SmartHideFlowTest {
 			compose.onNodeWithText("1 of 3").assertIsDisplayed()
 			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Reject").performScrollTo().performClick()
-			compose.onNodeWithText("Accept all high-confidence").performScrollTo().performClick()
+			compose.onNodeWithText("most likely", substring = true).performScrollTo().performClick()
 			compose.onNodeWithText("Link").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithContentDescription("Finish review").performClick()
+			// One suggestion is left, and the app says so before it lets it go.
+			compose.onNodeWithText("1 suggestion stays uncovered").assertIsDisplayed()
+			click("Leave uncovered")
 			val previousPaths = exportedFiles().toSet()
 			click("Export")
 			val updated = readNewExport(previousPaths)

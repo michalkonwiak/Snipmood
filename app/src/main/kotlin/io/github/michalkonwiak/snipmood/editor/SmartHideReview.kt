@@ -29,6 +29,7 @@ import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -95,8 +96,9 @@ private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<Dete
 		TonalButton(stringResource(R.string.smart_hide_reject), { actions.onRejectFinding(finding.id) }, Modifier.weight(1f).heightIn(min = 56.dp))
 		PrimaryButton(stringResource(R.string.smart_hide_accept), { actions.onAcceptFinding(finding.id) }, Modifier.weight(1f))
 	}
-	if (pending.count { it.confidence == DetectionConfidence.HIGH } > 1) {
-		TonalButton(stringResource(R.string.smart_hide_accept_high), actions.onAcceptHighConfidence, Modifier.fillMaxWidth(), icon = Icons.Check)
+	val likely = pending.count { it.confidence == DetectionConfidence.HIGH }
+	if (likely > 0 && pending.size > 1) {
+		TonalButton(pluralStringResource(R.plurals.smart_hide_accept_high, likely, likely), actions.onAcceptHighConfidence, Modifier.fillMaxWidth(), icon = Icons.Check)
 	}
 }
 
@@ -113,7 +115,9 @@ private fun Finished(run: DetectionRun.Completed, actions: EditorActions) {
 /** What was and was not checked: one line, with the names one tap away. */
 @Composable
 private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit) {
-	var open by rememberSaveable { mutableStateOf(false) }
+	// A check that did not happen is not a detail: it opens on its own. Rules the user never added are not a gap.
+	val gaps = run.coverage.failed.isNotEmpty() || (run.coverage.notEvaluated - SensitiveCategory.MY_IDENTITY_MATCH).isNotEmpty()
+	var open by rememberSaveable { mutableStateOf(gaps) }
 	Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { open = !open }.padding(horizontal = 4.dp, vertical = 6.dp)) {
 		Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
 			Box(Modifier.weight(1f)) { ReviewStatus(run) }

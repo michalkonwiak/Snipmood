@@ -100,7 +100,6 @@
 	<string name="smart_hide_next">Next</string>
 	<string name="smart_hide_accept">Accept</string>
 	<string name="smart_hide_reject">Reject</string>
-	<string name="smart_hide_accept_high">Accept all high-confidence</string>
 	<string name="smart_hide_email">Email</string>
 	<string name="smart_hide_phone">Phone number</string>
 	<string name="smart_hide_url">Link</string>
@@ -203,12 +202,30 @@
 	<string name="first_run_cover_title">Covers are solid</string>
 	<string name="first_run_check_title">Check before you post</string>
 	<string name="first_run_consent_title">Ask first</string>
-	<string name="action_select_cover">Select cover %1$d of %2$d</string>
+	<string name="action_select_cover">Cover %1$d, %2$s</string>
 	<string name="leave_review_body">You can run Smart Hide again at any time.</string>
 	<string name="leave_review_stay">Keep reviewing</string>
 	<string name="leave_review_leave">Leave uncovered</string>
 	<plurals name="leave_review_title">
 		<item quantity="one">%d suggestion stays uncovered</item>
 		<item quantity="other">%d suggestions stay uncovered</item>
+	</plurals>
+	<string name="zoom_in">Zoom in</string>
+	<string name="zoom_out">Zoom out</string>
+	<string name="canvas_menu">Covers and zoom</string>
+	<string name="place_top">top</string>
+	<string name="place_middle">middle</string>
+	<string name="place_bottom">bottom</string>
+	<string name="place_left">" left"</string>
+	<string name="place_center"></string>
+	<string name="place_right">" right"</string>
+	<string name="rebuild_look">Look</string>
+	<string name="replace_title">Replace your edit?</string>
+	<string name="replace_body">Opening a new screenshot removes the one you were editing.</string>
+	<string name="replace_keep">Keep my edit</string>
+	<string name="replace_open">Open the new one</string>
+	<plurals name="smart_hide_accept_high">
+		<item quantity="one">Cover the %d most likely</item>
+		<item quantity="other">Cover the %d most likely</item>
 	</plurals>
 </resources>

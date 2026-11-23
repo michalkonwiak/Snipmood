@@ -30,46 +30,118 @@ import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.ViewPoint
 import io.github.michalkonwiak.snipmood.core.ViewTransform
 import io.github.michalkonwiak.snipmood.core.ViewportSize
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import io.github.michalkonwiak.snipmood.core.PixelRect
+import kotlin.math.ceil
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/** An image to look at closely: pinch, drag, or double tap. It zooms to 8 times, where single pixels show. */
+/** Zoom without a gesture. */
 @Composable
-internal fun ZoomableImage(image: ImageBitmap, description: String, modifier: Modifier = Modifier) {
-	val content = remember(image) { ImageSize(image.width, image.height) }
-	var viewport by remember { mutableStateOf<ViewportSize?>(null) }
-	var stored by remember { mutableStateOf<ViewTransform?>(null) }
-	val scope = rememberCoroutineScope()
-	fun view(): ViewTransform? = viewport?.let { v -> stored?.adaptedTo(content, v) ?: ViewTransform.fit(content, v) }
-	val zoom = stringResource(R.string.zoom_level, ((view()?.zoom ?: 1f) * 100).roundToInt())
-	Canvas(
-		modifier
-			.clipToBounds()
-			.onSizeChanged { if (it.width > 0 && it.height > 0) viewport = ViewportSize(it.width.toFloat(), it.height.toFloat()) }
-			.pointerInput(image) {
-				detectTransformGestures { centroid, pan, factor, _ ->
-					stored = view()?.zoomedBy(factor, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
-				}
-			}
-			.pointerInput(image) {
-				detectTapGestures(
-					onDoubleTap = { at ->
-						val start = view() ?: return@detectTapGestures
-						val end = start.zoomedTo(start.doubleTapZoom(), ViewPoint(at.x, at.y))
-						scope.launch { animate(0f, 1f, animationSpec = tween(260)) { t, _ -> stored = start.toward(end, t) } }
-					},
-				)
-			}
-			.semantics {
-				contentDescription = description
-				stateDescription = zoom
-				role = Role.Image
-			},
+internal fun ZoomControls(zoom: Float, onZoom: (Float) -> Unit, modifier: Modifier = Modifier) {
+	Row(
+		modifier.background(Color(0xE6101010), CircleShape).padding(horizontal = 2.dp),
+		verticalAlignment = Alignment.CenterVertically,
 	) {
-		val t = view() ?: return@Canvas
-		withTransform({
-			translate(t.offsetX, t.offsetY)
-			scale(t.scale, t.scale, pivot = Offset.Zero)
-		}) { drawImage(image, filterQuality = if (t.zoom > 3f) FilterQuality.None else FilterQuality.Medium) }
+		CompositionLocalProvider(LocalContentColor provides Color.White) {
+			IconAction(Icons.Minus, stringResource(R.string.zoom_out), { onZoom(zoom / ZOOM_STEP) }, enabled = zoom > 1.01f)
+			IconAction(Icons.Fit, stringResource(R.string.zoom_fit), { onZoom(1f) }, enabled = zoom > 1.01f)
+			IconAction(Icons.Plus, stringResource(R.string.zoom_in), { onZoom(zoom * ZOOM_STEP) }, enabled = zoom < ViewTransform.MAX_ZOOM - 0.01f)
+		}
 	}
 }
+
+private const val ZOOM_STEP = 1.6f
+
+/**
+ * An image to look at closely: pinch, drag, double tap, or the buttons, up to 8 times. [image] may be smaller than the
+ * file, so [detail] loads the visible part at the file's own resolution, [full], once the view comes to rest.
+ */
+@Composable
+internal fun ZoomableImage(
+	image: ImageBitmap,
+	description: String,
+	modifier: Modifier = Modifier,
+	full: ImageSize = ImageSize(image.width, image.height),
+	detail: suspend (PixelRect) -> Bitmap? = { null },
+) {
+	var viewport by remember { mutableStateOf<ViewportSize?>(null) }
+	var stored by remember(image) { mutableStateOf<ViewTransform?>(null) }
+	var close by remember(image) { mutableStateOf<Pair<PixelRect, ImageBitmap>?>(null) }
+	val scope = rememberCoroutineScope()
+	fun view(): ViewTransform? = viewport?.let { v -> stored?.adaptedTo(full, v) ?: ViewTransform.fit(full, v) }
+	fun animateTo(end: ViewTransform) {
+		val start = view() ?: return
+		scope.launch { animate(0f, 1f, animationSpec = tween(260)) { t, _ -> stored = start.toward(end, t) } }
+	}
+	val current = view()
+	LaunchedEffect(current) {
+		val v = current ?: return@LaunchedEffect
+		// Worth loading only where the screen shows more than the preview holds.
+		if (image.width >= full.width || v.zoom < 1.05f) {
+			close = null
+			return@LaunchedEffect
+		}
+		delay(140)
+		val from = v.toContent(ViewPoint(0f, 0f))
+		val to = v.toContent(ViewPoint(v.viewport.width, v.viewport.height))
+		val part = PixelRect.within(full, from.x.toInt(), from.y.toInt(), ceil(to.x).toInt(), ceil(to.y).toInt()) ?: return@LaunchedEffect
+		if (part.width.toLong() * part.height <= MAX_DETAIL_PIXELS) close = detail(part)?.let { part to it.asImageBitmap() }
+	}
+	val zoom = stringResource(R.string.zoom_level, ((current?.zoom ?: 1f) * 100).roundToInt())
+	Box(modifier) {
+		Canvas(
+			Modifier
+				.matchParentSize()
+				.clipToBounds()
+				.onSizeChanged { if (it.width > 0 && it.height > 0) viewport = ViewportSize(it.width.toFloat(), it.height.toFloat()) }
+				.pointerInput(image) {
+					detectTransformGestures { centroid, pan, factor, _ ->
+						stored = view()?.zoomedBy(factor, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
+					}
+				}
+				.pointerInput(image) {
+					detectTapGestures(onDoubleTap = { at -> view()?.let { animateTo(it.zoomedTo(it.doubleTapZoom(), ViewPoint(at.x, at.y))) } })
+				}
+				.semantics {
+					contentDescription = description
+					stateDescription = zoom
+					role = Role.Image
+				},
+		) {
+			val t = view() ?: return@Canvas
+			withTransform({
+				translate(t.offsetX, t.offsetY)
+				scale(t.scale, t.scale, pivot = Offset.Zero)
+			}) {
+				val quality = if (t.zoom > 3f) FilterQuality.None else FilterQuality.Medium
+				drawImage(image, dstSize = IntSize(full.width, full.height), filterQuality = quality)
+				close?.let { (part, sharp) ->
+					drawImage(sharp, dstOffset = IntOffset(part.left, part.top), dstSize = IntSize(part.width, part.height), filterQuality = quality)
+				}
+			}
+		}
+		ZoomControls(
+			current?.zoom ?: 1f,
+			{ target -> view()?.let { v -> animateTo(v.zoomedTo(target, ViewPoint(v.viewport.width / 2f, v.viewport.height / 2f))) } },
+			Modifier.align(Alignment.BottomEnd).padding(12.dp),
+		)
+	}
+}
+
+private const val MAX_DETAIL_PIXELS = 8_000_000L

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -114,7 +115,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			Image(
 				preview.asImageBitmap(),
 				contentDescription = stringResource(R.string.rebuild_preview),
-				modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),
+				modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),
 				contentScale = ContentScale.Fit,
 			)
 		}
@@ -128,26 +129,6 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			),
 			style = MaterialTheme.typography.bodyMedium,
 		)
-		val nameField: @Composable () -> Unit = {
-			OutlinedTextField(
-				value = options.themName,
-				onValueChange = { name -> options { it.copy(themName = name.take(30)) } },
-				label = { Text(stringResource(if (state.mode == RebuildMode.POST) R.string.rebuild_author_name else R.string.rebuild_their_name)) },
-				singleLine = true,
-				modifier = Modifier.fillMaxWidth(),
-			)
-		}
-		if (state.mode == RebuildMode.TEXT) {
-			// A text card shows no names.
-		} else if (state.mode == RebuildMode.POST) {
-			SwitchRow(stringResource(R.string.rebuild_show_name), options.showAvatars) { on -> options { it.copy(showAvatars = on) } }
-			// The name only matters when the card shows it.
-			if (options.showAvatars) nameField()
-		} else {
-			nameField()
-			SwitchRow(stringResource(R.string.rebuild_show_dates), options.showSeparators) { on -> options { it.copy(showSeparators = on) } }
-		}
-		SwitchRow(stringResource(R.string.rebuild_dark), options.dark) { on -> options { it.copy(dark = on) } }
 		val post = state.post
 		if (state.mode == RebuildMode.TEXT) {
 			TextBlocks(state.blocks) { blocks -> onEdit { it.copy(blocks = blocks) } }
@@ -180,6 +161,27 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			}
 			TranscriptItems(state.transcript, options, speakers) { transcript -> onEdit { it.copy(transcript = transcript) } }
 		}
+		Text(stringResource(R.string.rebuild_look), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+		val nameField: @Composable () -> Unit = {
+			OutlinedTextField(
+				value = options.themName,
+				onValueChange = { name -> options { it.copy(themName = name.take(30)) } },
+				label = { Text(stringResource(if (state.mode == RebuildMode.POST) R.string.rebuild_author_name else R.string.rebuild_their_name)) },
+				singleLine = true,
+				modifier = Modifier.fillMaxWidth(),
+			)
+		}
+		if (state.mode == RebuildMode.TEXT) {
+			// A text card shows no names.
+		} else if (state.mode == RebuildMode.POST) {
+			SwitchRow(stringResource(R.string.rebuild_show_name), options.showAvatars) { on -> options { it.copy(showAvatars = on) } }
+			// The name only matters when the card shows it.
+			if (options.showAvatars) nameField()
+		} else {
+			nameField()
+			SwitchRow(stringResource(R.string.rebuild_show_dates), options.showSeparators) { on -> options { it.copy(showSeparators = on) } }
+		}
+		SwitchRow(stringResource(R.string.rebuild_dark), options.dark) { on -> options { it.copy(dark = on) } }
 	}
 }
 

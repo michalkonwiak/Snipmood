@@ -142,7 +142,7 @@ class RealTouchEditorTest {
 			val quick = cover()
 			compose.onNodeWithContentDescription("Undo").performClick()
 			compose.waitForIdle()
-			compose.onNodeWithText("Fit to screen").performClick()
+			compose.onNodeWithContentDescription("Fit to screen").performClick()
 			compose.waitForIdle()
 			RealTouch.pinch(onScreen(canvas, drawn.centerX(), drawn.centerY()), startGap = canvas.width * 0.5f, endGap = canvas.width * 0.95f)
 			compose.waitForIdle()

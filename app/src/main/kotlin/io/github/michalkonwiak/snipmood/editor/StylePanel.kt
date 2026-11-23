@@ -134,10 +134,10 @@ internal fun BackgroundPanel(style: Style, onStyle: (Style) -> Unit) {
 }
 
 @Composable
-internal fun FramePanel(style: Style, onStyle: (Style) -> Unit) {
+internal fun FramePanel(style: Style, onPreview: (Style) -> Unit, onStyle: (Style) -> Unit) {
 	Column(Modifier.fillMaxWidth()) {
-		StyleSlider(R.string.style_padding, style.paddingFraction, Style.MAX_PADDING) { onStyle(style.copy(paddingFraction = it)) }
-		StyleSlider(R.string.style_corners, style.cornerRadiusFraction, Style.MAX_CORNER_RADIUS) { onStyle(style.copy(cornerRadiusFraction = it)) }
+		StyleSlider(R.string.style_padding, style.paddingFraction, Style.MAX_PADDING, { onPreview(style.copy(paddingFraction = it)) }) { onStyle(style.copy(paddingFraction = it)) }
+		StyleSlider(R.string.style_corners, style.cornerRadiusFraction, Style.MAX_CORNER_RADIUS, { onPreview(style.copy(cornerRadiusFraction = it)) }) { onStyle(style.copy(cornerRadiusFraction = it)) }
 		Row(
 			Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = style.shadow, role = Role.Switch) { onStyle(style.copy(shadow = it)) },
 			verticalAlignment = Alignment.CenterVertically,
@@ -149,7 +149,7 @@ internal fun FramePanel(style: Style, onStyle: (Style) -> Unit) {
 }
 
 @Composable
-internal fun CaptionField(style: Style, onStyle: (Style) -> Unit) {
+internal fun CaptionField(style: Style, onPreview: (Style) -> Unit, onStyle: (Style) -> Unit) {
 	var draft by rememberSaveable(style.caption) { mutableStateOf(style.caption?.text.orEmpty()) }
 	var committed by remember(style.caption) { mutableStateOf(style.caption) }
 	val focus = LocalFocusManager.current
@@ -161,7 +161,12 @@ internal fun CaptionField(style: Style, onStyle: (Style) -> Unit) {
 	}
 	OutlinedTextField(
 		value = draft,
-		onValueChange = { if (it.length <= Caption.MAX_LENGTH) draft = it },
+		onValueChange = { text ->
+			if (text.length <= Caption.MAX_LENGTH) {
+				draft = text
+				onPreview(style.copy(caption = text.trim().takeIf { it.isNotEmpty() }?.let(::Caption)))
+			}
+		},
 		label = { Text(stringResource(R.string.style_caption)) },
 		supportingText = { Text(stringResource(R.string.style_caption_count, draft.length, Caption.MAX_LENGTH)) },
 		maxLines = 3,
@@ -175,7 +180,7 @@ internal fun CaptionField(style: Style, onStyle: (Style) -> Unit) {
 }
 
 @Composable
-private fun StyleSlider(@StringRes label: Int, value: Float, max: Float, onCommit: (Float) -> Unit) {
+private fun StyleSlider(@StringRes label: Int, value: Float, max: Float, onPreview: (Float) -> Unit, onCommit: (Float) -> Unit) {
 	val name = stringResource(label)
 	val state = remember(value, max) { SliderState(value, 0, 0f..max) }
 	val commit by rememberUpdatedState(onCommit)
@@ -183,7 +188,10 @@ private fun StyleSlider(@StringRes label: Int, value: Float, max: Float, onCommi
 		Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.widthIn(min = 104.dp))
 		Slider(
 			state,
-			onValueChange = { state.value = it },
+			onValueChange = {
+				state.value = it
+				onPreview(it)
+			},
 			onValueChangeFinished = { if (state.value != value) commit(state.value) },
 			modifier = Modifier.weight(1f).semantics { contentDescription = name },
 		)
