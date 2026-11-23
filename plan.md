@@ -1350,7 +1350,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 
 ### SNIP-M10-005: Covers like stickers
 
-- Status: IN_PROGRESS
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M10-004
 - Objective: Scale a cover with two fingers, recolor it with one tap, and drag it past the edge of a zoomed view.
@@ -1364,7 +1364,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - Security and privacy: Covers stay opaque. Every color is an `OpaqueColor`, and the export path is unchanged.
 - Done when: project DoD.
 - References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
-- Evidence: pending
+- Evidence: `Gesture.Scale`, `pinchedBy`, `scrolledBy`, and `target` in `core/EditorGesture.kt`, `ViewTransform.scrolledTowardEdge`, and `EditCommand.SetMethod`. Both defects failed a new `EditorGestureTest` case on the old code and pass now. The first edge scrolling loop ran for as long as a cover was held and `EditorCanvasTest` never went idle, so it now runs only while the view scrolls. `RealTouchEditorTest` 4 of 4 with touch sent through the system: scale with no zoom, recolor and Undo, and a still finger that keeps scrolling. The last case needs the Compose test clock advanced by hand. The same drag, edge scrolling, and recolor were checked on the installed app on `snip36` with `adb` and screenshots. Two fingers on a cover were checked by tests only. Local verification of `7362251` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 69 tasks and 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 47 tests, 0 failures. Not run on a physical phone.
 
 ## Risks and blockers
 
@@ -1414,6 +1414,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 5 | 4 | 1 | 0 | 0 |
+| M10 | 5 | 5 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M10-005, then SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
