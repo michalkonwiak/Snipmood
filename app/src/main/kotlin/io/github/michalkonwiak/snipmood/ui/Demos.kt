@@ -181,7 +181,7 @@ internal fun FindScene(active: Boolean, modifier: Modifier = Modifier) {
 		child,
 		face = { Found(stringResource(R.string.smart_hide_avatar), { step(scene(), 0.05f, 0.35f) }) { Face(child.name, 0f) } },
 		name = {
-			Found(stringResource(R.string.smart_hide_identity), { step(scene(), 0.3f, 0.6f) }) {
+			Found(stringResource(R.string.demo_rule), { step(scene(), 0.3f, 0.6f) }) {
 				Text(stringResource(child.name), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
 			}
 		},

@@ -64,6 +64,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -209,6 +210,12 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 	// Only the picture of this very draft is shown or enlarged.
 	val preview = state.preview?.takeIf { state.previewReady }
 	val last = state.preview
+	// Said only when drawing takes long enough to notice, so typing changes nothing on the card but the picture.
+	var slow by remember { mutableStateOf(state.preview == null) }
+	LaunchedEffect(state.previewReady, state.preview == null) {
+		if (!state.previewReady && state.preview != null) delay(400)
+		slow = !state.previewReady
+	}
 	if (large && preview != null) FullPreview(preview) { large = false }
 	// The modes and the preview stay in place above the text, so a change far down the list can be seen without scrolling.
 	Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -240,7 +247,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 						contentScale = ContentScale.Fit,
 					)
 				}
-				if (!state.previewReady) {
+				if (slow) {
 					Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) {
 						CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
 					}
@@ -249,7 +256,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 				Text(
 					stringResource(
-						if (!state.previewReady) R.string.rebuild_preview_updating else when (state.mode) {
+						when (state.mode) {
 							RebuildMode.POST -> R.string.rebuild_explanation_post
 							RebuildMode.TEXT -> R.string.rebuild_explanation_text
 							RebuildMode.CHAT -> R.string.rebuild_explanation
@@ -257,7 +264,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 					),
 					style = MaterialTheme.typography.bodyMedium,
 				)
-				if (state.mode in state.corrected && state.corrected.size == 1 && modes.size > 1) {
+				if (modes.size > 1) {
 					Text(stringResource(R.string.rebuild_mode_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 				}
 				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

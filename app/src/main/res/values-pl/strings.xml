@@ -75,7 +75,7 @@
 	<string name="style_caption_count">%1$d/%2$d</string>
 	<string name="export_preview_title">Sprawdź i udostępnij</string>
 	<string name="export_preview_image">Wyeksportowany obraz</string>
-	<string name="export_preview_note">To dokładnie ten plik. Przybliż i sprawdź brzegi zakryć.</string>
+	<string name="export_preview_note">To dokładnie ten plik. Czy widać w nim coś prywatnego?</string>
 	<string name="back_to_editing">Wróć</string>
 	<string name="view_export">Pokaż eksport</string>
 	<string name="cancel_export">Anuluj</string>
@@ -167,7 +167,7 @@
 	<string name="intro_cover_title">Zakryj jednym ruchem</string>
 	<string name="intro_cover_body">Kod z banku, adres, twarz dziecka. Przeciągnij palcem, a w zapisanym obrazie zostanie tam jednolity kolor.</string>
 	<string name="intro_find_title">Smart Hide szuka za Ciebie</string>
-	<string name="intro_find_body">W biegu łatwo coś przeoczyć. Smart Hide podpowiada, które twarze, numery, linki i kody QR zakryć. O każdym decydujesz Ty.</string>
+	<string name="intro_find_body">W biegu łatwo coś przeoczyć. Smart Hide podpowiada twarze, numery, linki, kody QR i imiona z Twojej listy. O każdym decydujesz Ty.</string>
 	<string name="intro_redraw_title">Albo zostaw same słowa</string>
 	<string name="intro_redraw_body">Chcesz kogoś zapytać o radę? Przerysuj odczytuje rozmowę i rysuje ją od nowa, z „Osobą A” zamiast imienia.</string>
 	<string name="demo_person">Osoba A</string>
@@ -277,7 +277,6 @@
 	<string name="rebuild_removed_chat">Usunięto z trybu Czat</string>
 	<string name="rebuild_removed_text">Usunięto z trybu Tekst</string>
 	<string name="rebuild_mode_note">Poprawki dotyczą tylko tego trybu.</string>
-	<string name="smart_hide_undo">Cofnij ostatnią decyzję</string>
 	<string name="rebuild_elsewhere">%1$s może nadal pokazywać to, co zmieniono lub usunięto w trybie %2$s.</string>
 	<string name="demo_elder_name">Babcia Hela</string>
 	<string name="demo_elder_first">przyszło mi coś z banku</string>
@@ -293,4 +292,8 @@
 	<string name="demo_hurry_first">wizyta przesunięta na 9:15</string>
 	<string name="demo_hurry_second">proszę wziąć wyniki badań</string>
 	<string name="demo_hurry_answer">zdążę, dziękuję!</string>
+	<string name="export_preview_note_covers">To dokładnie ten plik. Sprawdź całość i brzegi zakryć.</string>
+	<string name="smart_hide_last_skipped">Pominięto</string>
+	<string name="smart_hide_last_covered">Zakryto</string>
+	<string name="demo_rule">Z Twojej listy</string>
 </resources>

@@ -74,7 +74,7 @@
 	<string name="style_caption_count">%1$d/%2$d</string>
 	<string name="export_preview_title">Check and share</string>
 	<string name="export_preview_image">Exported image</string>
-	<string name="export_preview_note">This is the exact file. Zoom in to check the edges of your covers.</string>
+	<string name="export_preview_note">This is the exact file. Is anything private still visible?</string>
 	<string name="back_to_editing">Back</string>
 	<string name="view_export">View export</string>
 	<string name="cancel_export">Cancel</string>
@@ -169,7 +169,7 @@
 	<string name="intro_cover_title">Cover it with one move</string>
 	<string name="intro_cover_body">A bank code, an address, a child’s face. Drag a finger over it, and the saved image has solid color there.</string>
 	<string name="intro_find_title">Smart Hide looks for you</string>
-	<string name="intro_find_body">It’s easy to miss something in a hurry. Smart Hide suggests faces, numbers, links, and QR codes to cover. You decide about each one.</string>
+	<string name="intro_find_body">It’s easy to miss something in a hurry. Smart Hide suggests faces, numbers, links, QR codes, and names from your list. You decide about each one.</string>
 	<string name="intro_redraw_title">Or keep only the words</string>
 	<string name="intro_redraw_body">Want to ask someone for advice? Rebuild reads the chat and draws it again, with “Person A” instead of a name.</string>
 	<string name="demo_person">Person A</string>
@@ -273,7 +273,6 @@
 	<string name="rebuild_removed_chat">Removed from Chat</string>
 	<string name="rebuild_removed_text">Removed from Text</string>
 	<string name="rebuild_mode_note">Corrections apply only to this mode.</string>
-	<string name="smart_hide_undo">Undo last answer</string>
 	<string name="rebuild_elsewhere">%1$s may still show what you changed or removed in %2$s.</string>
 	<string name="demo_elder_name">Grandma Hela</string>
 	<string name="demo_elder_first">I got something from the bank</string>
@@ -289,4 +288,8 @@
 	<string name="demo_hurry_first">your visit moved to 9:15</string>
 	<string name="demo_hurry_second">please bring your test results</string>
 	<string name="demo_hurry_answer">I’ll make it, thanks!</string>
+	<string name="export_preview_note_covers">This is the exact file. Check all of it and the edges of your covers.</string>
+	<string name="smart_hide_last_skipped">Skipped</string>
+	<string name="smart_hide_last_covered">Covered</string>
+	<string name="demo_rule">From your list</string>
 </resources>

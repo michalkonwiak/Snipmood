@@ -201,6 +201,7 @@ fun SnipmoodApp(
 								onSaveAsFile = editor.onSaveAsFile,
 								saving = screen.saving,
 								full = screen.session.artifact.size,
+								covered = screen.session.editing.history.current.redactions.isNotEmpty(),
 								detail = { exportDetail(screen.session.artifact, it) },
 							)
 							is Screen.Editor -> EditorScreen(screen.state, editor, onClose, onLeave, onExport, identityActions.open)
@@ -429,11 +430,6 @@ private fun EditorScreen(
 				leaveReview,
 			) {
 				if (!running) {
-					IconAction(Icons.Undo, stringResource(R.string.smart_hide_undo), {
-						refocus = state.answers.lastOrNull()
-						batch = false
-						editor.onUndoAnswer()
-					}, enabled = state.answers.isNotEmpty())
 					IconAction(Icons.Adjust, stringResource(R.string.zoom_and_pan), { canvasMenu = true })
 				}
 			}
@@ -558,6 +554,11 @@ private fun EditorScreen(
 								batch = false
 								editor.onAcceptAll(ids)
 							},
+							onUndoAnswer = {
+								refocus = state.answers.lastOrNull()
+								batch = false
+								editor.onUndoAnswer()
+							},
 						),
 						panel,
 						onIdentity,
@@ -565,6 +566,7 @@ private fun EditorScreen(
 						batching,
 						{ batch = it },
 						state.rulesChanged,
+						state.answers.lastOrNull(),
 					)
 				} else if (edges && (state.cropping || state.selected != null)) {
 					val editing = if (state.cropping) document.asCropEditing() else document

@@ -47,6 +47,7 @@ fun ExportPreviewScreen(
 	onSaveAsFile: () -> Unit,
 	saving: Boolean = false,
 	full: ImageSize = ImageSize(exported.width, exported.height),
+	covered: Boolean = false,
 	detail: suspend (PixelRect) -> Bitmap? = { null },
 ) {
 	BackHandler(onBack = onBack)
@@ -78,7 +79,7 @@ fun ExportPreviewScreen(
 							},
 							stringResource(
 								if (saving) R.string.saving else when (saveOutcome) {
-									null -> R.string.export_preview_note
+									null -> if (covered) R.string.export_preview_note_covers else R.string.export_preview_note
 									SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
 									SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
 									SaveOutcome.FAILED -> R.string.save_failed
@@ -99,4 +100,4 @@ fun ExportPreviewScreen(
 	}
 }
 
-private val messages = listOf(R.string.export_preview_note, R.string.saving, R.string.save_done, R.string.save_file_done, R.string.save_failed)
+private val messages = listOf(R.string.export_preview_note, R.string.export_preview_note_covers, R.string.saving, R.string.save_done, R.string.save_file_done, R.string.save_failed)

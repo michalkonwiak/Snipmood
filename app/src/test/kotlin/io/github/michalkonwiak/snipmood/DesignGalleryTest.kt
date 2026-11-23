@@ -38,6 +38,7 @@ import io.github.michalkonwiak.snipmood.core.SourceImage
 import io.github.michalkonwiak.snipmood.core.TextBlock
 import io.github.michalkonwiak.snipmood.core.Transcript
 import io.github.michalkonwiak.snipmood.core.TranscriptItem
+import io.github.michalkonwiak.snipmood.core.UserDecision
 import io.github.michalkonwiak.snipmood.editor.Previews
 import io.github.michalkonwiak.snipmood.identity.IdentityState
 import io.github.michalkonwiak.snipmood.render.RebuildOptions
@@ -280,6 +281,14 @@ class DesignGalleryTest {
 	}
 
 	@Test
+	fun smartHideAfterASkip() {
+		val run = completed()
+		val skipped = run.copy(findings = run.findings.map { if (it.id.value == "avatar") it.copy(decision = UserDecision.Rejected) else it })
+		show(editor(covers = false, detection = skipped).copy(answers = listOf(setOf(FindingId("avatar")))), Appearance.LIGHT)
+		capture("SmartHideSkippedLight")
+	}
+
+	@Test
 	fun smartHideBatch() {
 		show(editor(covers = false, detection = completed()))
 		tap("Pokaż 2 pewniejsze sugestie")
@@ -371,7 +380,7 @@ class DesignGalleryTest {
 		val exported = Previews.burned(screenshot, history(true).current, template = true)
 		compose.setContent {
 			SnipmoodTheme(appearance) {
-				androidx.compose.material3.Surface { ExportPreviewScreen(exported, outcome, {}, {}, {}, {}) }
+				androidx.compose.material3.Surface { ExportPreviewScreen(exported, outcome, {}, {}, {}, {}, covered = true) }
 			}
 		}
 		capture(name)

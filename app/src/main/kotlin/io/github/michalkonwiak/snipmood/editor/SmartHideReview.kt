@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import io.github.michalkonwiak.snipmood.ui.PrimaryButton
 import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.foundation.background
 import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.core.FindingId
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RedactionRegion
@@ -66,6 +68,7 @@ internal fun SmartHideReview(
 	batching: Boolean = false,
 	onBatch: (Boolean) -> Unit = {},
 	rulesChanged: Boolean = false,
+	lastAnswer: Set<FindingId>? = null,
 ) {
 	Column(modifier.heightIn(min = 208.dp)) {
 		if (rulesChanged && run is DetectionRun.Completed) {
@@ -92,6 +95,7 @@ internal fun SmartHideReview(
 					batching -> Batch(pending, document, actions) { onBatch(false) }
 					else -> Suggestion(finding, index, pending, placeName(document.placeOf(finding.rect)), onSelected, actions) { onBatch(true) }
 				}
+				if (lastAnswer != null && !batching) LastAnswer(run, lastAnswer, actions.onUndoAnswer)
 				Coverage(run, onIdentity)
 			}
 			is DetectionRun.Failed -> {
@@ -192,6 +196,23 @@ private fun Finished(run: DetectionRun.Completed, actions: EditorActions) {
 		Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
 	)
 	PrimaryButton(stringResource(R.string.smart_hide_back), actions.onCloseDetection, Modifier.fillMaxWidth())
+}
+
+/** The last answer, next to the buttons it was given with, and the way to take it back. */
+@Composable
+private fun LastAnswer(run: DetectionRun.Completed, answer: Set<FindingId>, onUndo: () -> Unit) {
+	val skipped = run.findings.any { it.id in answer && it.decision == UserDecision.Rejected }
+	Row(
+		Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 4.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		Text(
+			stringResource(if (skipped) R.string.smart_hide_last_skipped else R.string.smart_hide_last_covered),
+			style = MaterialTheme.typography.bodyMedium,
+			modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+		)
+		TextButton(onClick = onUndo, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.undo)) }
+	}
 }
 
 /** What was and was not checked: one line, with the names one tap away. */
