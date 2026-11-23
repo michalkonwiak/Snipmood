@@ -269,11 +269,14 @@
 	<string name="rebuild_more">Message options</string>
 	<string name="edges_adjust">Adjust edges</string>
 	<string name="edge_hint">Pixels: plus moves the edge inward, minus outward.</string>
-	<string name="rebuild_removed">Removed: %1$d</string>
 	<string name="edges_short">Edges</string>
 	<string name="close_failed">The edit couldn’t be stored. Free some space and try again.</string>
 	<plurals name="smart_hide_accept_high">
 		<item quantity="one">Show the %d likelier suggestion</item>
 		<item quantity="other">Show the %d likelier suggestions</item>
 	</plurals>
+	<string name="zoom_and_pan">Zoom and move</string>
+	<string name="rebuild_removed_chat">Removed from Chat</string>
+	<string name="rebuild_removed_text">Removed from Text</string>
+	<string name="rebuild_mode_note">Corrections apply only to this mode.</string>
 </resources>

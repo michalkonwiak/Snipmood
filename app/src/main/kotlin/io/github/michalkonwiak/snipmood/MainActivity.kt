@@ -113,6 +113,8 @@ class MainActivity : ComponentActivity() {
 					onApplyRebuild = viewModel::applyRebuild,
 					onCloseRebuild = viewModel::closeRebuild,
 					onUndoRemoval = viewModel::undoRemoval,
+					onInsertMessage = viewModel::insertMessage,
+					onStay = viewModel::stay,
 				),
 			)
 		}

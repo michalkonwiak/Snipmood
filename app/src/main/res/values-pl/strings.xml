@@ -271,7 +271,6 @@
 	<string name="rebuild_more">Opcje wiadomości</string>
 	<string name="edges_adjust">Dopasuj krawędzie</string>
 	<string name="edge_hint">W pikselach: plus przesuwa krawędź do środka, minus na zewnątrz.</string>
-	<string name="rebuild_removed">Usunięte: %1$d</string>
 	<string name="edges_short">Krawędzie</string>
 	<string name="close_failed">Nie udało się zapisać edycji. Zwolnij miejsce i spróbuj ponownie.</string>
 	<plurals name="smart_hide_accept_high">
@@ -280,4 +279,8 @@
 		<item quantity="many">Pokaż %d pewniejszych sugestii</item>
 		<item quantity="other">Pokaż %d pewniejszej sugestii</item>
 	</plurals>
+	<string name="zoom_and_pan">Powiększanie i przesuwanie</string>
+	<string name="rebuild_removed_chat">Usunięto z trybu Czat</string>
+	<string name="rebuild_removed_text">Usunięto z trybu Tekst</string>
+	<string name="rebuild_mode_note">Poprawki dotyczą tylko tego trybu.</string>
 </resources>

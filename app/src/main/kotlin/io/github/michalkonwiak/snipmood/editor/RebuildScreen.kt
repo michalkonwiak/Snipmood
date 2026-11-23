@@ -99,6 +99,7 @@ internal fun RebuildScreen(
 	replacesEdit: Boolean = false,
 	failure: FailureReason? = null,
 	onUndoRemoval: () -> Unit = {},
+	onInsertMessage: (Int, TranscriptItem.Message) -> Unit = { _, _ -> },
 ) {
 	var confirm by rememberSaveable { mutableStateOf(false) }
 	var leaving by rememberSaveable { mutableStateOf(false) }
@@ -155,13 +156,14 @@ internal fun RebuildScreen(
 						MaterialTheme.colorScheme.error,
 					)
 				}
-				Review(state, onEdit, Modifier.weight(1f))
+				Review(state, onEdit, onInsertMessage, Modifier.weight(1f))
 				if (state.removed.isNotEmpty()) {
 					Row(
 						Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp).background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 4.dp),
 						verticalAlignment = Alignment.CenterVertically,
 					) {
-						Text(stringResource(R.string.rebuild_removed, state.removed.size), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+						Text(
+							stringResource(if (state.removed.last() is Removed.FromChat) R.string.rebuild_removed_chat else R.string.rebuild_removed_text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
 						TextButton(onClick = onUndoRemoval, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.undo)) }
 					}
 				}
@@ -181,7 +183,7 @@ internal fun RebuildScreen(
 }
 
 @Composable
-private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) -> RebuildState.Review) -> Unit, modifier: Modifier) {
+private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) -> RebuildState.Review) -> Unit, onInsert: (Int, TranscriptItem.Message) -> Unit, modifier: Modifier) {
 	val options = state.options
 	fun options(change: (RebuildOptions) -> RebuildOptions) = onEdit { it.copy(options = change(it.options)) }
 	val remove = { what: Removed ->
@@ -247,6 +249,9 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 					),
 					style = MaterialTheme.typography.bodyMedium,
 				)
+				if (state.edited && modes.size > 1) {
+					Text(stringResource(R.string.rebuild_mode_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+				}
 				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 					Icon(Icons.Expand, contentDescription = null, modifier = Modifier.size(18.dp))
 					Text(stringResource(R.string.rebuild_preview_expand), style = MaterialTheme.typography.titleSmall)
@@ -267,7 +272,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			)
 		} else {
 			val speakers = speakerCount(state.transcript)
-			TranscriptItems(state.transcript, options, speakers, remove) { transcript -> onEdit { it.copy(transcript = transcript) } }
+			TranscriptItems(state.transcript, options, speakers, remove, onInsert) { transcript -> onEdit { it.copy(transcript = transcript) } }
 			if (speakers > 1) {
 				Text(stringResource(R.string.rebuild_speakers), style = MaterialTheme.typography.titleSmall)
 				for (speaker in 0 until speakers) {
@@ -329,7 +334,7 @@ private fun FullPreview(preview: Bitmap, onClose: () -> Unit) {
  * said it, and the menu next to it adds a message above or below, or removes this one.
  */
 @Composable
-private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onRemove: (Removed) -> Unit, onChange: (Transcript) -> Unit) {
+private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onRemove: (Removed) -> Unit, onInsert: (Int, TranscriptItem.Message) -> Unit, onChange: (Transcript) -> Unit) {
 	// The bubble to move the keyboard to, once it is there.
 	var wanted by remember { mutableStateOf<Int?>(null) }
 	fun replace(index: Int, item: TranscriptItem?) =
@@ -337,7 +342,7 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 	/** An empty message at [index], by the person of [like], ready to type in. */
 	fun add(index: Int, like: TranscriptItem?) {
 		val message = (like as? TranscriptItem.Message)?.copy(text = "") ?: TranscriptItem.Message(Side.THEM, "")
-		onChange(Transcript(transcript.items.toMutableList().apply { add(index, message) }))
+		onInsert(index, message)
 		wanted = index
 	}
 	if (transcript.items.isEmpty()) {

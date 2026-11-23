@@ -12,10 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -52,15 +48,17 @@ internal fun EdgePanel(
 	minSide: Int,
 	onGesture: (GestureResult) -> Unit,
 	modifier: Modifier,
+	edge: Handle,
+	onEdge: (Handle) -> Unit,
 	footer: @Composable () -> Unit,
 ) {
-	var side by rememberSaveable { mutableStateOf(Side.TOP) }
+	val side = Side.entries.first { it.handle == edge }
 	Column(
 		modifier.heightIn(min = 212.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-		Segmented(Side.entries, side, { stringResource(it.label) }, { side = it })
+		Segmented(Side.entries, side, { stringResource(it.label) }, { onEdge(it.handle) })
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 			for (step in listOf(-10, -1, 1, 10)) {
 				val moved = document.withEdgeMoved(region.rect, side.handle, step, minSide)

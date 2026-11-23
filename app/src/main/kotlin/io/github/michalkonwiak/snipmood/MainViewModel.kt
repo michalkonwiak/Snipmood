@@ -120,6 +120,22 @@ enum class RebuildMode { CHAT, POST, TEXT }
 /** A feed post being rebuilt: the media cut from the source and the caption the user can edit. */
 data class PostDraft(val media: Bitmap, val caption: String)
 
+/**
+ * Where removed things go back to after something is inserted at [at]. Each place counts in the list as it was when the
+ * thing was removed, so the insertion is carried from the latest removal back to the earliest.
+ */
+internal fun shifted(places: List<Int>, at: Int): List<Int> {
+	var insertion = at
+	return places.asReversed().map { place ->
+		if (insertion <= place) {
+			place + 1
+		} else {
+			insertion += 1
+			place
+		}
+	}.asReversed()
+}
+
 /** Something removed while correcting a rebuild, and where it was. */
 sealed interface Removed {
 	data class FromChat(val index: Int, val item: TranscriptItem) : Removed
@@ -197,7 +213,10 @@ sealed interface HomeState {
 		}
 
 		/** Closing or replacing this would lose something. */
-		val worthKeeping: Boolean get() = rebuilt || styleDraft != null || (rebuild as? RebuildState.Review)?.edited == true || (history?.current?.revision ?: 0) > 0
+		val worthKeeping: Boolean get() = rebuilt || styleDraft != null || (rebuild as? RebuildState.Review)?.edited == true || (underlying?.current?.revision ?: 0) > 0
+
+		/** The edit itself, also while it is being exported and cannot be changed. */
+		private val underlying: EditHistory? get() = history ?: (session as? SessionState.Exporting)?.editing?.history
 
 		val history: EditHistory?
 			get() = when (session) {
@@ -362,6 +381,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		deleteInBackground(open.sessionId)
 		mutableState.value = HomeState.Idle(resumable = null)
 	}
+
+	/** The user stays, after storing the edit failed. */
+	fun stay() = updateOpen { it.copy(leaveFailed = false) }
 
 	/** Goes back to Home and keeps the edit, so it can be continued. */
 	fun leave() {
@@ -730,6 +752,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			}
 			is Removed.FromText -> rest.copy(blocks = review.blocks.toMutableList().apply { add(last.index.coerceAtMost(size), last.block) }, mode = RebuildMode.TEXT)
 		}
+	}
+
+	/** Adds a message at [index] and keeps removed ones able to go back to their own places. */
+	fun insertMessage(index: Int, message: TranscriptItem.Message) = editRebuild { review ->
+		val chat = review.removed.filterIsInstance<Removed.FromChat>()
+		val places = shifted(chat.map { it.index }, index).iterator()
+		review.copy(
+			transcript = Transcript(review.transcript.items.toMutableList().apply { add(index, message) }),
+			removed = review.removed.map { if (it is Removed.FromChat) it.copy(index = places.next()) else it },
+		)
 	}
 
 	/** Draws the reviewed transcript and opens it as a new session. The original session is deleted, as on import. */

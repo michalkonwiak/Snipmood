@@ -65,6 +65,7 @@ import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
 import io.github.michalkonwiak.snipmood.core.DetectionConfidence
 import io.github.michalkonwiak.snipmood.core.DetectionRun
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
+import io.github.michalkonwiak.snipmood.core.Handle
 import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.pendingIn
@@ -318,6 +319,7 @@ private fun EditorScreen(
 	var canvasMenu by rememberSaveable { mutableStateOf(false) }
 	// The panel below shows edge buttons instead of the tools.
 	var edges by rememberSaveable { mutableStateOf(false) }
+	var edge by rememberSaveable { mutableStateOf(Handle.TOP) }
 	LaunchedEffect(state.selected, state.cropping) { if (state.selected == null && !state.cropping) edges = false }
 	val likely = pending.filter { it.confidence == DetectionConfidence.HIGH }
 	val batching = batch && reviewing && likely.isNotEmpty()
@@ -342,6 +344,7 @@ private fun EditorScreen(
 	}
 	// The place is restored on return, and the question that led away from it is not asked again.
 	LaunchedEffect(Unit) { confirmClose = false }
+	val closing = confirmClose || state.leaving || state.leaveFailed
 	BackHandler(enabled = !reviewing && !exporting, onBack = close)
 	BackHandler(enabled = state.cropping, onBack = editor.onCancelCrop)
 	BackHandler(enabled = edges && (state.cropping || state.selected != null)) { edges = false }
@@ -357,6 +360,7 @@ private fun EditorScreen(
 			replacesEdit = state.worthKeeping && (state.rebuilt || (history?.current?.revision ?: 0) > 0),
 			failure = state.exportFailure,
 			onUndoRemoval = editor.onUndoRemoval,
+			onInsertMessage = editor.onInsertMessage,
 			onClose = editor.onCloseRebuild,
 			onRetry = {
 				editor.onCloseRebuild()
@@ -366,7 +370,7 @@ private fun EditorScreen(
 		)
 		return
 	}
-	if (confirmClose) {
+	if (closing) {
 		ChoiceDialog(
 			title = stringResource(R.string.close_title),
 			body = state.keptUntil?.let { until ->
@@ -383,7 +387,10 @@ private fun EditorScreen(
 				confirmClose = false
 				onClose()
 			},
-			onDismiss = { confirmClose = false },
+			onDismiss = {
+				confirmClose = false
+				editor.onStay()
+			},
 		)
 	}
 	if (confirmLeaveReview && pending.isNotEmpty()) {
@@ -407,7 +414,9 @@ private fun EditorScreen(
 				Icons.Close,
 				stringResource(if (running) R.string.cancel_export else R.string.smart_hide_done),
 				leaveReview,
-			)
+			) {
+				if (!running) IconAction(Icons.Adjust, stringResource(R.string.zoom_and_pan), { canvasMenu = true })
+			}
 			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), editor.onCancelCrop) {
 				IconAction(Icons.Adjust, stringResource(R.string.crop_edges), { edges = !edges })
 			}
@@ -494,6 +503,7 @@ private fun EditorScreen(
 						editingEnabled = !reviewing,
 						findings = pending,
 						covers = document.redactions,
+						edge = edge.takeIf { edges },
 						menu = canvasMenu,
 						onMenuClose = { canvasMenu = false },
 						onEdges = { edges = true },
@@ -546,6 +556,8 @@ private fun EditorScreen(
 							if (state.cropping) EditDocument.MIN_CROP_SIDE else 1,
 							editor.onGesture,
 							panel,
+							edge,
+							{ edge = it },
 						) { PrimaryButton(stringResource(R.string.crop_done), { edges = false }, Modifier.fillMaxWidth()) }
 					}
 				} else {

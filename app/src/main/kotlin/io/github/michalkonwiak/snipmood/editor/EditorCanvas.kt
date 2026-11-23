@@ -142,6 +142,8 @@ fun EditorCanvas(
 	/** The covers drawn over the preview (ADR-0009). In crop mode [document] holds only the crop rect, so they differ. */
 	/** Suggestions about to be covered together: drawn as the covers they would become. */
 	marked: Set<FindingId> = emptySet(),
+	/** The visible edge of the selection that buttons move, to point it out. */
+	edge: Handle? = null,
 	menu: Boolean = false,
 	onMenuClose: () -> Unit = {},
 	onEdges: () -> Unit = {},
@@ -383,6 +385,7 @@ fun EditorCanvas(
 			}
 			val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
 			if (outlined != null && !dropping) drawSelection(projection, outlined, rules)
+			if (outlined != null && edge != null) drawEdge(projection, outlined, edge)
 			// The finger hides the edge it is placing, so a magnifier shows it above the finger.
 			if ((g is Gesture.Draw || g is Gesture.Resize) && !g.isTap(rules)) drawMagnifier(Offset(g.currentView.x, g.currentView.y)) { scene() }
 			if (g is Gesture.Move && trash != null && !g.isTap(rules)) drawTrash(trash, dropping)
@@ -409,11 +412,12 @@ fun EditorCanvas(
 				}
 			}
 		}
-		if (menu && coverActions) {
+		if (menu && !dimOutsideSelection) {
 			CanvasMenu(
 				document = document,
 				selected = selected,
 				names = selectLabels,
+				covers = coverActions,
 				zoom = view()?.zoom ?: 1f,
 				onZoom = { target -> view()?.let { animateZoom(target, it.middle()) } },
 				onPan = { x, y -> storedView = view()?.let { it.pannedBy(-x * it.viewport.width / 3f, -y * it.viewport.height / 3f) } },
@@ -464,6 +468,7 @@ private fun CanvasMenu(
 	document: EditDocument,
 	selected: RegionId?,
 	names: List<String>,
+	covers: Boolean,
 	zoom: Float,
 	onZoom: (Float) -> Unit,
 	onPan: (Int, Int) -> Unit,
@@ -474,13 +479,13 @@ private fun CanvasMenu(
 ) {
 	ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, scrimColor = Color.Black.copy(alpha = 0.2f)) {
 		Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-			Text(stringResource(R.string.canvas_menu), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+			Text(stringResource(if (covers) R.string.canvas_menu else R.string.zoom_and_pan), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
 			Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 				Text(stringResource(R.string.zoom_level, (zoom * 100).roundToInt()), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
 				ZoomControls(zoom, onZoom)
 			}
 			if (zoom > 1.05f) PanControls(Modifier.align(Alignment.End), onPan = onPan)
-			document.redactions.forEachIndexed { index, region ->
+			if (covers) document.redactions.forEachIndexed { index, region ->
 				val chosen = region.id == selected
 				Row(
 					Modifier
@@ -499,7 +504,7 @@ private fun CanvasMenu(
 					)
 				}
 			}
-			document.redactions.firstOrNull { it.id == selected }?.let { region ->
+			if (covers) document.redactions.firstOrNull { it.id == selected }?.let { region ->
 				FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
 					for ((nudge, icon) in nudgeIcons) {
 						IconAction(icon, stringResource(nudge.label()), { document.nudged(region.rect, nudge)?.let { onGesture(GestureResult.Command(EditCommand.UpdateRegion(region.id, it))) } })
@@ -514,7 +519,7 @@ private fun CanvasMenu(
 					color = MaterialTheme.colorScheme.error,
 				)
 			}
-			TonalButton(
+			if (covers) TonalButton(
 				stringResource(R.string.action_add_cover),
 				{
 					val id = RegionId.random()
@@ -635,6 +640,21 @@ private fun RedactionRegion.fill(): OpaqueColor = when (val m = method) {
 private fun DrawScope.drawCover(projection: EditorProjection, rect: PixelRect, fill: Color) {
 	val (offset, size) = viewportRect(projection, rect)
 	drawRect(fill, offset, size)
+}
+
+/** A thick bar along one edge, on the side of the screen it is on. */
+private fun DrawScope.drawEdge(projection: EditorProjection, rect: PixelRect, edge: Handle) {
+	val (offset, size) = viewportRect(projection, rect)
+	val x = when (edge) {
+		Handle.LEFT -> offset.x
+		Handle.RIGHT -> offset.x + size.width
+		else -> null
+	}
+	val y = if (edge == Handle.TOP) offset.y else offset.y + size.height
+	val from = if (x != null) Offset(x, offset.y) else Offset(offset.x, y)
+	val to = if (x != null) Offset(x, offset.y + size.height) else Offset(offset.x + size.width, y)
+	drawLine(Color.Black, from, to, 9.dp.toPx(), StrokeCap.Round)
+	drawLine(Color.White, from, to, 5.dp.toPx(), StrokeCap.Round)
 }
 
 /** A two-tone outline that shows on any image, with the handles this cover has at its size on screen. */

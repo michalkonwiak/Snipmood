@@ -50,6 +50,7 @@ import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.Style
+import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import io.github.michalkonwiak.snipmood.ui.IconAction
 import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.PrimaryButton
@@ -69,6 +70,8 @@ data class EditorActions(
 	val onPreviewStyle: (Style) -> Unit = {},
 	val onCancelCrop: () -> Unit = {},
 	val onUndoRemoval: () -> Unit = {},
+	val onInsertMessage: (Int, TranscriptItem.Message) -> Unit = { _, _ -> },
+	val onStay: () -> Unit = {},
 	val onRegenerate: () -> Unit = {},
 	val onShowExport: (Boolean) -> Unit = {},
 	val onCancelExport: () -> Unit = {},
