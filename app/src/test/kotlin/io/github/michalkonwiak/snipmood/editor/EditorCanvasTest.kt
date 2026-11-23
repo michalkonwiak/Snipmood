@@ -212,11 +212,11 @@ class EditorCanvasTest {
 		node().performTouchInput { doubleClick(percentOffset(0.5f, 0.5f)) }
 		compose.waitForIdle()
 		results.clear()
-		compose.onNodeWithContentDescription("Move around").performClick()
+		compose.onNodeWithText("Move").performClick()
 		node().performTouchInput { swipe(percentOffset(0.6f, 0.6f), percentOffset(0.3f, 0.3f), 300) }
 		compose.waitForIdle()
 		assertTrue("$results", results.none { it is GestureResult.Command })
-		compose.onNodeWithContentDescription("Cover again").performClick()
+		compose.onNodeWithText("Cover").performClick()
 		node().performTouchInput { swipe(percentOffset(0.6f, 0.6f), percentOffset(0.3f, 0.3f), 300) }
 		compose.waitForIdle()
 		assertTrue("$results", results.any { it is GestureResult.Command })

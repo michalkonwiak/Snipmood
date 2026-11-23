@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +111,9 @@ private sealed interface Screen {
 	data class Home(val state: HomeState) : Screen
 }
 
+/** Editors of different screenshots share nothing. */
+private fun Screen.place(): String = if (this is Screen.Editor) "editor-${state.sessionId.value}" else this::class.java.simpleName
+
 private fun screenOf(intro: Boolean, settings: Boolean, identity: IdentityState, state: HomeState): Screen {
 	val exported = (state as? HomeState.Open)?.session as? SessionState.Exported
 	val image = (state as? HomeState.Open)?.exportView
@@ -147,6 +151,7 @@ fun SnipmoodApp(
 	onReplace: () -> Unit = {},
 	onKeepEdit: () -> Unit = {},
 ) {
+	val places = rememberSaveableStateHolder()
 	SnipmoodTheme(appearance) {
 		val colors = MaterialTheme.colorScheme
 		Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
@@ -169,7 +174,8 @@ fun SnipmoodApp(
 					contentAlignment = Alignment.TopCenter,
 					label = "screen",
 				) { screen ->
-					Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+					// A screen that another one covers for a while comes back as it was left.
+					places.SaveableStateProvider(screen.place()) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
 						when (screen) {
 							Screen.Intro -> FirstRunScreen(onDone = onFirstRunDone)
 							Screen.Settings -> SettingsScreen(settings, appearance, onAppearance, onShowFirstRun, identityActions.open)
@@ -188,7 +194,7 @@ fun SnipmoodApp(
 							is Screen.Editor -> EditorScreen(screen.state, editor, onClose, onLeave, onExport, identityActions.open)
 							is Screen.Home -> HomeScreen(screen.state, onPickScreenshot, onResume, settings.open)
 						}
-					}
+					} }
 				}
 			}
 		}
@@ -506,6 +512,7 @@ private fun EditorScreen(
 						document,
 						batching,
 						{ batch = it },
+						state.rulesChanged,
 					)
 				} else {
 					EditorToolbar(state, history, editor.copy(onScan = scan), panel)

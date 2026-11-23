@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -161,7 +162,7 @@ fun EditorCanvas(
 	var gesture by remember { mutableStateOf<Gesture?>(null) }
 	// While zoomed in, one finger can move the view instead of covering. It ends with the zoom.
 	var panMode by remember { mutableStateOf(false) }
-	val panning = panMode && (view()?.zoom ?: 1f) > 1.05f
+	val panning = panMode && coverActions && (view()?.zoom ?: 1f) > 1.05f
 	val currentPanning by rememberUpdatedState(panning)
 	var panFrom by remember { mutableStateOf<Offset?>(null) }
 	val scope = rememberCoroutineScope()
@@ -389,9 +390,9 @@ fun EditorCanvas(
 		LaunchedEffect((view()?.zoom ?: 1f) > 1.05f) { if ((view()?.zoom ?: 1f) <= 1.05f) panMode = false }
 		if (coverActions && (view()?.zoom ?: 1f) > 1.05f) {
 			// Back to the whole image in one tap; a double tap on the image does the same.
-			Column(Modifier.align(Alignment.TopEnd)) {
+			Row(Modifier.align(Alignment.TopCenter).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				ModeSwitch(panMode) { panMode = it }
 				CanvasChip(Icons.Fit, stringResource(R.string.zoom_fit)) { view()?.let { animateZoom(1f, it.middle()) } }
-				CanvasChip(if (panMode) Icons.Cover else Icons.Hand, stringResource(if (panMode) R.string.mode_cover else R.string.mode_pan), chosen = panMode) { panMode = !panMode }
 			}
 		}
 		if (menu && dimOutsideSelection) {
@@ -415,16 +416,29 @@ fun EditorCanvas(
 
 private fun ViewTransform.middle() = ViewPoint(viewport.width / 2f, viewport.height / 2f)
 
+/** What one finger does while zoomed in, in words. */
 @Composable
-private fun CanvasChip(icon: ImageVector, label: String, chosen: Boolean = false, onClick: () -> Unit) {
-	Surface(
-		onClick = onClick,
-		modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).size(48.dp).padding(3.dp),
-		shape = CircleShape,
-		color = if (chosen) Color.White else Color(0xD9101010),
-		contentColor = if (chosen) Color.Black else Color.White,
-	) {
-		Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp)) }
+private fun ModeSwitch(pan: Boolean, onPan: (Boolean) -> Unit) {
+	Row(Modifier.clip(CircleShape).background(Color(0xD9101010)).padding(3.dp).selectableGroup()) {
+		for ((value, label) in listOf(false to R.string.mode_cover, true to R.string.mode_pan)) {
+			val chosen = value == pan
+			Box(
+				Modifier
+					.clip(CircleShape)
+					.background(if (chosen) Color.White else Color.Transparent)
+					.selectable(selected = chosen, role = Role.RadioButton) { onPan(value) }
+					.heightIn(min = 48.dp)
+					.padding(horizontal = 18.dp),
+				contentAlignment = Alignment.Center,
+			) { Text(stringResource(label), style = MaterialTheme.typography.titleSmall, color = if (chosen) Color.Black else Color.White) }
+		}
+	}
+}
+
+@Composable
+private fun CanvasChip(icon: ImageVector, label: String, onClick: () -> Unit) {
+	Surface(onClick = onClick, modifier = Modifier.size(54.dp), shape = CircleShape, color = Color(0xD9101010), contentColor = Color.White) {
+		Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp)) }
 	}
 }
 

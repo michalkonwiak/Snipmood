@@ -81,32 +81,24 @@ fun openGeneratedSession(
 	previewMaxSide: Int,
 	defaultPreset: PresetId = PresetId.STORY_9_16,
 	captionTypeface: Typeface = Typeface.DEFAULT,
-	saveDocument: (SessionId, String) -> Unit = store::writeDocument,
+	encode: (EditDocument) -> String = DocumentCodec::encode,
 ): OpenResult {
-	val (id, copied) = try {
-		val id = store.create()
-		id to store.copySource(id, png.inputStream())
+	var failure: FailureReason = FailureReason.CorruptImage
+	val id = try {
+		store.createComplete(png) { id, file ->
+			val ready = when (val inspection = SourceDecoder.inspect(file)) {
+				is SourceInspection.Ready -> inspection
+				is SourceInspection.Rejected -> {
+					failure = inspection.reason
+					return@createComplete null
+				}
+			}
+			encode(EditDocument.empty(SourceImage(id, ready.size, ready.format, file.length())).copy(preset = defaultPreset))
+		}
 	} catch (_: IOException) {
-		// The store removes what it had written.
 		return OpenResult.Failed(FailureReason.StorageFull)
 	}
-	return when (copied) {
-		is CopyResult.Copied -> {
-			val opened = openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
-			if (opened !is OpenResult.Opened) return opened
-			try {
-				saveDocument(id, DocumentCodec.encode(opened.editing.history.current))
-				opened
-			} catch (_: IOException) {
-				store.delete(id)
-				OpenResult.Failed(FailureReason.StorageFull)
-			}
-		}
-		CopyResult.TooLarge -> {
-			store.delete(id)
-			OpenResult.Failed(FailureReason.TooLarge)
-		}
-	}
+	return if (id == null) OpenResult.Failed(failure) else openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
 }
 
 fun openStoredSession(

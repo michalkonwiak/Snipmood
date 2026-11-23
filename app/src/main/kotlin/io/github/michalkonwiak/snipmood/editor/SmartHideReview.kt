@@ -65,6 +65,7 @@ internal fun SmartHideReview(
 	document: EditDocument,
 	batching: Boolean = false,
 	onBatch: (Boolean) -> Unit = {},
+	rulesChanged: Boolean = false,
 ) {
 	Column(
 		modifier.heightIn(min = 208.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
@@ -73,6 +74,10 @@ internal fun SmartHideReview(
 		when (run) {
 			is DetectionRun.Completed -> {
 				val finding = pending.getOrNull(index)
+				if (rulesChanged) {
+					Notice(Icons.Person, stringResource(R.string.smart_hide_rules_changed), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
+					TonalButton(stringResource(R.string.smart_hide_again), onRetry, Modifier.fillMaxWidth(), icon = Icons.Find)
+				}
 				if (run.coverage.failed.isNotEmpty()) {
 					// A gap stands next to the decision it weakens.
 					val names = run.coverage.failed.sortedBy { it.ordinal }.map { stringResource(it.label()) }.joinToString()
@@ -83,7 +88,7 @@ internal fun SmartHideReview(
 					batching -> Batch(pending, document, actions) { onBatch(false) }
 					else -> Suggestion(finding, index, pending, placeName(document.placeOf(finding.rect)), onSelected, actions) { onBatch(true) }
 				}
-				Coverage(run, onIdentity, onRetry)
+				Coverage(run, onIdentity)
 			}
 			is DetectionRun.Failed -> {
 				ReviewStatus(run)
@@ -186,7 +191,7 @@ private fun Finished(run: DetectionRun.Completed, actions: EditorActions) {
 
 /** What was and was not checked: one line, with the names one tap away. */
 @Composable
-private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit, onRetry: () -> Unit) {
+private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit) {
 	// A check that did not happen is not a detail: it opens on its own. Rules the user never added are not a gap.
 	val gaps = run.coverage.failed.isNotEmpty() || (run.coverage.notEvaluated - SensitiveCategory.MY_IDENTITY_MATCH).isNotEmpty()
 	var open by rememberSaveable { mutableStateOf(gaps) }
@@ -201,10 +206,7 @@ private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit, onRetr
 			Categories(R.string.smart_hide_not_checked, run.coverage.notEvaluated)
 		}
 	}
-	if (open) {
-		ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity)
-		TonalButton(stringResource(R.string.smart_hide_again), onRetry, Modifier.fillMaxWidth(), icon = Icons.Find)
-	}
+	if (open) ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity)
 }
 
 @Composable

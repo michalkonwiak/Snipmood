@@ -28,7 +28,6 @@ import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,19 @@ import io.github.michalkonwiak.snipmood.ui.ZoomableImage
 import io.github.michalkonwiak.snipmood.core.FailureReason
 import io.github.michalkonwiak.snipmood.ui.diagnosticCode
 import io.github.michalkonwiak.snipmood.ui.messageRes
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -220,7 +232,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			}
 		}
 	}
-	Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+	Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 		val post = state.post
 		if (state.mode == RebuildMode.TEXT) {
 			TextBlocks(state.blocks) { blocks -> onEdit { it.copy(blocks = blocks) } }
@@ -290,48 +302,70 @@ private fun FullPreview(preview: Bitmap, onClose: () -> Unit) {
 	}
 }
 
+/**
+ * The transcript as the chat it will become. Every bubble is typed in where it stands. The name above it changes who
+ * said it, and the bubble being edited shows what else can be done with it.
+ */
 @Composable
 private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onChange: (Transcript) -> Unit) {
+	var active by rememberSaveable { mutableStateOf<Int?>(null) }
+	// The bubble to move the keyboard to, once it is there.
+	var wanted by remember { mutableStateOf<Int?>(null) }
 	fun replace(index: Int, item: TranscriptItem?) =
 		onChange(Transcript(transcript.items.toMutableList().apply { if (item == null) removeAt(index) else set(index, item) }))
-	/** An empty message below another one, by the same person. */
-	fun add(index: Int, above: TranscriptItem?) {
-		val message = (above as? TranscriptItem.Message)?.copy(text = "") ?: TranscriptItem.Message(Side.THEM, "")
+	/** An empty message at [index], by the person of [like], ready to type in. */
+	fun add(index: Int, like: TranscriptItem?) {
+		val message = (like as? TranscriptItem.Message)?.copy(text = "") ?: TranscriptItem.Message(Side.THEM, "")
 		onChange(Transcript(transcript.items.toMutableList().apply { add(index, message) }))
+		wanted = index
 	}
 	if (transcript.items.isEmpty()) {
 		Text(stringResource(R.string.rebuild_empty))
 		TonalButton(stringResource(R.string.rebuild_add_message), { add(0, null) }, Modifier.fillMaxWidth(), icon = Icons.Plus)
 	}
 	transcript.items.forEachIndexed { index, item ->
-		Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-				when (item) {
-					is TranscriptItem.Message -> OutlinedButton(
-						onClick = { replace(index, nextSpeaker(item, speakers)) },
-						shape = MaterialTheme.shapes.small,
-						colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-					) {
-						Text(
-							when {
-								item.side == Side.ME -> stringResource(R.string.rebuild_side_me)
-								speakers > 1 -> options.nameOf(item.speaker)
-								else -> stringResource(R.string.rebuild_side_them)
-							},
-						)
-					}
-					is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelLarge)
-				}
-				Spacer(Modifier.weight(1f))
-				IconAction(Icons.Plus, stringResource(R.string.rebuild_add_message), { add(index + 1, item) })
-				IconAction(Icons.Trash, stringResource(R.string.rebuild_remove), { replace(index, null) })
+		val mine = (item as? TranscriptItem.Message)?.side == Side.ME
+		Column(
+			Modifier.fillMaxWidth().padding(vertical = 4.dp),
+			horizontalAlignment = when {
+				item is TranscriptItem.Separator -> Alignment.CenterHorizontally
+				mine -> Alignment.End
+				else -> Alignment.Start
+			},
+		) {
+			when (item) {
+				is TranscriptItem.Message -> Text(
+					when {
+						mine -> stringResource(R.string.rebuild_side_me)
+						speakers > 1 -> options.nameOf(item.speaker)
+						else -> stringResource(R.string.rebuild_side_them)
+					},
+					style = MaterialTheme.typography.labelMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					modifier = Modifier
+						.clip(MaterialTheme.shapes.small)
+						.clickable(onClickLabel = stringResource(R.string.rebuild_change_speaker), role = Role.Button) { replace(index, nextSpeaker(item, speakers)) }
+						.heightIn(min = 48.dp)
+						.wrapContentHeight()
+						.padding(horizontal = 10.dp),
+				)
+				is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 			}
-			OutlinedTextField(
-				value = when (item) {
-					is TranscriptItem.Message -> item.text
-					is TranscriptItem.Separator -> item.text
+			val focus = remember { FocusRequester() }
+			LaunchedEffect(wanted) {
+				if (wanted == index) {
+					focus.requestFocus()
+					wanted = null
+				}
+			}
+			EditableBubble(
+				text = if (item is TranscriptItem.Message) item.text else (item as TranscriptItem.Separator).text,
+				kind = when {
+					item is TranscriptItem.Separator -> BubbleKind.SEPARATOR
+					mine -> BubbleKind.MINE
+					else -> BubbleKind.THEIRS
 				},
-				onValueChange = { text ->
+				onText = { text ->
 					replace(
 						index,
 						when (item) {
@@ -340,11 +374,61 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 						},
 					)
 				},
-				modifier = Modifier.fillMaxWidth(),
-				shape = MaterialTheme.shapes.medium,
+				modifier = Modifier.focusRequester(focus).onFocusChanged { if (it.isFocused) active = index },
 			)
+			if (active == index) {
+				Row {
+					IconAction(Icons.AddAbove, stringResource(R.string.rebuild_add_above), { add(index, item) })
+					IconAction(Icons.AddBelow, stringResource(R.string.rebuild_add_below), { add(index + 1, item) })
+					IconAction(Icons.Trash, stringResource(R.string.rebuild_remove), {
+						active = null
+						replace(index, null)
+					})
+				}
+			}
 		}
 	}
+}
+
+private enum class BubbleKind { MINE, THEIRS, SEPARATOR }
+
+@Composable
+private fun EditableBubble(text: String, kind: BubbleKind, onText: (String) -> Unit, modifier: Modifier) {
+	val colors = MaterialTheme.colorScheme
+	val ink = if (kind == BubbleKind.MINE) colors.onPrimary else colors.onSurface
+	BasicTextField(
+		value = text,
+		onValueChange = onText,
+		textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink),
+		cursorBrush = SolidColor(ink),
+		modifier = modifier
+			.width(IntrinsicSize.Max)
+			.widthIn(min = 72.dp, max = 300.dp)
+			.heightIn(min = 48.dp),
+		decorationBox = { field ->
+			Box(
+				Modifier
+					.background(
+						when (kind) {
+							BubbleKind.MINE -> colors.primary
+							BubbleKind.THEIRS -> colors.surfaceContainerHigh
+							BubbleKind.SEPARATOR -> colors.surfaceContainer
+						},
+						when (kind) {
+							BubbleKind.MINE -> RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
+							BubbleKind.THEIRS -> RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
+							BubbleKind.SEPARATOR -> CircleShape
+						},
+					)
+					.heightIn(min = 48.dp)
+					.padding(horizontal = 18.dp, vertical = 12.dp),
+				contentAlignment = Alignment.CenterStart,
+			) {
+				if (text.isEmpty()) Text(stringResource(R.string.rebuild_type_here), style = MaterialTheme.typography.bodyLarge, color = ink.copy(alpha = 0.6f))
+				field()
+			}
+		},
+	)
 }
 
 @Composable

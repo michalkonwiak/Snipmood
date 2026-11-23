@@ -179,10 +179,22 @@ class ImportSourceTest {
 		val store = SessionStore(folder.root, folder.root.resolve("cache"))
 		val bitmap = Bitmap.createBitmap(40, 80, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
 		val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-		val failed = openGeneratedSession(png, store, 400, saveDocument = { _, _ -> throw java.io.IOException("full") })
+		val failed = openGeneratedSession(png, store, 400, encode = { throw java.io.IOException("full") })
 		assertEquals(FailureReason.StorageFull, (failed as OpenResult.Failed).reason)
 		assertEquals(0, folder.root.resolve("sessions").listFiles().orEmpty().size)
 		val retried = openGeneratedSession(png, store, 400) as OpenResult.Opened
 		assertTrue(store.readDocument(retried.editing.source.sessionId) != null)
+	}
+
+	@Test
+	fun anInterruptedGeneratedSessionNeverReplacesTheOriginalAtStartup() {
+		val store = SessionStore(folder.root, folder.root.resolve("cache"))
+		val original = pngSession(store, 40, 80)
+		// A process that dies between the source and the document leaves the staging directory behind.
+		val died = folder.root.resolve("sessions/staging-00000000-0000-4000-8000-00000000000f").apply { mkdirs() }
+		died.resolve("source").writeBytes(byteArrayOf(1, 2, 3))
+		died.resolve("source").setLastModified(System.currentTimeMillis() + 60_000)
+		assertEquals(original, store.sweep(java.time.Instant.now()))
+		assertEquals(listOf(original.value), folder.root.resolve("sessions").list()!!.toList())
 	}
 }

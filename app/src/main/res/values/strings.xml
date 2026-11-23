@@ -134,7 +134,7 @@
 	<string name="rebuild_reading">Reading the screenshot…</string>
 	<string name="rebuild_failed">Couldn’t read this screenshot.</string>
 	<string name="rebuild_preview">Rebuilt image preview</string>
-	<string name="rebuild_explanation">Only this text is drawn again. Check it first.</string>
+	<string name="rebuild_explanation">Only this text is drawn again. Tap a message to fix it.</string>
 	<string name="rebuild_their_name">Their name</string>
 	<string name="rebuild_show_dates">Show dates and times</string>
 	<string name="rebuild_dark">Dark background</string>
@@ -258,8 +258,13 @@
 	<string name="rebuild_preview_updating">Updating the preview…</string>
 	<string name="close_body_until">You can come back to it from the home screen until %1$s.</string>
 	<string name="saving">Saving…</string>
-	<string name="mode_pan">Move around</string>
-	<string name="mode_cover">Cover again</string>
-	<string name="rebuild_add_message">Add a message below</string>
+	<string name="mode_pan">Move</string>
+	<string name="mode_cover">Cover</string>
+	<string name="rebuild_add_message">Add a message</string>
 	<string name="smart_hide_again">Check again</string>
+	<string name="smart_hide_rules_changed">Your rules changed. These suggestions are from before.</string>
+	<string name="rebuild_add_above">Add a message above</string>
+	<string name="rebuild_add_below">Add a message below</string>
+	<string name="rebuild_change_speaker">Change who said it</string>
+	<string name="rebuild_type_here">Message</string>
 </resources>

@@ -94,6 +94,8 @@ import io.github.michalkonwiak.snipmood.core.shows
 import io.github.michalkonwiak.snipmood.core.contentMapping
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.RenderTarget
+import java.time.Duration
+import kotlinx.coroutines.delay
 import java.time.Instant
 import kotlin.math.ceil
 import java.time.LocalDateTime
@@ -168,6 +170,8 @@ sealed interface HomeState {
 		val rebuilt: Boolean = false,
 		val keptUntil: Instant? = null,
 		val saving: Boolean = false,
+		/** My Identity changed after the review on screen was made. */
+		val rulesChanged: Boolean = false,
 		/** The export was written but its preview could not be read. */
 		val exportHidden: Boolean = false,
 		val exportLoading: Boolean = false,
@@ -250,6 +254,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			val thumbnail = kept?.let { id -> withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE, captionTypeface) } }
 			SafeLog.info(LogEvent.SWEEP_DONE, if (kept == null) 0 else 1)
 			mutableState.value = HomeState.Idle(resumable = kept, thumbnail = thumbnail)
+			dropExpired()
 			pendingImport?.let { pendingImport = null; import(it) }
 		}
 	}
@@ -308,13 +313,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		viewModelScope.launch(Dispatchers.IO) { settings.markFirstRunSeen() }
 	}
 
-	/** Home never offers an edit past the time the user was told. */
+	private var expiryJob: Job? = null
+
+	/** Home never offers an edit past the time the user was told, even while it stays open. */
 	fun dropExpired() {
 		val state = mutableState.value
 		if (state !is HomeState.Idle && state !is HomeState.Failed) return
 		val id = resumable(state) ?: return
-		viewModelScope.launch {
-			if (withContext(Dispatchers.IO) { store.keptUntil(id) } > Instant.now() || resumable(mutableState.value) != id) return@launch
+		expiryJob?.cancel()
+		expiryJob = viewModelScope.launch {
+			val left = Duration.between(Instant.now(), withContext(Dispatchers.IO) { store.keptUntil(id) })
+			if (!left.isNegative) delay(left.toMillis() + 1)
+			val now = mutableState.value
+			if ((now !is HomeState.Idle && now !is HomeState.Failed) || resumable(now) != id) return@launch
 			deleteInBackground(id)
 			mutableState.value = HomeState.Idle(resumable = null)
 		}
@@ -322,6 +333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun resume() {
 		val id = resumable(mutableState.value) ?: return
+		if (!store.keptUntil(id).isAfter(Instant.now())) return dropExpired()
 		open(replaces = false) { maxSide -> openStoredSession(id, store, maxSide, captionTypeface = captionTypeface) }
 	}
 
@@ -340,6 +352,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		detectionJob?.cancel()
 		val id = open.sessionId
 		mutableState.value = HomeState.Idle(resumable = id)
+		dropExpired()
 		viewModelScope.launch {
 			val thumbnail = withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE, captionTypeface) }
 			(mutableState.value as? HomeState.Idle)?.takeIf { it.resumable == id }?.let { mutableState.value = it.copy(thumbnail = thumbnail) }
@@ -496,6 +509,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		identityJob = viewModelScope.launch {
 			val rules = readIdentity(operation)
 			mutableIdentity.value = if (rules == null) IdentityState.Failed else IdentityState.Ready(rules)
+			if (rules != null && busy is IdentityState.Updating) updateOpen { it.copy(rulesChanged = it.detection is DetectionRun.Completed) }
 		}
 	}
 
@@ -514,7 +528,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		if (open.cropping || open.showingExport || open.detection is DetectionRun.Running) return
 		val running = DetectionRun.Running(Instant.now())
 		val source = store.sourceFile(open.sessionId)
-		mutableState.value = open.copy(detection = running, selected = null)
+		mutableState.value = open.copy(detection = running, selected = null, rulesChanged = false)
 		detectionJob = viewModelScope.launch {
 			val rules = readIdentity(identityStore::read)
 			val run = runInterruptible(Dispatchers.Default) {

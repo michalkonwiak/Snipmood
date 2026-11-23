@@ -1,6 +1,7 @@
 package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -203,6 +204,13 @@ class DesignGalleryTest {
 	}
 
 	@Test
+	fun editorZoomedIn() {
+		show(editor(), Appearance.LIGHT)
+		compose.onNodeWithContentDescription("Zaimportowany zrzut ekranu").performTouchInput { doubleClick(percentOffset(0.5f, 0.45f)) }
+		capture("EditorZoomedLight")
+	}
+
+	@Test
 	fun canvasMenu() {
 		show(editor(), Appearance.LIGHT)
 		compose.onNodeWithContentDescription("Zakrycia i powiększenie").performSemanticsAction(SemanticsActions.OnClick)
@@ -309,6 +317,15 @@ class DesignGalleryTest {
 		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap, previewReady = true)
 		show(editor().copy(rebuild = review))
 		capture("RebuildDark")
+	}
+
+	@Test
+	fun rebuildEditingAMessage() {
+		val options = RebuildOptions(person = "Osoba")
+		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap, previewReady = true)
+		show(editor().copy(rebuild = review), Appearance.LIGHT)
+		compose.onNode(hasText("jasne, o 18 pod kinem")).performSemanticsAction(SemanticsActions.RequestFocus)
+		capture("RebuildEditingLight")
 	}
 
 	private fun export(outcome: SaveOutcome?, appearance: Appearance, name: String) {

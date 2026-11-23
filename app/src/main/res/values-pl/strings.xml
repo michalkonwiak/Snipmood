@@ -135,7 +135,7 @@
 	<string name="rebuild_reading">Odczytuję zrzut ekranu…</string>
 	<string name="rebuild_failed">Nie udało się odczytać tego zrzutu ekranu.</string>
 	<string name="rebuild_preview">Podgląd przerysowanego obrazu</string>
-	<string name="rebuild_explanation">Tylko ten tekst zostanie narysowany od nowa. Sprawdź go.</string>
+	<string name="rebuild_explanation">Tylko ten tekst zostanie narysowany od nowa. Dotknij wiadomości, żeby ją poprawić.</string>
 	<string name="rebuild_their_name">Imię rozmówcy</string>
 	<string name="rebuild_show_dates">Pokaż daty i godziny</string>
 	<string name="rebuild_dark">Ciemne tło</string>
@@ -260,8 +260,13 @@
 	<string name="rebuild_preview_updating">Aktualizuję podgląd…</string>
 	<string name="close_body_until">Możesz do niego wrócić ze strony głównej do: %1$s.</string>
 	<string name="saving">Zapisuję…</string>
-	<string name="mode_pan">Przesuwaj widok</string>
-	<string name="mode_cover">Wróć do zakrywania</string>
-	<string name="rebuild_add_message">Dodaj wiadomość poniżej</string>
+	<string name="mode_pan">Przesuń</string>
+	<string name="mode_cover">Zakryj</string>
+	<string name="rebuild_add_message">Dodaj wiadomość</string>
 	<string name="smart_hide_again">Sprawdź ponownie</string>
+	<string name="smart_hide_rules_changed">Twoje reguły się zmieniły. Te sugestie są sprzed zmiany.</string>
+	<string name="rebuild_add_above">Dodaj wiadomość wyżej</string>
+	<string name="rebuild_add_below">Dodaj wiadomość niżej</string>
+	<string name="rebuild_change_speaker">Zmień, kto to napisał</string>
+	<string name="rebuild_type_here">Wiadomość</string>
 </resources>

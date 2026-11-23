@@ -34,7 +34,9 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -158,13 +160,24 @@ internal fun ZoomableImage(
 			}
 		}
 		// Below the image, so nothing covers what is being checked. Panning joins the row once there is something to pan.
-		FlowRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-			val zoomed = (current?.zoom ?: 1f) > 1.05f
-			if (zoomed) PanControls { x, y -> view()?.let { v -> animateTo(v.pannedBy(-x * v.viewport.width / 3f, -y * v.viewport.height / 3f)) } }
-			ZoomControls(
-				current?.zoom ?: 1f,
-				{ target -> view()?.let { v -> animateTo(v.zoomedTo(target, ViewPoint(v.viewport.width / 2f, v.viewport.height / 2f))) } },
-			)
+		// The space it needs is there from the start, so the image never changes size while it is being checked.
+		val zoomed = (current?.zoom ?: 1f) > 1.05f
+		val pan: @Composable () -> Unit = { PanControls { x, y -> view()?.let { v -> animateTo(v.pannedBy(-x * v.viewport.width / 3f, -y * v.viewport.height / 3f)) } } }
+		val zoomButtons: @Composable () -> Unit = {
+			ZoomControls(current?.zoom ?: 1f, { target -> view()?.let { v -> animateTo(v.zoomedTo(target, ViewPoint(v.viewport.width / 2f, v.viewport.height / 2f))) } })
+		}
+		BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
+			if (maxWidth >= 344.dp) {
+				Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+					if (zoomed) pan()
+					zoomButtons()
+				}
+			} else {
+				Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+					Box(Modifier.height(48.dp)) { if (zoomed) pan() }
+					zoomButtons()
+				}
+			}
 		}
 	}
 }
