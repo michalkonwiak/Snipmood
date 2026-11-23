@@ -398,7 +398,7 @@ fun EditorCanvas(
 				CanvasChip(Icons.Fit, stringResource(R.string.zoom_fit)) { view()?.let { animateZoom(1f, it.middle()) } }
 			}
 		}
-		if (coverActions && selectedRegion != null && gesture == null) {
+		if (coverActions && selectedRegion != null && gesture == null && edge == null) {
 			Surface(
 				onClick = onEdges,
 				modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
@@ -642,19 +642,18 @@ private fun DrawScope.drawCover(projection: EditorProjection, rect: PixelRect, f
 	drawRect(fill, offset, size)
 }
 
-/** A thick bar along one edge, on the side of the screen it is on. */
+/** A bar outside one edge, so it points at the edge without hiding what is under it. */
 private fun DrawScope.drawEdge(projection: EditorProjection, rect: PixelRect, edge: Handle) {
 	val (offset, size) = viewportRect(projection, rect)
-	val x = when (edge) {
-		Handle.LEFT -> offset.x
-		Handle.RIGHT -> offset.x + size.width
-		else -> null
+	val gap = 12.dp.toPx()
+	val (from, to) = when (edge) {
+		Handle.LEFT -> Offset(offset.x - gap, offset.y) to Offset(offset.x - gap, offset.y + size.height)
+		Handle.RIGHT -> Offset(offset.x + size.width + gap, offset.y) to Offset(offset.x + size.width + gap, offset.y + size.height)
+		Handle.TOP -> Offset(offset.x, offset.y - gap) to Offset(offset.x + size.width, offset.y - gap)
+		else -> Offset(offset.x, offset.y + size.height + gap) to Offset(offset.x + size.width, offset.y + size.height + gap)
 	}
-	val y = if (edge == Handle.TOP) offset.y else offset.y + size.height
-	val from = if (x != null) Offset(x, offset.y) else Offset(offset.x, y)
-	val to = if (x != null) Offset(x, offset.y + size.height) else Offset(offset.x + size.width, y)
-	drawLine(Color.Black, from, to, 9.dp.toPx(), StrokeCap.Round)
-	drawLine(Color.White, from, to, 5.dp.toPx(), StrokeCap.Round)
+	drawLine(Color.Black, from, to, 6.dp.toPx(), StrokeCap.Round)
+	drawLine(Color.White, from, to, 3.dp.toPx(), StrokeCap.Round)
 }
 
 /** A two-tone outline that shows on any image, with the handles this cover has at its size on screen. */
