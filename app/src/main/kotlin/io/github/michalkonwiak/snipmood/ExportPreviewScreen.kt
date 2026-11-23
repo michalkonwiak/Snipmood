@@ -42,6 +42,7 @@ fun ExportPreviewScreen(
 	onShare: () -> Unit,
 	onSave: () -> Unit,
 	onSaveAsFile: () -> Unit,
+	saving: Boolean = false,
 	full: ImageSize = ImageSize(exported.width, exported.height),
 	detail: suspend (PixelRect) -> Bitmap? = { null },
 ) {
@@ -62,15 +63,15 @@ fun ExportPreviewScreen(
 			},
 			controls = { panel ->
 				Column(panel.verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-					val failed = saveOutcome == SaveOutcome.FAILED
+					val failed = !saving && saveOutcome == SaveOutcome.FAILED
 					Notice(
-						when (saveOutcome) {
+						if (saving) Icons.Save else when (saveOutcome) {
 							null -> Icons.Look
 							SaveOutcome.FAILED -> Icons.Info
 							else -> Icons.Check
 						},
 						stringResource(
-							when (saveOutcome) {
+							if (saving) R.string.saving else when (saveOutcome) {
 								null -> R.string.export_preview_note
 								SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
 								SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
@@ -82,8 +83,8 @@ fun ExportPreviewScreen(
 					)
 					PrimaryButton(stringResource(R.string.share), onShare, Modifier.fillMaxWidth(), icon = Icons.Share)
 					Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-						TonalButton(stringResource(R.string.save), onSave, Modifier.weight(1f), icon = Icons.Save)
-						TonalButton(stringResource(R.string.save_as_file), onSaveAsFile, Modifier.weight(1f), icon = Icons.File)
+						TonalButton(stringResource(R.string.save), onSave, Modifier.weight(1f), icon = Icons.Save, enabled = !saving)
+						TonalButton(stringResource(R.string.save_as_file), onSaveAsFile, Modifier.weight(1f), icon = Icons.File, enabled = !saving)
 					}
 				}
 			},

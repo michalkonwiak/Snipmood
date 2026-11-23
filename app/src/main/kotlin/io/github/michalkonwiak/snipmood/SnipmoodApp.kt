@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -90,6 +91,9 @@ import io.github.michalkonwiak.snipmood.ui.TonalButton
 import io.github.michalkonwiak.snipmood.ui.Workspace
 import io.github.michalkonwiak.snipmood.ui.diagnosticCode
 import io.github.michalkonwiak.snipmood.ui.messageRes
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** What is on screen. Each carries its own state, so a screen that is fading out keeps drawing what it had. */
 private sealed interface Screen {
@@ -99,7 +103,7 @@ private sealed interface Screen {
 
 	data class Identity(val state: IdentityState) : Screen
 
-	data class Exported(val session: SessionState.Exported, val image: Bitmap, val outcome: SaveOutcome?) : Screen
+	data class Exported(val session: SessionState.Exported, val image: Bitmap, val outcome: SaveOutcome?, val saving: Boolean) : Screen
 
 	data class Editor(val state: HomeState.Open) : Screen
 
@@ -113,7 +117,7 @@ private fun screenOf(intro: Boolean, settings: Boolean, identity: IdentityState,
 		intro -> Screen.Intro
 		identity != IdentityState.Closed -> Screen.Identity(identity)
 		settings -> Screen.Settings
-		state is HomeState.Open && state.showingExport && exported != null && image != null -> Screen.Exported(exported, image, state.saveOutcome)
+		state is HomeState.Open && state.showingExport && exported != null && image != null -> Screen.Exported(exported, image, state.saveOutcome, state.saving)
 		state is HomeState.Open -> Screen.Editor(state)
 		else -> Screen.Home(state)
 	}
@@ -177,6 +181,7 @@ fun SnipmoodApp(
 								onShare = { onShare(screen.session.artifact) },
 								onSave = editor.onSave,
 								onSaveAsFile = editor.onSaveAsFile,
+								saving = screen.saving,
 								full = screen.session.artifact.size,
 								detail = { exportDetail(screen.session.artifact, it) },
 							)
@@ -336,7 +341,11 @@ private fun EditorScreen(
 	if (confirmClose) {
 		ChoiceDialog(
 			title = stringResource(R.string.close_title),
-			body = stringResource(R.string.close_body),
+			body = state.keptUntil?.let { until ->
+				val locale = LocalConfiguration.current.locales[0]
+				val time = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault()).format(until)
+				stringResource(R.string.close_body_until, time)
+			} ?: stringResource(R.string.close_body),
 			primary = stringResource(R.string.close_keep),
 			secondary = stringResource(R.string.close_discard),
 			onPrimary = {
@@ -375,19 +384,25 @@ private fun EditorScreen(
 			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), editor.onCancelCrop) {
 				IconAction(Icons.Adjust, stringResource(R.string.crop_edges), { canvasMenu = true })
 			}
-			else -> Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-				IconAction(Icons.Close, stringResource(R.string.close_screenshot), close)
-				Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
+			else -> {
+				val tools: @Composable () -> Unit = {
 					IconAction(Icons.Undo, stringResource(R.string.undo), editor.onUndo, enabled = history?.canUndo == true)
 					IconAction(Icons.Redo, stringResource(R.string.redo), editor.onRedo, enabled = history?.canRedo == true)
 					IconAction(Icons.Adjust, stringResource(R.string.canvas_menu), { canvasMenu = true }, enabled = history != null)
 				}
-				when {
-					// A caption still being typed makes the last file old.
-					state.session is SessionState.Exported && state.styleDraft == null -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
-					state.session is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
-					else -> TopAction(stringResource(R.string.export), onExport)
+				// Large text widens the export button, so the tools take a row of their own and keep their size.
+				val large = LocalDensity.current.fontScale > 1.25f
+				Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+					IconAction(Icons.Close, stringResource(R.string.close_screenshot), close)
+					Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) { if (!large) tools() }
+					when {
+						// A caption still being typed makes the last file old.
+						state.session is SessionState.Exported && state.styleDraft == null -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
+						state.session is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
+						else -> TopAction(stringResource(R.string.export), onExport)
+					}
 				}
+				if (large) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { tools() }
 			}
 		}
 		if (history == null) {

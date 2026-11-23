@@ -71,13 +71,17 @@ fun openSession(
 		is ImportResult.Failed -> OpenResult.Failed(result.reason)
 	}
 
-/** Opens image bytes the app made itself, such as a rebuilt chat, as a new session through the session store. */
+/**
+ * Opens image bytes the app made itself, such as a rebuilt chat, as a new session through the session store. The
+ * document is stored with it, because the image is nowhere else. Either both are written or nothing is.
+ */
 fun openGeneratedSession(
 	png: ByteArray,
 	store: SessionStore,
 	previewMaxSide: Int,
 	defaultPreset: PresetId = PresetId.STORY_9_16,
 	captionTypeface: Typeface = Typeface.DEFAULT,
+	saveDocument: (SessionId, String) -> Unit = store::writeDocument,
 ): OpenResult {
 	val (id, copied) = try {
 		val id = store.create()
@@ -87,7 +91,17 @@ fun openGeneratedSession(
 		return OpenResult.Failed(FailureReason.StorageFull)
 	}
 	return when (copied) {
-		is CopyResult.Copied -> openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
+		is CopyResult.Copied -> {
+			val opened = openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
+			if (opened !is OpenResult.Opened) return opened
+			try {
+				saveDocument(id, DocumentCodec.encode(opened.editing.history.current))
+				opened
+			} catch (_: IOException) {
+				store.delete(id)
+				OpenResult.Failed(FailureReason.StorageFull)
+			}
+		}
 		CopyResult.TooLarge -> {
 			store.delete(id)
 			OpenResult.Failed(FailureReason.TooLarge)

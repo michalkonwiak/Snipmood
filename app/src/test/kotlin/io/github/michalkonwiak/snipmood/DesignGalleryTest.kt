@@ -6,7 +6,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.res.ResourcesCompat
 import androidx.test.core.app.ApplicationProvider
@@ -114,7 +115,8 @@ class DesignGalleryTest {
 	}
 
 	private fun tap(text: String) {
-		compose.onNode(hasText(text) and hasClickAction()).performClick()
+		// Not a touch: the ripple a touch leaves fades by the wall clock, so it would differ between runs.
+		compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
 		compose.waitForIdle()
 	}
 
@@ -203,7 +205,7 @@ class DesignGalleryTest {
 	@Test
 	fun canvasMenu() {
 		show(editor(), Appearance.LIGHT)
-		compose.onNodeWithContentDescription("Zakrycia i powiększenie").performClick()
+		compose.onNodeWithContentDescription("Zakrycia i powiększenie").performSemanticsAction(SemanticsActions.OnClick)
 		compose.waitForIdle()
 		com.github.takahirom.roborazzi.captureScreenRoboImage("src/test/snapshots/design/EditorMenuLight.png")
 	}

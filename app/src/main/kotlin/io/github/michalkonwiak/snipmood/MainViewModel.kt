@@ -166,6 +166,8 @@ sealed interface HomeState {
 		val styleDraft: Style? = null,
 		/** True for an image Rebuild drew: work worth keeping even before the first edit. */
 		val rebuilt: Boolean = false,
+		val keptUntil: Instant? = null,
+		val saving: Boolean = false,
 		/** The export was written but its preview could not be read. */
 		val exportHidden: Boolean = false,
 		val exportLoading: Boolean = false,
@@ -396,13 +398,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun saveToDocument(target: Uri) = save(SaveOutcome.SAVED_TO_FILE) { artifact -> saveToDocument(getApplication<Application>().contentResolver, store, artifact, target) }
 
 	private fun save(success: SaveOutcome, block: (ExportArtifact) -> SaveResult) {
-		val artifact = ((mutableState.value as? HomeState.Open)?.session as? SessionState.Exported)?.artifact ?: return
+		val open = mutableState.value as? HomeState.Open ?: return
+		val artifact = (open.session as? SessionState.Exported)?.artifact ?: return
+		if (open.saving) return
+		mutableState.value = open.copy(saving = true)
 		viewModelScope.launch {
 			val result = withContext(Dispatchers.IO) { block(artifact) }
 			SafeLog.info(LogEvent.EXPORT_SAVED, if (result is SaveResult.Saved) 1 else 0)
-			updateOpen { open ->
-				val stillCurrent = (open.session as? SessionState.Exported)?.artifact == artifact
-				if (stillCurrent) open.copy(saveOutcome = if (result is SaveResult.Saved) success else SaveOutcome.FAILED) else open
+			updateOpen { current ->
+				val stillCurrent = (current.session as? SessionState.Exported)?.artifact == artifact
+				if (stillCurrent) current.copy(saving = false, saveOutcome = if (result is SaveResult.Saved) success else SaveOutcome.FAILED) else current.copy(saving = false)
 			}
 		}
 	}
@@ -640,6 +645,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun applyRebuild() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		val review = open.rebuild as? RebuildState.Review ?: return
+		val drawn = review.preview?.takeIf { review.previewReady } ?: return
 		if (review.mode == RebuildMode.CHAT && review.transcript.items.isEmpty()) return
 		if (review.mode == RebuildMode.TEXT && review.blocks.none { it.text.isNotBlank() }) return
 		rebuildJob?.cancel()
@@ -648,7 +654,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		SafeLog.info(LogEvent.REBUILD_APPLIED, review.transcript.items.size.toLong(), review.mode.ordinal.toLong())
 		open(rebuilt = true) { maxSide ->
 			val png = ByteArrayOutputStream().use { out ->
-				draw(review).compress(Bitmap.CompressFormat.PNG, 100, out)
+				drawn.compress(Bitmap.CompressFormat.PNG, 100, out)
 				out.toByteArray()
 			}
 			openGeneratedSession(png, store, maxSide, settings.lastPreset(), captionTypeface)
@@ -782,7 +788,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	/** Puts an earlier history of this same session back. */
 	private fun restore(history: EditHistory) = updateOpen { open ->
 		val editing = open.session as? SessionState.Editing ?: return@updateOpen open
-		SessionWrites.scope.launch { store.writeDocument(editing.source.sessionId, DocumentCodec.encode(history.current)) }
+		saveDocument(editing.source.sessionId, history.current)
 		open.copy(session = editing.copy(history = history))
 	}
 
@@ -811,11 +817,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		mutableState.value = open.copy(session = editing, exportFailure = null, selected = selected, exportView = null, showingExport = false, exportHidden = false)
 		SafeLog.info(LogEvent.EDIT_APPLIED, document.revision, document.redactions.size.toLong())
 		val sessionId = editing.source.sessionId
-		SessionWrites.scope.launch { store.writeDocument(sessionId, DocumentCodec.encode(document)) }
+		saveDocument(sessionId, document)
 		// The editor preview has no covers (ADR-0009), so a change to the covers alone needs no new render.
 		val before = open.history?.current
 		if (before == null || open.displayed(before).withoutCovers() != open.displayed(document).withoutCovers()) {
 			rerender(open.displayed(document), template = !open.cropping)
+		}
+	}
+
+	/** Stores the edit in the background. A full disk is said on screen; the edit itself goes on in memory. */
+	private fun saveDocument(id: SessionId, document: EditDocument) {
+		SessionWrites.scope.launch {
+			try {
+				store.writeDocument(id, DocumentCodec.encode(document))
+			} catch (_: IOException) {
+				withContext(Dispatchers.Main) { updateOpen { if (it.sessionId == id) it.copy(exportFailure = FailureReason.StorageFull) else it } }
+			}
 		}
 	}
 
@@ -882,10 +899,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					val size = result.editing.source.size
 					SafeLog.info(LogEvent.IMPORT_OPENED, size.width.toLong(), size.height.toLong(), result.editing.source.byteLength)
 					if (replaces) resumable(before)?.let(::deleteInBackground)
-					val document = result.editing.history.current
-					// A rebuilt image has no edit yet, but it is not in the gallery either, so it is stored as one.
-					if (rebuilt) SessionWrites.scope.launch { store.writeDocument(result.editing.source.sessionId, DocumentCodec.encode(document)) }
-					HomeState.Open(result.editing, result.previews, rebuilt = rebuilt || storedRebuild)
+					HomeState.Open(result.editing, result.previews, rebuilt = rebuilt || storedRebuild, keptUntil = store.keptUntil(result.editing.source.sessionId))
 				}
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())

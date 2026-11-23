@@ -56,6 +56,9 @@ class SessionStore(
 		}
 	}
 
+	/** When the sweep at startup may remove this session. */
+	fun keptUntil(id: SessionId): Instant = Instant.ofEpochMilli(sourceFile(id).lastModified()).plus(MAX_SESSION_AGE)
+
 	fun sourceFile(id: SessionId): File = File(sessionDir(id), "source")
 
 	fun writeDocument(id: SessionId, json: String) {
@@ -63,7 +66,7 @@ class SessionStore(
 		if (!dir.isDirectory) return
 		val temp = File(dir, "document.json.tmp")
 		temp.writeText(json)
-		check(temp.renameTo(File(dir, "document.json"))) { "could not replace the document" }
+		if (!temp.renameTo(File(dir, "document.json"))) throw IOException("could not replace the document")
 	}
 
 	fun readDocument(id: SessionId): String? = File(sessionDir(id), "document.json").takeIf { it.isFile }?.readText()

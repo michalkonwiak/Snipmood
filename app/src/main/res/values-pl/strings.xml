@@ -258,4 +258,6 @@
 	<string name="batch_item_left">Do sprawdzenia</string>
 	<string name="batch_item_hidden">Zakryte przy okazji</string>
 	<string name="rebuild_preview_updating">Aktualizuję podgląd…</string>
+	<string name="close_body_until">Możesz do niego wrócić ze strony głównej do: %1$s.</string>
+	<string name="saving">Zapisuję…</string>
 </resources>

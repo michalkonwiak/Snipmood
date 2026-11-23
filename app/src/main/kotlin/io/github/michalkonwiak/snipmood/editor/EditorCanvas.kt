@@ -191,7 +191,8 @@ fun EditorCanvas(
 			val b = start.toContent(projection.toViewport(ViewPoint(focus.rect.right.toFloat(), focus.rect.bottom.toFloat())))
 			start.showing(FloatRect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y)), maxZoom = 2.6f)
 		}
-		animate(0f, 1f, animationSpec = tween(320)) { t, _ -> storedView = start.toward(end, t) }
+		zoomAnimation?.cancel()
+		zoomAnimation = scope.launch { animate(0f, 1f, animationSpec = tween(320)) { t, _ -> storedView = start.toward(end, t) } }
 	}
 	val currentSelected by rememberUpdatedState(selected)
 	val currentFill by rememberUpdatedState(fill)

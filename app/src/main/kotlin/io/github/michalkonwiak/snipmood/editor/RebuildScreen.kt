@@ -159,7 +159,8 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 	val options = state.options
 	fun options(change: (RebuildOptions) -> RebuildOptions) = onEdit { it.copy(options = change(it.options)) }
 	var large by rememberSaveable { mutableStateOf(false) }
-	val preview = state.preview
+	// Only the picture of this very draft is shown or enlarged.
+	val preview = state.preview?.takeIf { state.previewReady }
 	if (large && preview != null) FullPreview(preview) { large = false }
 	// The modes and the preview stay in place above the text, so a change far down the list can be seen without scrolling.
 	Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -189,13 +190,17 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			verticalAlignment = Alignment.CenterVertically,
 			horizontalArrangement = Arrangement.spacedBy(14.dp),
 		) {
-			state.preview?.let { preview ->
-				Image(
-					preview.asImageBitmap(),
-					contentDescription = stringResource(R.string.rebuild_preview),
-					modifier = Modifier.size(width = 64.dp, height = 88.dp).clip(MaterialTheme.shapes.extraSmall),
-					contentScale = ContentScale.Fit,
-				)
+			Box(Modifier.size(width = 64.dp, height = 88.dp), contentAlignment = Alignment.Center) {
+				if (preview == null) {
+					CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+				} else {
+					Image(
+						preview.asImageBitmap(),
+						contentDescription = stringResource(R.string.rebuild_preview),
+						modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.extraSmall),
+						contentScale = ContentScale.Fit,
+					)
+				}
 			}
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 				Text(

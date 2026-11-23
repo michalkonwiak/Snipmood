@@ -256,4 +256,6 @@
 	<string name="batch_item_left">Left to check</string>
 	<string name="batch_item_hidden">Hidden with them</string>
 	<string name="rebuild_preview_updating">Updating the preview…</string>
+	<string name="close_body_until">You can come back to it from the home screen until %1$s.</string>
+	<string name="saving">Saving…</string>
 </resources>

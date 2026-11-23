@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.core.PixelRect
 import kotlin.math.ceil
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -100,10 +101,12 @@ internal fun ZoomableImage(
 	var stored by remember(image) { mutableStateOf<ViewTransform?>(null) }
 	var close by remember(image) { mutableStateOf<Pair<PixelRect, ImageBitmap>?>(null) }
 	val scope = rememberCoroutineScope()
+	var moving by remember { mutableStateOf<Job?>(null) }
 	fun view(): ViewTransform? = viewport?.let { v -> stored?.adaptedTo(full, v) ?: ViewTransform.fit(full, v) }
 	fun animateTo(end: ViewTransform) {
 		val start = view() ?: return
-		scope.launch { animate(0f, 1f, animationSpec = tween(260)) { t, _ -> stored = start.toward(end, t) } }
+		moving?.cancel()
+		moving = scope.launch { animate(0f, 1f, animationSpec = tween(260)) { t, _ -> stored = start.toward(end, t) } }
 	}
 	val current = view()
 	LaunchedEffect(current) {
@@ -129,7 +132,8 @@ internal fun ZoomableImage(
 				.onSizeChanged { if (it.width > 0 && it.height > 0) viewport = ViewportSize(it.width.toFloat(), it.height.toFloat()) }
 				.pointerInput(image) {
 					detectTransformGestures { centroid, pan, factor, _ ->
-						stored = view()?.zoomedBy(factor, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
+						moving?.cancel()
+					stored = view()?.zoomedBy(factor, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
 					}
 				}
 				.pointerInput(image) {

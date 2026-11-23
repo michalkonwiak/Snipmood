@@ -173,4 +173,16 @@ class ImportSourceTest {
 		assertEquals(FailureReason.StorageFull, (openGeneratedSession(byteArrayOf(1, 2, 3), store, 400) as OpenResult.Failed).reason)
 		assertTrue(folder.root.resolve("sessions").isFile)
 	}
+
+	@Test
+	fun aGeneratedImageWhoseDocumentCannotBeWrittenLeavesNothingBehindAndARetryWorks() {
+		val store = SessionStore(folder.root, folder.root.resolve("cache"))
+		val bitmap = Bitmap.createBitmap(40, 80, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+		val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+		val failed = openGeneratedSession(png, store, 400, saveDocument = { _, _ -> throw java.io.IOException("full") })
+		assertEquals(FailureReason.StorageFull, (failed as OpenResult.Failed).reason)
+		assertEquals(0, folder.root.resolve("sessions").listFiles().orEmpty().size)
+		val retried = openGeneratedSession(png, store, 400) as OpenResult.Opened
+		assertTrue(store.readDocument(retried.editing.source.sessionId) != null)
+	}
 }
