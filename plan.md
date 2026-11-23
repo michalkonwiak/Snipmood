@@ -1332,7 +1332,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 
 ### SNIP-M10-004: Gestures that hold on a real phone
 
-- Status: IN_PROGRESS
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M10-003
 - Objective: Make pinch zoom work and covers stay where they are dropped on a phone.
@@ -1346,7 +1346,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - Security and privacy: none. The export path is unchanged.
 - Done when: project DoD.
 - References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
-- Evidence: pending
+- Evidence: Reproduced before fixing, with touch sent through the system on `snip36`: selecting a cover shrank the canvas from 1255 to 1167 px, a pinch then left the visible zoom at 1.0, and a 150 px drag left the cover 45 px from its start. Touch handling had kept a transform object that a size change replaced. Earlier device tests missed it because they exported between gestures, which rebuilt the canvas. Fix: one state object in `EditorCanvas`, `ViewTransform.adaptedTo`, and a fixed slot for the hint and the Delete button. `RealTouchEditorTest` 2 of 2 failed before and passes after. `EditorCanvasTest.gesturesStillWorkAfterTheCanvasChangesSize` failed before and passes after. Local verification of `3430872` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, tools pytest 34 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 45 tests, 0 failures. Not run on a physical phone.
 
 ## Risks and blockers
 
@@ -1396,6 +1396,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 4 | 3 | 1 | 0 | 0 |
+| M10 | 4 | 4 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M10-004, then SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
