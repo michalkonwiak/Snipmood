@@ -69,8 +69,8 @@ SKIPPED_DIRS = {".git", "node_modules", "build", ".venv", ".gradle", ".pytest_ca
 
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-TASK_HEADING_RE = re.compile(r"^### (SNIP-M\d-\d{3}): (.+)$")
-TASK_ID_RE = re.compile(r"SNIP-M\d-\d{3}")
+TASK_HEADING_RE = re.compile(r"^### (SNIP-M\d+-\d{3}): (.+)$")
+TASK_ID_RE = re.compile(r"SNIP-M\d+-\d{3}")
 TEST_ID_RE = re.compile(r"\bT-[A-Z0-9]+(?:-[A-Z0-9]+)*(?:-\*)?")
 FENCE_RE = re.compile(r"^(```|~~~)")
 
@@ -226,7 +226,7 @@ def check_progress(plan: Path, tasks: list[Task], problems: list[str]) -> None:
     seen: set[str] = set()
     for line in section[1].splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) != 6 or not re.fullmatch(r"M\d", cells[0]):
+        if len(cells) != 6 or not re.fullmatch(r"M\d+", cells[0]):
             continue
         if cells[0] in seen:
             problems.append(f"plan.md: progress summary lists {cells[0]} twice")
