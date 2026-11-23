@@ -407,6 +407,8 @@ data class ChatLine(val text: String, val box: PixelRect, val background: Opaque
 - Consecutive lines on the same side, with the same background color and a small vertical gap, form one `Message`. Their texts are joined with a space.
 - In a group chat, a short incoming line on another background right above an incoming bubble is a speaker's name. It is not kept: it only numbers the speakers in order of appearance, and the following incoming messages carry that `speaker` index until the next name.
 
+Rebuild reads the screenshot with its crop, rotation, and covers applied, so covered content never reaches a reading. Layout is judged with covers filled in the page color.
+
 Before any reading is chosen, `ScreenClassifier.scores(lines, size, page, media)` scores the screenshot as `CHAT`, `POST`, `HOME`, or `TEXT` ([ADR-0008](docs/adr/0008-screen-kinds.md)). Any screenshot also reads as text: `DocumentReader.read(lines, size)` returns `TextBlock(text, heading)` values in reading order, with the status and navigation bands left out, lines of one size reflowed into paragraphs, and a change of size kept on its own line.
 
 A feed post screenshot reads into a `FeedPost(media: PixelRect, caption: String)`. `MediaLocator.find(pixels, width, height)` finds the media region from pixels alone: the tallest band of rows that nearly all differ from the page color. `FeedReader.read(lines, media, size)` keeps the lines below the media that are not counters, comment links, times, or icon noise, joins them, and removes a leading word that also appears in the post header, which is the author's name.

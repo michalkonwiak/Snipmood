@@ -4,6 +4,7 @@ import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SourceLimits
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.time.Duration
 import java.time.Instant
@@ -25,8 +26,28 @@ class SessionStore(
 
 	fun create(): SessionId {
 		val id = SessionId.random()
-		check(sessionDir(id).mkdirs()) { "could not create session directory" }
+		// A full disk is an ordinary failure, so it is one that callers already handle.
+		if (!sessionDir(id).mkdirs()) throw IOException("could not create session directory")
 		return id
+	}
+
+	/**
+	 * Creates a session with its source and document in one step. Both are written in a directory the recovery at startup
+	 * does not look at, and one rename publishes them, so an interruption leaves either the whole session or none of it.
+	 * [document] makes the document for the written source, or returns null to give up.
+	 */
+	fun createComplete(source: ByteArray, document: (SessionId, File) -> String?): SessionId? {
+		val id = SessionId.random()
+		val staging = File(sessionsDir, "staging-${id.value}")
+		try {
+			if (!staging.mkdirs()) throw IOException("could not create staging directory")
+			val file = File(staging, "source").apply { writeBytes(source) }
+			File(staging, "document.json").writeText(document(id, file) ?: return null)
+			if (!staging.renameTo(sessionDir(id))) throw IOException("could not publish the session")
+			return id
+		} finally {
+			staging.deleteRecursively()
+		}
 	}
 
 	fun copySource(id: SessionId, input: InputStream): CopyResult {
@@ -46,13 +67,16 @@ class SessionStore(
 					output.write(buffer, 0, read)
 				}
 			}
-			check(partial.renameTo(target)) { "could not finish source copy" }
+			if (!partial.renameTo(target)) throw IOException("could not finish source copy")
 			return CopyResult.Copied(copied)
 		} catch (failure: Throwable) {
 			delete(id)
 			throw failure
 		}
 	}
+
+	/** When the sweep at startup may remove this session. */
+	fun keptUntil(id: SessionId): Instant = Instant.ofEpochMilli(sourceFile(id).lastModified()).plus(MAX_SESSION_AGE)
 
 	fun sourceFile(id: SessionId): File = File(sessionDir(id), "source")
 
@@ -61,7 +85,7 @@ class SessionStore(
 		if (!dir.isDirectory) return
 		val temp = File(dir, "document.json.tmp")
 		temp.writeText(json)
-		check(temp.renameTo(File(dir, "document.json"))) { "could not replace the document" }
+		if (!temp.renameTo(File(dir, "document.json"))) throw IOException("could not replace the document")
 	}
 
 	fun readDocument(id: SessionId): String? = File(sessionDir(id), "document.json").takeIf { it.isFile }?.readText()

@@ -265,4 +265,61 @@ class EditorGestureTest {
 		assertEquals(before.left + 36, after.left)
 		assertEquals(before.top, after.top)
 	}
+
+	@Test
+	fun `a thin cover has one grip, and only drawn handles can be grabbed`() {
+		val rules = rules.copy(thinSide = 36f, edgeRoom = 64f)
+		val thin = RedactionRegion(a, rect(100, 200, 500, 240), RedactionMethod.SolidFill(fill))
+		val document = doc.copy(redactions = listOf(thin))
+		assertEquals(listOf(Handle.BOTTOM_RIGHT), visibleHandles(thin.rect, transform, rules))
+		assertTrue(beginGesture(document, a, transform, ViewPoint(50f, 95f), rules) is Gesture.Draw)
+		assertEquals(Handle.BOTTOM_RIGHT, (beginGesture(document, a, transform, ViewPoint(255f, 125f), rules) as Gesture.Resize).handle)
+		// 200 by 50 px on screen: corners, and the long edges only.
+		val wide = rect(100, 200, 500, 300)
+		assertEquals(setOf(Handle.TOP_LEFT, Handle.TOP, Handle.TOP_RIGHT, Handle.BOTTOM_RIGHT, Handle.BOTTOM, Handle.BOTTOM_LEFT), visibleHandles(wide, transform, rules).toSet())
+		// On a quarter turn the grip is still the one at the bottom right of the screen.
+		val turned = visibleHandles(rect(100, 200, 120, 600), rotated, rules).single()
+		val at = rotated.toViewport(handlePoint(rect(100, 200, 120, 600), turned))
+		val area = rotated.viewportOf(rect(100, 200, 120, 600))
+		assertEquals(area.right, at.x, 1f)
+		assertEquals(area.bottom, at.y, 1f)
+	}
+
+	@Test
+	fun `the place of a cover follows what the user sees`() {
+		assertEquals(Place(-1, -1), doc.placeOf(rect(0, 0, 100, 100)))
+		assertEquals(Place(0, 1), doc.placeOf(rect(450, 1800, 550, 1900)))
+		assertEquals(Place(1, -1), doc.copy(rotation = QuarterTurn.R90).placeOf(rect(0, 0, 100, 100)))
+	}
+
+	@Test
+	fun `a crop edge moves on the side the user sees, at any rotation`() {
+		val full = rect(0, 0, 1000, 2000)
+		assertEquals(rect(0, 25, 1000, 2000), doc.withEdgeMoved(full, Handle.TOP, 25, 16))
+		assertEquals(null, doc.withEdgeMoved(full, Handle.TOP, -25, 16))
+		assertEquals(rect(0, 1, 1000, 2000), doc.withEdgeMoved(full, Handle.TOP, 1, 16))
+		// Turned once, the left edge of the source is on top of the screen. The mapping the canvas uses agrees.
+		val turned = doc.copy(rotation = QuarterTurn.R90)
+		val moved = turned.withEdgeMoved(full, Handle.TOP, 25, 16)!!
+		assertEquals(rect(25, 0, 1000, 2000), moved)
+		assertTrue(contentMapping(size, null, QuarterTurn.R90).toOutput(moved).top > 0f)
+	}
+
+	@Test
+	fun `two covers can hide a spot together, and a gap of one pixel does not`() {
+		val spot = rect(100, 100, 300, 200)
+		assertEquals(true, spot.isHiddenBy(listOf(rect(50, 50, 200, 250), rect(200, 90, 400, 210))))
+		assertEquals(false, spot.isHiddenBy(listOf(rect(50, 50, 200, 250), rect(201, 90, 400, 210))))
+		assertEquals(false, spot.isHiddenBy(emptyList()))
+	}
+
+	@Test
+	fun `a suggestion is done once the part the crop leaves is covered`() {
+		val spot = rect(200, 350, 600, 450)
+		assertEquals(true, doc.shows(spot))
+		// Region a covers 100..300 by 200..400. Cropped to it, nothing of the spot shows.
+		assertEquals(false, doc.copy(crop = rect(100, 200, 300, 400)).shows(spot))
+		assertEquals(true, doc.copy(crop = rect(100, 200, 400, 400)).shows(spot))
+		assertEquals(false, doc.copy(crop = rect(700, 700, 900, 900)).shows(spot))
+	}
 }

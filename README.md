@@ -1,8 +1,8 @@
 <h1 align="center">Snipmood</h1>
 
 <p align="center">
-  <strong>Screenshots, but better. Your content, your privacy.</strong><br>
-  An Android app that turns screenshots into posts worth sharing and helps you hide what you didn't mean to share.<br>
+  <strong>Cover it before you send it.</strong><br>
+  An Android app that helps people hide what they did not mean to share in a screenshot: a bank code, a child's face, a home address.<br>
   Every pixel is processed on your phone. The app has no permission to access the internet.
 </p>
 
@@ -34,14 +34,14 @@
 
 ## Why Snipmood
 
-You screenshot a funny group chat and want to post it. Before you do, you have to cover your friends' names, their faces, a phone number, and the invite link someone pasted. Built-in markup tools draw semi-transparent strokes. Many editors upload your image to a server. Even after you scribble over the names, the bubble shapes and fonts still show which app it came from.
+A grandmother sends a screenshot of a message from her bank to ask what it means, and the code is in it. A parent forwards the class chat with a child's name and address. Somebody in a hurry shares a clinic appointment and does not notice the email under it. Built-in markup tools draw semi-transparent strokes. Many editors upload the image to a server.
 
-Snipmood is built around that moment:
+Snipmood is built for that moment, and for people who do not think of themselves as technical:
 
 - **Covers are opaque.** A covered area becomes solid color in the exported file. The original pixels under it are not in the file.
 - **Detection runs on the device.** OCR, face detection, and code readers run locally. Nothing is uploaded, because the app cannot upload anything.
 - **Rebuild removes the app's look.** Snipmood can read a chat or a post and draw only its content again in a neutral layout, so the result no longer shows which app it came from.
-- **It looks good.** Story and square templates, gradients, and captions make the result worth posting.
+- **It is simple to use.** Every action has a button and a plain name, the text is large and legible, and the result can be a clean card, square, or Story.
 
 ## Features
 

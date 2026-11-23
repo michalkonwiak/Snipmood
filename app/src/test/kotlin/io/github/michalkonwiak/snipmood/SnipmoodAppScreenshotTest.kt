@@ -58,7 +58,7 @@ class SnipmoodAppScreenshotTest {
 	fun shortWideEditorPutsToolsBesideTheImage() {
 		recordEditor(Appearance.LIGHT, "WideEditorLight")
 		val image = compose.onNodeWithContentDescription("Imported screenshot").fetchSemanticsNode().boundsInRoot
-		val style = compose.onNodeWithText("Style").fetchSemanticsNode().boundsInRoot
+		val style = compose.onNodeWithText("Frame").fetchSemanticsNode().boundsInRoot
 		assertTrue("Tools must be beside the image", style.left >= image.right)
 	}
 
@@ -90,11 +90,11 @@ class SnipmoodAppScreenshotTest {
 		compose.setContent {
 			SnipmoodApp(false, {}, {}, state, {}, {}, {}, {}, {}, editor = EditorActions(onAcceptFinding = { accepted.add(it) }))
 		}
-		compose.onNodeWithText("Checked 2 · Failed 1 · Not checked 7").assertIsDisplayed()
-		compose.onNodeWithText("1 of 2 · Email").assertIsDisplayed()
+		compose.onNodeWithText("Checked 2 of 10 kinds of details").assertIsDisplayed()
+		compose.onNodeWithText("1 of 2", substring = true).assertIsDisplayed()
 		compose.onRoot().captureRoboImage("src/test/snapshots/SmartHideReview.png")
-		compose.onNodeWithText("Next").performClick()
-		compose.onNodeWithText("2 of 2 · Phone number").assertIsDisplayed()
+		compose.onNodeWithContentDescription("Next").performClick()
+		compose.onNodeWithText("2 of 2", substring = true).assertIsDisplayed()
 		compose.onNodeWithText("Accept").performClick()
 		assertEquals(listOf(phone.id), accepted)
 	}

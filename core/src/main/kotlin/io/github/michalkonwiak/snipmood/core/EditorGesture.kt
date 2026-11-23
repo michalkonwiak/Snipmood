@@ -60,7 +60,32 @@ sealed interface GestureResult {
  * Touch rules in viewport pixels. [handleRadius] is how far outside a cover its handles reach, [tapSlop] how far a
  * finger may move and still tap, and [minSize] the smallest side a resize leaves on screen.
  */
-data class GestureRules(val handleRadius: Float, val tapSlop: Float, val minSize: Float = 0f)
+data class GestureRules(
+	val handleRadius: Float,
+	val tapSlop: Float,
+	val minSize: Float = 0f,
+	/** A cover with a side shorter than this on screen has one grip, at its bottom right. */
+	val thinSide: Float = 0f,
+	/** An edge shorter than this on screen has no handle of its own. */
+	val edgeRoom: Float = 0f,
+)
+
+/** The handles [rect] has at its size on screen. What is drawn and what can be grabbed is the same set. */
+fun visibleHandles(rect: PixelRect, projection: EditorProjection, rules: GestureRules): List<Handle> {
+	val area = projection.viewportOf(rect)
+	val width = area.right - area.left
+	val height = area.bottom - area.top
+	if (minOf(width, height) < rules.thinSide) {
+		return listOf(Handle.entries.filter { it.x != 0 && it.y != 0 }.maxBy { handle -> projection.toViewport(handlePoint(rect, handle)).let { it.x + it.y } })
+	}
+	return Handle.entries.filter { handle ->
+		if (handle.x != 0 && handle.y != 0) return@filter true
+		// Where the handle lands says which edge it is on, at any rotation.
+		val point = projection.toViewport(handlePoint(rect, handle))
+		val onSide = abs(point.x - area.left) < 1f || abs(point.x - area.right) < 1f
+		(if (onSide) height else width) >= rules.edgeRoom
+	}
+}
 
 /** The trash shown while a cover is dragged: dropping the cover with the finger inside it deletes the cover. */
 data class TrashZone(val center: ViewPoint, val radius: Float) {
@@ -123,7 +148,7 @@ fun handleAt(rect: PixelRect, projection: EditorProjection, at: ViewPoint, rules
 	val b = projection.toViewport(ViewPoint(rect.right.toFloat(), rect.bottom.toFloat()))
 	val inside = at.x in minOf(a.x, b.x)..maxOf(a.x, b.x) && at.y in minOf(a.y, b.y)..maxOf(a.y, b.y)
 	val reach = if (inside) minOf(rules.handleRadius, minOf(abs(b.x - a.x), abs(b.y - a.y)) / 4f) else rules.handleRadius
-	return Handle.entries
+	return visibleHandles(rect, projection, rules)
 		.map { it to projection.toViewport(handlePoint(rect, it)) }
 		.map { (handle, point) -> handle to maxOf(abs(point.x - at.x), abs(point.y - at.y)) }
 		.filter { (_, distance) -> distance <= reach }

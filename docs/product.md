@@ -1,28 +1,32 @@
 # Product
 
-Snipmood turns screenshots into posts worth sharing and helps people hide what they did not mean to share. This document explains who it is for, what it must achieve, and what it will not do. Requirements with ids are in [requirements.md](requirements.md).
+Snipmood helps people hide what they did not mean to share in a screenshot, and share the rest in a clean form. This document explains who it is for, what it must achieve, and what it will not do. Requirements with ids are in [requirements.md](requirements.md).
 
 ## Positioning
 
-Working line: "Screenshots, but better. Your content, your privacy."
+Working line: "Cover it before you send it."
 
-People open a creative tool because the result looks good. Privacy alone rarely makes someone install an app. Snipmood therefore leads with the creative result and makes privacy the default step on the way there. Every export passes through a screen where hiding things is one tap away.
+Snipmood leads with protection. It is for people who may not notice what a screenshot gives away: older people, children and their parents, and anyone in a hurry. Templates and captions stay, as the second step. Every export passes through a screen where hiding things is one tap away. Examples in the app, tests, and public material show these people. They never show someone asking for photos or secrets.
 
 ## Personas
 
-These personas are assumptions from the brief, not research results. They need validation with real users before M6 (see [assumptions-and-risks.md](assumptions-and-risks.md)).
+These personas are assumptions from the owner, not research results. They need validation with real users before M6 (see [assumptions-and-risks.md](assumptions-and-risks.md)).
 
 | Persona | Age | Typical screenshot | What they want | What worries them |
 |---|---|---|---|---|
-| Ola, group-chat storyteller | 16 | A funny Messenger or Instagram DM thread | Post it to a Story so it looks good | Friends' names and faces visible, getting someone in trouble |
-| Kuba, Discord regular | 19 | Server chat, game lobby, a win screen | Share a moment to another server or TikTok | Server invite links, his handle, private channel names |
-| Maja, student and creator | 22 | Notes, tweets, comments to react to | Clean square posts in a consistent style | Notifications and personal details in the status bar |
+| Helena, grandmother | 71 | A message from her bank or a clinic | Ask family what it means | Codes, account numbers, and her address reach the wrong person |
+| Marta, parent in a class chat | 38 | The class chat, a school app | Pass on plans to another parent | Her child's name, face, and whereabouts |
+| Kuba, pupil | 13 | A chat or a game screen | Show something to friends | Strangers learning his handle, school, or face |
+| Tomek, in a hurry | 29 | A delivery, a booking, a work chat | Share it in seconds | Something private he did not notice |
+
+Use by minors is covered in [legal-compliance.md](legal-compliance.md#use-by-minors).
 
 ## Jobs to be done
 
-1. When I see something funny in a chat, I want to post it quickly in a way that looks good, so that my followers enjoy it.
-2. When I share a chat, I want to hide names, faces, and numbers, so that I don't expose my friends or myself.
-3. When I share a gaming moment, I want to remove links and handles, so that strangers can't find me or join private spaces.
+1. When I ask someone for help with a message, I want to cover codes and personal details, so that asking does not expose me.
+2. When I share something about a child, I want to hide names, faces, and places, so that strangers cannot find them.
+3. When I share in a hurry, I want the app to point out what is private, so that I do not miss it.
+4. When I want to show a conversation, I want it without the people in it, so that nobody is exposed.
 
 ## Differentiation
 
@@ -38,7 +42,7 @@ The comparison is based on general knowledge of the category and has not been ch
 
 The MVP is done when all of these are true on the reference device:
 
-1. A new user goes from sharing a screenshot into Snipmood to sharing a styled, redacted image in under 30 seconds, without help (measured in a moderated test with at least 5 people in the target age range, with consent handled as described in [legal-compliance.md](legal-compliance.md#use-by-minors)).
+1. A new user goes from sharing a screenshot into Snipmood to sharing a styled, redacted image in under 30 seconds, without help (measured in a moderated test with at least 5 people, of them at least 2 over 60, with consent handled as described in [legal-compliance.md](legal-compliance.md#use-by-minors)).
 2. Every security claim in [privacy-security.md](privacy-security.md#security-claims) has a passing automated test.
 3. The performance targets in [performance.md](performance.md) marked MVP are met.
 4. No crash in the end-to-end suite across the device matrix.

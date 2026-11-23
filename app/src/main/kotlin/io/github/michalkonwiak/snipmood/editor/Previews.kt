@@ -12,12 +12,12 @@ import io.github.michalkonwiak.snipmood.render.RenderExecutor
  * The editor preview: template, crop, rotation, and caption, without covers. The editor canvas draws the covers live
  * on top (ADR-0009), so moving one never waits for a render.
  */
-class Previews private constructor(val base: Bitmap, val rendered: Bitmap, private val captionTypeface: Typeface) {
+class Previews private constructor(val base: Bitmap, val rendered: Bitmap, val shown: EditDocument, private val captionTypeface: Typeface) {
 	fun rerender(document: EditDocument, template: Boolean): Previews = render(base, document, template, captionTypeface)
 
 	companion object {
 		fun render(base: Bitmap, document: EditDocument, template: Boolean, captionTypeface: Typeface = Typeface.DEFAULT): Previews =
-			Previews(base, burned(base, document.withoutCovers(), template, captionTypeface), captionTypeface)
+			Previews(base, burned(base, document.withoutCovers(), template, captionTypeface), document.withoutCovers(), captionTypeface)
 
 		/** A preview with the covers burned in, for bitmaps shown outside the editor such as the resume thumbnail. */
 		fun burned(base: Bitmap, document: EditDocument, template: Boolean, captionTypeface: Typeface = Typeface.DEFAULT): Bitmap {
@@ -27,5 +27,5 @@ class Previews private constructor(val base: Bitmap, val rendered: Bitmap, priva
 	}
 }
 
-/** The document as the editor preview renders it: everything except the covers. */
-fun EditDocument.withoutCovers(): EditDocument = copy(redactions = emptyList())
+/** The document as the editor preview renders it: everything except the covers, whose edits also move the revision. */
+fun EditDocument.withoutCovers(): EditDocument = copy(redactions = emptyList(), revision = 0)

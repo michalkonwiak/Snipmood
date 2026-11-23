@@ -2,6 +2,7 @@ package io.github.michalkonwiak.snipmood
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
 					close = viewModel::closeIdentity,
 					save = viewModel::saveIdentity,
 					delete = viewModel::deleteIdentity,
+					form = viewModel.identityForm,
 				),
 				settingsVisible = settingsVisible,
 				settings = SettingsActions(
@@ -76,6 +78,11 @@ class MainActivity : ComponentActivity() {
 				onPickScreenshot = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
 				onResume = viewModel::resume,
 				onClose = viewModel::close,
+				onLeave = viewModel::leave,
+				exportDetail = viewModel::exportDetail,
+				replacing = viewModel.replacement.collectAsStateWithLifecycle().value != null,
+				onReplace = viewModel::replaceEdit,
+				onKeepEdit = viewModel::keepEdit,
 				onExport = viewModel::export,
 				onShare = { artifact -> startActivity(viewModel.shareIntent(this, artifact)) },
 				editor = EditorActions(
@@ -89,6 +96,9 @@ class MainActivity : ComponentActivity() {
 					onResetCrop = viewModel::resetCrop,
 					onPreset = viewModel::selectPreset,
 					onStyle = viewModel::setStyle,
+					onPreviewStyle = viewModel::previewStyle,
+					onCancelCrop = viewModel::cancelCropping,
+					onRegenerate = viewModel::regenerateExport,
 					onShowExport = viewModel::showExport,
 					onCancelExport = viewModel::cancelExport,
 					onSave = { if (canSaveToGallery()) viewModel.saveToGallery() else askForFile() },
@@ -97,23 +107,33 @@ class MainActivity : ComponentActivity() {
 					onCloseDetection = viewModel::closeDetection,
 					onAcceptFinding = viewModel::acceptFinding,
 					onRejectFinding = viewModel::rejectFinding,
-					onAcceptHighConfidence = viewModel::acceptHighConfidence,
+					onUndoAnswer = viewModel::undoAnswer,
+					onAcceptAll = viewModel::acceptAll,
 					onRebuild = { viewModel.startRebuild(getString(R.string.rebuild_person)) },
 					onEditRebuild = viewModel::editRebuild,
 					onApplyRebuild = viewModel::applyRebuild,
 					onCloseRebuild = viewModel::closeRebuild,
+					onUndoRemoval = viewModel::undoRemoval,
+					onInsertMessage = viewModel::insertMessage,
+					onStay = viewModel::stay,
 				),
 			)
 		}
 	}
 
 	private fun applySystemBars(appearance: Appearance) {
-		val style = if (appearance == Appearance.LIGHT) {
-			SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
-		} else {
-			SystemBarStyle.dark(Color.TRANSPARENT)
+		val light = when (appearance) {
+			Appearance.LIGHT -> true
+			Appearance.DARK -> false
+			Appearance.SYSTEM -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
 		}
+		val style = if (light) SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK) else SystemBarStyle.dark(Color.TRANSPARENT)
 		enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+	}
+
+	override fun onStart() {
+		super.onStart()
+		viewModel.dropExpired()
 	}
 
 	override fun onStop() {

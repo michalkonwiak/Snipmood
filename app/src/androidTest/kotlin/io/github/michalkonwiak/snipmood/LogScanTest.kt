@@ -5,6 +5,8 @@ import android.os.Process
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
@@ -61,9 +63,9 @@ class LogScanTest {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
-			compose.onNodeWithText("Style").performClick()
-			compose.onNodeWithText("Caption").performScrollTo().performTextInput("Zażółć $captionMarker gęślą")
-			compose.onNodeWithText("Caption").performImeAction()
+			compose.onNodeWithText("Caption").performClick()
+			compose.onNode(hasText("Caption") and hasSetTextAction()).performTextInput("Zażółć $captionMarker gęślą")
+			compose.onNode(hasText("Caption") and hasSetTextAction()).performImeAction()
 			compose.onNodeWithText("Export").performClick()
 			compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithTextCount("Share") == 1 }
 		}

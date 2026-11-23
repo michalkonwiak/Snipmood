@@ -3,7 +3,6 @@ package io.github.michalkonwiak.snipmood.identity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,14 +11,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import io.github.michalkonwiak.snipmood.ui.IconAction
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.Notice
+import io.github.michalkonwiak.snipmood.ui.PrimaryButton
+import io.github.michalkonwiak.snipmood.ui.ScreenBar
+import io.github.michalkonwiak.snipmood.ui.Segmented
+import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
@@ -42,9 +45,22 @@ import io.github.michalkonwiak.snipmood.core.RuleKind
 sealed interface IdentityState {
 	data object Closed : IdentityState
 	data object Loading : IdentityState
-	data class Ready(val rules: List<PrivacyRule>) : IdentityState
+	data class Ready(val rules: List<PrivacyRule>, val saveFailed: Boolean = false) : IdentityState
 	data class Updating(val rules: List<PrivacyRule>) : IdentityState
 	data object Failed : IdentityState
+}
+
+class IdentityForm {
+	var kind by mutableStateOf(RuleKind.EXACT_TEXT)
+	var draft by mutableStateOf("")
+	var editing by mutableStateOf<RuleId?>(null)
+	var invalid by mutableStateOf(false)
+
+	fun clear() {
+		draft = ""
+		editing = null
+		invalid = false
+	}
 }
 
 data class IdentityActions(
@@ -52,26 +68,14 @@ data class IdentityActions(
 	val close: () -> Unit = {},
 	val save: (RuleId?, RuleKind, String) -> Boolean = { _, _, _ -> false },
 	val delete: (RuleId) -> Unit = {},
+	val form: IdentityForm = IdentityForm(),
 )
 
 @Composable
-internal fun IdentityScreen(state: IdentityState, actions: IdentityActions, appearanceControl: @Composable () -> Unit) {
+internal fun IdentityScreen(state: IdentityState, actions: IdentityActions) {
 	BackHandler(onBack = actions.close)
-	Column(Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-		FlowRow(
-			Modifier.fillMaxWidth(),
-			horizontalArrangement = Arrangement.SpaceBetween,
-			itemVerticalAlignment = Alignment.CenterVertically,
-		) {
-			TextButton(onClick = actions.close) { Text(stringResource(R.string.back_to_editing)) }
-			Text(
-				stringResource(R.string.identity_title),
-				style = MaterialTheme.typography.titleLarge,
-				modifier = Modifier.semantics { heading() },
-			)
-			appearanceControl()
-		}
-		HorizontalDivider()
+	Column(Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 8.dp)) {
+		ScreenBar(stringResource(R.string.identity_title), Icons.Back, stringResource(R.string.back_to_editing), actions.close)
 		when (state) {
 			IdentityState.Closed -> Unit
 			IdentityState.Loading -> CircularProgressIndicator(Modifier.padding(16.dp))
@@ -79,94 +83,87 @@ internal fun IdentityScreen(state: IdentityState, actions: IdentityActions, appe
 				Text(stringResource(R.string.identity_unavailable), Modifier.padding(top = 16.dp))
 				TextButton(onClick = actions.open) { Text(stringResource(R.string.smart_hide_retry)) }
 			}
-			is IdentityState.Ready -> RuleEditor(state.rules, enabled = true, actions)
-			is IdentityState.Updating -> RuleEditor(state.rules, enabled = false, actions)
+			// One call, so what is being typed survives the save.
+			is IdentityState.Ready, is IdentityState.Updating -> RuleEditor(state, actions)
 		}
 	}
 }
 
 @Composable
-private fun RuleEditor(rules: List<PrivacyRule>, enabled: Boolean, actions: IdentityActions) {
-	var kind by remember { mutableStateOf(RuleKind.EXACT_TEXT) }
-	var draft by remember { mutableStateOf("") }
-	var editing by remember { mutableStateOf<RuleId?>(null) }
-	var invalid by remember { mutableStateOf(false) }
+private fun RuleEditor(state: IdentityState, actions: IdentityActions) {
+	val ready = state as? IdentityState.Ready
+	val enabled = ready != null
+	val rules = ready?.rules ?: (state as? IdentityState.Updating)?.rules.orEmpty()
+	val form = actions.form
 	val list = rememberLazyListState()
 	val scope = rememberCoroutineScope()
-	LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+	LazyColumn(state = list, modifier = Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 		item {
 			Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 				Text(stringResource(R.string.identity_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
-				FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					for (option in RuleKind.entries) {
-						FilterChip(
-							selected = kind == option,
-							onClick = { kind = option; invalid = false },
-							label = { Text(stringResource(option.label())) },
-							enabled = enabled,
-						)
+				Segmented(RuleKind.entries, form.kind, { stringResource(it.label()) }, {
+					if (enabled) {
+						form.kind = it
+						form.invalid = false
 					}
-				}
+				})
 				OutlinedTextField(
-					value = draft,
-					onValueChange = { if (it.length <= PrivacyRule.MAX_LENGTH + 1) draft = it; invalid = false },
+					value = form.draft,
+					onValueChange = { if (it.length <= PrivacyRule.MAX_LENGTH + 1) form.draft = it; form.invalid = false },
 					label = { Text(stringResource(R.string.identity_value)) },
-					supportingText = if (invalid) ({ Text(stringResource(R.string.identity_invalid)) }) else null,
+					supportingText = if (form.invalid) ({ Text(stringResource(R.string.identity_invalid)) }) else null,
 					modifier = Modifier.fillMaxWidth(),
 					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
 					singleLine = true,
-					isError = invalid,
+					isError = form.invalid,
 					enabled = enabled,
 				)
-				FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					Button(
-						onClick = {
-							invalid = !actions.save(editing, kind, draft)
-							if (!invalid) {
-								draft = ""
-								editing = null
-							}
-						},
-						enabled = enabled && draft.isNotBlank(),
-						shape = MaterialTheme.shapes.small,
-					) {
-						Text(stringResource(if (editing == null) R.string.identity_add else R.string.identity_save))
-					}
-					if (editing != null) {
-						TextButton(onClick = { editing = null; draft = ""; invalid = false }) {
-							Text(stringResource(R.string.cancel_export))
-						}
-					}
+				if (ready?.saveFailed == true) Notice(Icons.Info, stringResource(R.string.identity_unavailable), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.error)
+				PrimaryButton(
+					stringResource(if (!enabled) R.string.saving else if (form.editing == null) R.string.identity_add else R.string.identity_save),
+					onClick = {
+						form.invalid = !actions.save(form.editing, form.kind, form.draft)
+					},
+					enabled = enabled && form.draft.isNotBlank(),
+					modifier = Modifier.fillMaxWidth(),
+				)
+				if (form.editing != null) {
+					TonalButton(stringResource(R.string.cancel_export), form::clear, Modifier.fillMaxWidth(), enabled = enabled)
 				}
 			}
 		}
 		items(rules, key = { it.id.value }) { rule ->
-			HorizontalDivider()
-			Text(if (rule.kind == RuleKind.HANDLE) "@${rule.value}" else rule.value, style = MaterialTheme.typography.titleMedium)
-			Text(stringResource(rule.kind.label()), color = MaterialTheme.colorScheme.onSurfaceVariant)
-			FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				TextButton(
+			Row(
+				Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				Column(Modifier.weight(1f)) {
+					Text(if (rule.kind == RuleKind.HANDLE) "@${rule.value}" else rule.value, style = MaterialTheme.typography.titleMedium)
+					Text(stringResource(rule.kind.label()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+				}
+				IconAction(
+					Icons.Pen,
+					stringResource(R.string.identity_edit),
 					onClick = {
-						kind = rule.kind
-						draft = rule.value
-						editing = rule.id
-						invalid = false
+						form.kind = rule.kind
+						form.draft = rule.value
+						form.editing = rule.id
+						form.invalid = false
 						scope.launch { list.animateScrollToItem(0) }
 					},
 					enabled = enabled,
-				) { Text(stringResource(R.string.identity_edit)) }
-				TextButton(
+				)
+				IconAction(
+					Icons.Trash,
+					stringResource(R.string.identity_delete),
 					onClick = {
-						if (editing == rule.id) {
-							editing = null
-							draft = ""
-						}
 						actions.delete(rule.id)
 					},
 					enabled = enabled,
-				) { Text(stringResource(R.string.identity_delete)) }
+				)
 			}
 		}
+		if (rules.isEmpty()) item { Notice(Icons.Person, stringResource(R.string.identity_empty), Modifier.fillMaxWidth()) }
 	}
 }
 

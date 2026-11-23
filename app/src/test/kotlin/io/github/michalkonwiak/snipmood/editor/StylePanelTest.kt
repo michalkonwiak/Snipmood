@@ -4,6 +4,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
@@ -28,7 +30,14 @@ class StylePanelTest {
 	private val styles = mutableListOf<Style>()
 
 	private fun show(style: Style = Style.Default) {
-		compose.setContent { StylePanel(PresetId.STORY_9_16, style, { presets += it }, { styles += it }) }
+		compose.setContent {
+			androidx.compose.foundation.layout.Column {
+				FormatPanel(PresetId.STORY_9_16, EditorActions(onPreset = { presets += it }))
+				BackgroundPanel(style) { styles += it }
+				FramePanel(style, {}) { styles += it }
+				CaptionField(style, {}) { styles += it }
+			}
+		}
 	}
 
 	@Test
@@ -72,7 +81,7 @@ class StylePanelTest {
 	fun typingACaptionAndPressingDoneCommitsIt() {
 		show()
 		compose.onNodeWithText("Caption").performTextInput("Zażółć gęślą jaźń")
-		compose.onNodeWithText("Caption").performImeAction()
+		compose.onNode(hasText("Caption") and hasSetTextAction()).performImeAction()
 		assertEquals(listOf(Style.Default.copy(caption = io.github.michalkonwiak.snipmood.core.Caption("Zażółć gęślą jaźń"))), styles)
 	}
 
@@ -89,7 +98,7 @@ class StylePanelTest {
 	fun clearingTheCaptionRemovesIt() {
 		show(Style.Default.copy(caption = io.github.michalkonwiak.snipmood.core.Caption("old")))
 		compose.onNodeWithText("old").performTextClearance()
-		compose.onNodeWithText("Caption").performImeAction()
+		compose.onNode(hasText("Caption") and hasSetTextAction()).performImeAction()
 		assertEquals(listOf(Style.Default), styles)
 	}
 }

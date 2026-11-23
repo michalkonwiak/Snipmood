@@ -99,6 +99,12 @@ data class EditorProjection(val view: ViewTransform, val mapping: ContentMapping
 
 	fun toViewport(point: ViewPoint): ViewPoint = view.toViewport(mapping.toOutput(point))
 
+	fun viewportOf(rect: PixelRect): FloatRect {
+		val a = toViewport(ViewPoint(rect.left.toFloat(), rect.top.toFloat()))
+		val b = toViewport(ViewPoint(rect.right.toFloat(), rect.bottom.toFloat()))
+		return FloatRect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
+	}
+
 	fun toSourceRect(a: ViewPoint, b: ViewPoint): PixelRect? {
 		val start = toSource(a)
 		val end = toSource(b)

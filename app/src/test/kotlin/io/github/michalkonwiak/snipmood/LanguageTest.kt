@@ -3,6 +3,7 @@ package io.github.michalkonwiak.snipmood
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -41,9 +42,9 @@ class LanguageTest {
 	fun savedLanguageReplacesThePhoneLanguageOnOlderAndroid() {
 		// Android 12 and earlier have no per-app language, so Snipmood builds the activity context in the chosen one.
 		val context = ApplicationProvider.getApplicationContext<Context>()
-		assertEquals("Edit a screenshot", context.getString(R.string.home_title))
-		assertEquals("Edytuj zrzut ekranu", Languages.localized(context, "pl").getString(R.string.home_title))
-		assertEquals("Edit a screenshot", Languages.localized(context, "en").getString(R.string.home_title))
+		assertEquals("Cover it before you send it.", context.getString(R.string.home_title))
+		assertEquals("Zakryj, zanim wyślesz.", Languages.localized(context, "pl").getString(R.string.home_title))
+		assertEquals("Cover it before you send it.", Languages.localized(context, "en").getString(R.string.home_title))
 	}
 
 	@Test
@@ -58,8 +59,8 @@ class LanguageTest {
 	@Config(qualifiers = "pl-w411dp-h891dp-xxhdpi")
 	fun homeInPolish() {
 		compose.setContent { SnipmoodApp(false, {}, {}, HomeState.Idle(resumable = null), {}, {}, {}, {}, {}, appearance = Appearance.LIGHT) }
-		compose.onNodeWithText("Edytuj zrzut ekranu").assertIsDisplayed()
-		compose.onNodeWithText("Ustawienia").assertIsDisplayed()
+		compose.onNodeWithText("Zakryj, zanim wyślesz.").assertIsDisplayed()
+		compose.onNodeWithContentDescription("Ustawienia").assertIsDisplayed()
 		compose.onRoot().captureRoboImage("src/test/snapshots/HomePolishLight.png")
 	}
 
@@ -67,7 +68,7 @@ class LanguageTest {
 	@Config(qualifiers = "pl-w411dp-h891dp-xxhdpi")
 	fun firstRunInPolish() {
 		compose.setContent { SnipmoodApp(true, {}, {}, HomeState.Idle(resumable = null), {}, {}, {}, {}, {}) }
-		compose.onNodeWithText("Zanim zaczniesz").assertIsDisplayed()
+		compose.onNodeWithText("Zakryj jednym ruchem").assertIsDisplayed()
 		compose.onRoot().captureRoboImage("src/test/snapshots/FirstRunPolish.png")
 	}
 
@@ -81,7 +82,7 @@ class LanguageTest {
 			)
 		}
 		compose.onNodeWithText("Polski").assertIsSelected()
-		compose.onNodeWithText("Phone’s language").assertIsDisplayed()
+		compose.onNodeWithText("Phone’s").assertIsDisplayed()
 		compose.onRoot().captureRoboImage("src/test/snapshots/Settings.png")
 	}
 }

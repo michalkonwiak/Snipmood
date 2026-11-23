@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -63,14 +64,32 @@ class SmartHideFlowTest {
 			compose.waitUntil(15_000) { compose.onAllNodesWithTextCount("Smart Hide") == 1 }
 			click("Export")
 			val original = readNewExport(emptySet())
-			click("Back")
+			compose.onNodeWithContentDescription("Back").performClick()
 			click("Smart Hide")
-			compose.waitUntil(20_000) { compose.onAllNodesWithTextCount("1 of 3 · Email") == 1 }
-			compose.onNodeWithText("Checked 9 · Failed 0 · Not checked 1").assertIsDisplayed()
+			compose.waitUntil(20_000) { compose.onAllNodesWithTextCount("Email") == 1 }
+			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
+			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Reject").performScrollTo().performClick()
-			compose.onNodeWithText("Accept all high-confidence").performScrollTo().performClick()
-			compose.onNodeWithText("1 of 1 · Link").performScrollTo().assertIsDisplayed()
-			click("Finish review")
+			compose.onNodeWithText("1 of 2", substring = true).assertIsDisplayed()
+			// A slip is taken back, and the same suggestion is asked again: after a skip, and after a cover.
+			compose.onNodeWithText("Undo").performScrollTo().performClick()
+			compose.onNodeWithText("Email").assertIsDisplayed()
+			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
+			compose.onNodeWithText("Reject").performScrollTo().performClick()
+			compose.onNodeWithContentDescription("Next").performClick()
+			compose.onNodeWithText("2 of 2", substring = true).assertIsDisplayed()
+			compose.onNodeWithText("Accept").performScrollTo().performClick()
+			compose.onNodeWithText("Undo").performScrollTo().performClick()
+			compose.onNodeWithText("2 of 2", substring = true).assertIsDisplayed()
+			compose.onNodeWithText("Show the 1 likelier suggestion").performScrollTo().performClick()
+			compose.onNodeWithText("Cover this spot?").assertIsDisplayed()
+			compose.onNodeWithText("Left to check after that: 1").assertIsDisplayed()
+			click("Cover 1")
+			compose.onNodeWithText("Link").performScrollTo().assertIsDisplayed()
+			compose.onNodeWithContentDescription("Finish review").performClick()
+			// One suggestion is left, and the app says so before it lets it go.
+			compose.onNodeWithText("1 suggestion stays uncovered").assertIsDisplayed()
+			click("Leave uncovered")
 			val previousPaths = exportedFiles().toSet()
 			click("Export")
 			val updated = readNewExport(previousPaths)

@@ -1,5 +1,38 @@
 package io.github.michalkonwiak.snipmood.core
 
+/** The source edge that the user sees on [side] of the screen: a quarter turn clockwise brings the left edge to the top. */
+fun QuarterTurn.sourceEdge(side: Handle): Handle {
+	val edges = listOf(Handle.TOP, Handle.RIGHT, Handle.BOTTOM, Handle.LEFT)
+	return edges[(edges.indexOf(side) - ordinal + edges.size) % edges.size]
+}
+
+/** [rect] with one visible edge moved [step] source pixels inward (outward when negative), or null when it cannot. */
+fun EditDocument.withEdgeMoved(rect: PixelRect, side: Handle, step: Int, minSide: Int): PixelRect? {
+	val edge = rotation.sourceEdge(side)
+	val moved = PixelRect.within(
+		sourceSize,
+		rect.left + if (edge == Handle.LEFT) step else 0,
+		rect.top + if (edge == Handle.TOP) step else 0,
+		rect.right - if (edge == Handle.RIGHT) step else 0,
+		rect.bottom - if (edge == Handle.BOTTOM) step else 0,
+	) ?: return null
+	return moved.takeIf { it != rect && it.width >= minSide && it.height >= minSide }
+}
+
+/** Where something is in the picture as the user sees it, in thirds: -1, 0, or 1 across and down. */
+data class Place(val across: Int, val down: Int)
+
+fun EditDocument.placeOf(rect: PixelRect): Place {
+	val content = contentSize(sourceSize, crop, rotation)
+	val area = contentMapping(sourceSize, crop, rotation).toOutput(rect)
+	fun third(middle: Float, length: Int) = when {
+		middle < length / 3f -> -1
+		middle > length * 2 / 3f -> 1
+		else -> 0
+	}
+	return Place(third((area.left + area.right) / 2f, content.width), third((area.top + area.bottom) / 2f, content.height))
+}
+
 enum class Nudge { UP, DOWN, LEFT, RIGHT, GROW, SHRINK }
 
 fun EditDocument.centeredCoverRect(): PixelRect {

@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
@@ -70,13 +72,14 @@ class DrawAndExportTest {
 	fun styleAndExportControlsRemainReachable() {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").assertIsDisplayed()
-			compose.onNodeWithText("Style").performClick()
-			val format = compose.onNodeWithText("Format")
-			val initialY = format.fetchSemanticsNode().positionInRoot.y
-			compose.onNodeWithText("More style options ↓").assertIsDisplayed().performClick()
-			compose.waitUntil(5_000) { format.fetchSemanticsNode().positionInRoot.y < initialY }
-			compose.onNodeWithText("Caption").performScrollTo().assertIsDisplayed()
-			compose.onNodeWithText("Style").assertIsDisplayed()
+			val image = compose.onNodeWithContentDescription("Imported screenshot").fetchSemanticsNode().boundsInRoot
+			for ((panel, control) in listOf("Format" to "Square", "Background" to "Sunset gradient", "Frame" to "Shadow", "Caption" to "0/120", "Cover" to "Smart Hide")) {
+				compose.onNodeWithText(panel).performClick()
+				compose.waitForIdle()
+				assertTrue("$panel shows $control", compose.onAllNodesWithTextCount(control) + compose.onAllNodesWithContentDescriptionCount(control) == 1)
+				val now = compose.onNodeWithContentDescription("Imported screenshot").fetchSemanticsNode().boundsInRoot
+				assertTrue("$panel moved the image: $image to $now", now == image)
+			}
 			compose.onNodeWithText("Export").assertIsDisplayed()
 			export()
 			compose.onNodeWithContentDescription("Exported image").assertIsDisplayed()
@@ -107,7 +110,7 @@ class DrawAndExportTest {
 			val drawn = assertSolidCover(exportAgain(), placement)
 
 			// Deselect with a tap on empty space, then drag the cover's body: no tap on the cover first.
-			compose.onNodeWithText("Back").performClick()
+			compose.onNodeWithContentDescription("Back").performClick()
 			canvas.performTouchInput { click(percentOffset(0.5f, 0.85f)) }
 			canvas.performTouchInput { swipe(percentOffset(0.5f, 0.4f), percentOffset(0.5f, 0.6f), durationMillis = 400) }
 			val moved = assertSolidCover(exportAgain(), placement)
@@ -115,14 +118,14 @@ class DrawAndExportTest {
 			assertTrue("same size: $drawn and $moved", kotlin.math.abs(moved.width() - drawn.width()) <= 2 && kotlin.math.abs(moved.height() - drawn.height()) <= 2)
 
 			// The moved cover is selected, so its right edge handle narrows it without changing its left edge or height.
-			compose.onNodeWithText("Back").performClick()
+			compose.onNodeWithContentDescription("Back").performClick()
 			canvas.performTouchInput { swipe(percentOffset(0.7f, 0.6f), percentOffset(0.55f, 0.6f), durationMillis = 400) }
 			val narrower = assertSolidCover(exportAgain(), placement)
 			assertTrue("narrower: $moved to $narrower", moved.width() - narrower.width() > placement.width / 8)
 			assertTrue("same left and height: $moved and $narrower", kotlin.math.abs(narrower.left - moved.left) <= 2 && kotlin.math.abs(narrower.height() - moved.height()) <= 2)
 
 			// Widening past the image stops at the image edge.
-			compose.onNodeWithText("Back").performClick()
+			compose.onNodeWithContentDescription("Back").performClick()
 			canvas.performTouchInput { swipe(percentOffset(0.55f, 0.6f), percentOffset(0.98f, 0.6f), durationMillis = 400) }
 			val widest = assertSolidCover(exportAgain(), placement)
 			assertTrue("stops at the image: $widest in $placement", widest.right <= kotlin.math.ceil(placement.right).toInt() && widest.right > narrower.right)
@@ -139,8 +142,8 @@ class DrawAndExportTest {
 			compose.waitForIdle()
 			val placement = defaultPlacement(ImageSize(540, 1200))
 			assertEquals(null, blackBoundsIn(exportAgain(), innerArea(placement)))
-			compose.onNodeWithText("Back").performClick()
-			compose.onNodeWithText("Undo").performClick()
+			compose.onNodeWithContentDescription("Back").performClick()
+			compose.onNodeWithContentDescription("Undo").performClick()
 			assertSolidCover(exportAgain(), placement)
 		}
 	}
@@ -159,6 +162,7 @@ class DrawAndExportTest {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
+			compose.onNodeWithText("Format").performClick()
 			compose.onNodeWithText("Rotate").performClick()
 			val output = export()
 			assertEquals(1080, output.width)
@@ -197,7 +201,7 @@ class DrawAndExportTest {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 				swipe(percentOffset(0.4f, 0.4f), percentOffset(0.6f, 0.5f), durationMillis = 400)
 			}
-			compose.onNodeWithText("Style").performClick()
+			compose.onNodeWithText("Format").performClick()
 			compose.onNodeWithText("Square").performClick()
 			val output = export()
 			assertEquals(1080, output.width)
@@ -205,7 +209,7 @@ class DrawAndExportTest {
 			assertSolidCover(output, defaultPlacement(ImageSize(540, 1200), preset = PresetId.SQUARE_1_1))
 		}
 		exportsDir.deleteRecursively()
-		openWhiteScreenshot {
+		openWhiteScreenshot(replacing = true) {
 			val output = export()
 			assertEquals(1080, output.height)
 		}
@@ -214,9 +218,9 @@ class DrawAndExportTest {
 	@Test
 	fun captionIsDrawnInTheExportBelowTheScreenshot() {
 		openWhiteScreenshot {
-			compose.onNodeWithText("Style").performClick()
-			compose.onNodeWithText("Caption").performScrollTo().performTextInput("Zażółć gęślą jaźń")
-			compose.onNodeWithText("Caption").performImeAction()
+			compose.onNodeWithText("Caption").performClick()
+			compose.onNode(hasText("Caption") and hasSetTextAction()).performTextInput("Zażółć gęślą jaźń")
+			compose.onNode(hasText("Caption") and hasSetTextAction()).performImeAction()
 			compose.waitForIdle()
 			val output = export()
 			val document = EditDocument.empty(SourceImage(SessionId("expected"), ImageSize(540, 1200), SourceFormat.PNG, 1))
@@ -231,12 +235,33 @@ class DrawAndExportTest {
 	}
 
 	@Test
+	fun aCaptionStillBeingTypedIsInTheExport() {
+		openWhiteScreenshot {
+			compose.onNodeWithText("Caption").performClick()
+			compose.onNode(hasText("Caption") and hasSetTextAction()).performTextInput("Zażółć gęślą jaźń")
+			// No Done, no other panel: straight to Export.
+			val output = export()
+			val document = EditDocument.empty(SourceImage(SessionId("expected"), ImageSize(540, 1200), SourceFormat.PNG, 1))
+				.copy(style = Style.Default.copy(caption = Caption("Zażółć gęślą jaźń")))
+			val band = layout(document).caption!!
+			val light = (band.top.toInt() until band.bottom.toInt()).sumOf { y -> (band.left.toInt() until band.right.toInt()).count { x -> Color.red(output.getPixel(x, y)) > 200 } }
+			assertTrue("caption pixels: $light", light > 1000)
+			compose.onNodeWithContentDescription("Back").performClick()
+			compose.onNodeWithContentDescription("Undo").performClick()
+			compose.waitForIdle()
+			// One undo step takes the whole caption away.
+			compose.onNodeWithText("Caption").performClick()
+			assertEquals(1, compose.onAllNodesWithTextCount("0/120"))
+		}
+	}
+
+	@Test
 	fun exportOpensThePreviewAndAnEditMakesItStale() {
 		openWhiteScreenshot {
 			export()
-			compose.onNodeWithText("Covered areas are solid color in this image.").assertExists()
+			compose.onNodeWithText("This is the exact file. Is anything private still visible?").assertExists()
 			compose.onNodeWithContentDescription("Exported image").assertExists()
-			compose.onNodeWithText("Back").performClick()
+			compose.onNodeWithContentDescription("Back").performClick()
 			compose.onNodeWithText("View export").assertExists()
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
@@ -253,17 +278,21 @@ class DrawAndExportTest {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
-			compose.onNodeWithText("Undo").performClick()
+			compose.onNodeWithContentDescription("Undo").performClick()
 			assertEquals(null, blackBoundsIn(export(), innerArea(defaultPlacement(ImageSize(540, 1200)))))
 		}
 	}
 
-	private fun openWhiteScreenshot(body: () -> Unit) {
+	private fun openWhiteScreenshot(replacing: Boolean = false, body: () -> Unit) {
 		val share = Intent(Intent.ACTION_SEND)
 			.setClass(context, MainActivity::class.java)
 			.setType("image/png")
 			.putExtra(Intent.EXTRA_STREAM, FixtureProvider.uri("white-540x1200.png"))
 		ActivityScenario.launch<MainActivity>(share).use {
+			if (replacing) {
+				compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithTextCount("Open the new one") == 1 }
+				compose.onNodeWithText("Open the new one").performClick()
+			}
 			compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1 }
 			body()
 		}

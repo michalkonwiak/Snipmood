@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.os.LocaleList
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -42,9 +43,9 @@ class LanguageFlowTest {
 	@Test
 	fun languageChangesNowFollowsThePhoneAgainAndSurvivesARestart() {
 		ActivityScenario.launch(MainActivity::class.java).use {
-			waitForText("Settings")
-			compose.onNodeWithText("Settings").performClick()
-			compose.onNodeWithText("Phone’s language").assertIsSelected()
+			waitForDescription("Settings")
+			compose.onNodeWithContentDescription("Settings").performClick()
+			compose.onNodeWithText("Phone’s").assertIsSelected()
 
 			compose.onNodeWithText("Polski").performClick()
 			// The activity is recreated in Polish, and Settings stays open.
@@ -54,13 +55,17 @@ class LanguageFlowTest {
 		}
 
 		ActivityScenario.launch(MainActivity::class.java).use {
-			waitForText("Edytuj zrzut ekranu")
-			compose.onNodeWithText("Ustawienia").performClick()
-			compose.onNodeWithText("Jak w telefonie").performClick()
+			waitForText("Wybierz zrzut ekranu")
+			compose.onNodeWithContentDescription("Ustawienia").performClick()
+			compose.onNodeWithText("Z telefonu").performClick()
 			waitForText("Settings")
-			compose.onNodeWithText("Phone’s language").assertIsSelected()
+			compose.onNodeWithText("Phone’s").assertIsSelected()
 			assertEquals("", locales.applicationLocales.toLanguageTags())
 		}
+	}
+
+	private fun waitForDescription(text: String) {
+		compose.waitUntil(15_000) { compose.onAllNodesWithContentDescriptionCount(text) == 1 }
 	}
 
 	private fun waitForText(text: String) {

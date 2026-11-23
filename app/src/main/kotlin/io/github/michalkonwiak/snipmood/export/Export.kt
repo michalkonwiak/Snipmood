@@ -3,6 +3,11 @@ package io.github.michalkonwiak.snipmood.export
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import io.github.michalkonwiak.snipmood.core.PixelRect
+import android.graphics.Bitmap
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
+import java.io.File
 import android.graphics.Typeface
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -87,4 +92,17 @@ fun shareIntent(context: Context, store: SessionStore, artifact: ExportArtifact)
 		.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 	send.clipData = ClipData.newRawUri(null, uri)
 	return Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+}
+
+/** Decodes [part] of an exported PNG, or null when it cannot be read any more. */
+@Suppress("DEPRECATION")
+fun exportRegion(file: File, part: PixelRect): Bitmap? = try {
+	val decoder = BitmapRegionDecoder.newInstance(file.path, false)
+	try {
+		decoder?.decodeRegion(Rect(part.left, part.top, part.right, part.bottom), null)
+	} finally {
+		decoder?.recycle()
+	}
+} catch (_: IOException) {
+	null
 }

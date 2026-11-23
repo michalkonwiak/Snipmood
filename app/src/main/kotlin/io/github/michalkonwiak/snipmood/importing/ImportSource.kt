@@ -71,22 +71,34 @@ fun openSession(
 		is ImportResult.Failed -> OpenResult.Failed(result.reason)
 	}
 
-/** Opens image bytes the app made itself, such as a rebuilt chat, as a new session through the session store. */
+/**
+ * Opens image bytes the app made itself, such as a rebuilt chat, as a new session through the session store. The
+ * document is stored with it, because the image is nowhere else. Either both are written or nothing is.
+ */
 fun openGeneratedSession(
 	png: ByteArray,
 	store: SessionStore,
 	previewMaxSide: Int,
 	defaultPreset: PresetId = PresetId.STORY_9_16,
 	captionTypeface: Typeface = Typeface.DEFAULT,
+	encode: (EditDocument) -> String = DocumentCodec::encode,
 ): OpenResult {
-	val id = store.create()
-	return when (store.copySource(id, png.inputStream())) {
-		is CopyResult.Copied -> openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
-		CopyResult.TooLarge -> {
-			store.delete(id)
-			OpenResult.Failed(FailureReason.TooLarge)
+	var failure: FailureReason = FailureReason.CorruptImage
+	val id = try {
+		store.createComplete(png) { id, file ->
+			val ready = when (val inspection = SourceDecoder.inspect(file)) {
+				is SourceInspection.Ready -> inspection
+				is SourceInspection.Rejected -> {
+					failure = inspection.reason
+					return@createComplete null
+				}
+			}
+			encode(EditDocument.empty(SourceImage(id, ready.size, ready.format, file.length())).copy(preset = defaultPreset))
 		}
+	} catch (_: IOException) {
+		return OpenResult.Failed(FailureReason.StorageFull)
 	}
+	return if (id == null) OpenResult.Failed(failure) else openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
 }
 
 fun openStoredSession(

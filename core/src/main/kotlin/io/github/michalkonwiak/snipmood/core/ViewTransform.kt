@@ -32,6 +32,26 @@ data class ViewTransform private constructor(
 	/** Zooms to [target] (1 is fit) keeping [focus] still, as far as the edges allow. */
 	fun zoomedTo(target: Float, focus: ViewPoint): ViewTransform = zoomedBy(target * fitScale / scale, focus)
 
+	/**
+	 * Brings a part of the content, given in content coordinates, to the middle at a readable size: it fills at most
+	 * 60% of the viewport, and the zoom stays within [maxZoom].
+	 */
+	fun showing(area: FloatRect, maxZoom: Float): ViewTransform {
+		val fit = fit(content, viewport)
+		val fill = 0.6f * minOf(viewport.width / (area.right - area.left).coerceAtLeast(1f), viewport.height / (area.bottom - area.top).coerceAtLeast(1f))
+		val target = fill.coerceIn(fit.scale, fit.scale * minOf(maxZoom, MAX_ZOOM))
+		val x = (area.left + area.right) / 2f
+		val y = (area.top + area.bottom) / 2f
+		return fit.copy(scale = target, offsetX = viewport.width / 2f - x * target, offsetY = viewport.height / 2f - y * target).clamped()
+	}
+
+	/** Part of the way from this view to [end], for an animation. */
+	fun toward(end: ViewTransform, part: Float): ViewTransform = copy(
+		scale = scale + (end.scale - scale) * part,
+		offsetX = offsetX + (end.offsetX - offsetX) * part,
+		offsetY = offsetY + (end.offsetY - offsetY) * part,
+	)
+
 	/** A double tap zooms in on the tapped point, and zooms back out to fit when already zoomed in. */
 	fun doubleTapZoom(): Float = if (zoom > 1.05f) MIN_ZOOM else DOUBLE_TAP_ZOOM
 

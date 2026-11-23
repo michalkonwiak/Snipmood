@@ -43,12 +43,12 @@ class ExportPreviewScreenTest {
 			}
 		}
 		compose.onNodeWithContentDescription("Exported image").assertExists()
-		compose.onNodeWithText("Covered areas are solid color in this image.").assertExists()
+		compose.onNodeWithText("This is the exact file. Is anything private still visible?").assertExists()
 		compose.onRoot().captureRoboImage("src/test/snapshots/ExportPreview.png")
 		compose.onNodeWithText("Share").performClick()
 		compose.onNodeWithText("Save").performClick()
 		compose.onNodeWithText("Save as file").performClick()
-		compose.onNodeWithText("Back").performClick()
+		compose.onNodeWithContentDescription("Back").performClick()
 		assertEquals(listOf("share", "save", "file", "back"), calls)
 	}
 }

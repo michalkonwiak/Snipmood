@@ -23,11 +23,11 @@ class RebuildGoldenTest {
 	private val chat = Transcript(
 		listOf(
 			Separator("Wczoraj"),
-			Message(Side.THEM, "hej! widzimy się jutro na koncercie?"),
-			Message(Side.THEM, "mam dwa bilety, ale nie wiem o której otwierają bramy, napisz jak się dowiesz"),
-			Message(Side.ME, "jasne 😄"),
-			Message(Side.ME, "otwierają o 18:30, będę pod wejściem od strony parku"),
-			Message(Side.THEM, "super, do zobaczenia"),
+			Message(Side.THEM, "dzień dobry, wizyta przesunięta na jutro"),
+			Message(Side.THEM, "proszę zabrać wyniki badań i listę leków, lekarz przyjmie poza kolejką"),
+			Message(Side.ME, "dziękuję 😊"),
+			Message(Side.ME, "będę o 9:15, czy wystarczy wejść od strony parku?"),
+			Message(Side.THEM, "tak, do zobaczenia"),
 		),
 	)
 

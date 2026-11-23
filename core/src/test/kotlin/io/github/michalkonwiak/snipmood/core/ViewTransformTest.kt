@@ -124,4 +124,18 @@ class ViewTransformTest {
 		assertEquals(zoomed.offsetX - 20f, zoomed.scrolledTowardEdge(edge, 50f, 20f).offsetX, 1e-3f)
 		assertEquals(zoomed, zoomed.scrolledTowardEdge(ViewPoint(viewport.width / 2f, viewport.height / 2f), 50f, 20f))
 	}
+
+	@Test
+	fun `a part of the content is centered, readable, and never past the zoom limit`() {
+		val fit = ViewTransform.fit(source, viewport)
+		val small = FloatRect(500f, 900f, 520f, 910f)
+		val shown = fit.showing(small, maxZoom = 3f)
+		assertEquals(3f, shown.zoom, 1e-3f)
+		val middle = shown.toViewport(ViewPoint(510f, 905f))
+		assertEquals(viewport.width / 2f, middle.x, 1f)
+		assertEquals(viewport.height / 2f, middle.y, 1f)
+		assertEquals(fit, fit.showing(FloatRect(0f, 0f, source.width.toFloat(), source.height.toFloat()), maxZoom = 3f))
+		assertEquals(fit, fit.toward(shown, 0f))
+		assertEquals(shown.scale, fit.toward(shown, 1f).scale, 1e-4f)
+	}
 }
