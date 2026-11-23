@@ -97,4 +97,21 @@ class ViewTransformTest {
 		assertEquals(1f, zoomed.doubleTapZoom())
 		assertEquals(fit, zoomed.zoomedTo(zoomed.doubleTapZoom(), tap))
 	}
+
+	@Test
+	fun `a resized viewport keeps the zoom and the middle, and new content starts fitted`() {
+		val fit = ViewTransform.fit(source, viewport)
+		val smaller = ViewportSize(viewport.width, viewport.height * 0.9f)
+		assertEquals(ViewTransform.fit(source, smaller), fit.adaptedTo(source, smaller))
+		assertEquals(fit, fit.adaptedTo(source, viewport))
+		val zoomed = fit.zoomedTo(4f, ViewPoint(viewport.width / 2f, viewport.height / 2f))
+		val adapted = zoomed.adaptedTo(source, smaller)
+		assertEquals(4f, adapted.zoom, 1e-3f)
+		val before = zoomed.toContent(ViewPoint(viewport.width / 2f, viewport.height / 2f))
+		val after = adapted.toContent(ViewPoint(smaller.width / 2f, smaller.height / 2f))
+		assertEquals(before.x, after.x, 0.5f)
+		assertEquals(before.y, after.y, 0.5f)
+		val square = ImageSize(1080, 1080)
+		assertEquals(ViewTransform.fit(square, viewport), zoomed.adaptedTo(square, viewport))
+	}
 }

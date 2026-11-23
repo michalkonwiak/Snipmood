@@ -37,6 +37,19 @@ data class ViewTransform private constructor(
 
 		fun pannedBy(dx: Float, dy: Float): ViewTransform = copy(offsetX = offsetX + dx, offsetY = offsetY + dy).clamped()
 
+	/**
+	 * The same view after the viewport or the content changed. A new viewport keeps the zoom and the point in its
+	 * middle. New content, such as another template, has no matching point, so it starts fitted.
+	 */
+	fun adaptedTo(newContent: ImageSize, newViewport: ViewportSize): ViewTransform {
+		if (newContent == content && newViewport == viewport) return this
+		val fit = fit(newContent, newViewport)
+		if (newContent != content) return fit
+		val middle = toContent(ViewPoint(viewport.width / 2f, viewport.height / 2f))
+		val scale = fit.scale * zoom
+		return fit.copy(scale = scale, offsetX = newViewport.width / 2f - middle.x * scale, offsetY = newViewport.height / 2f - middle.y * scale).clamped()
+	}
+
 	private fun clamped(): ViewTransform = copy(
 		offsetX = clampAxis(offsetX, content.width * scale, viewport.width),
 		offsetY = clampAxis(offsetY, content.height * scale, viewport.height),
