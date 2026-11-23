@@ -45,6 +45,7 @@ internal object Icons {
 	val Info = icon("M12 3 A9 9 0 1 1 11.99 3 M12 11 V16.5 M12 7.5 H12.01")
 	val Fit = icon("M9 4 V9 H4 M15 4 V9 H20 M9 20 V15 H4 M15 20 V15 H20")
 	val Expand = icon("M14 4 H20 V10 M20 4 L13.5 10.5 M10 20 H4 V14 M4 20 L10.5 13.5")
+	val Hand = icon("M8 13 V6.5 A1.5 1.5 0 0 1 11 6.5 V11 M11 10 V4.5 A1.5 1.5 0 0 1 14 4.5 V11 M14 10 V6 A1.5 1.5 0 0 1 17 6 V12 M17 11 V9 A1.5 1.5 0 0 1 20 9 V15 A6 6 0 0 1 14 21 H12.5 C9 21 8 19 4.5 14.5 A1.4 1.4 0 0 1 6.7 12.7 L8 14")
 	val Pen = icon("M4 20 L5 15.5 L16.5 4 L20 7.5 L8.5 19 Z")
 
 	private fun icon(stroke: String, fill: String? = null): ImageVector =

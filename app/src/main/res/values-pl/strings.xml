@@ -260,4 +260,8 @@
 	<string name="rebuild_preview_updating">Aktualizuję podgląd…</string>
 	<string name="close_body_until">Możesz do niego wrócić ze strony głównej do: %1$s.</string>
 	<string name="saving">Zapisuję…</string>
+	<string name="mode_pan">Przesuwaj widok</string>
+	<string name="mode_cover">Wróć do zakrywania</string>
+	<string name="rebuild_add_message">Dodaj wiadomość poniżej</string>
+	<string name="smart_hide_again">Sprawdź ponownie</string>
 </resources>

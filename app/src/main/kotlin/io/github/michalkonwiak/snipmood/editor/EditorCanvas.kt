@@ -159,6 +159,11 @@ fun EditorCanvas(
 	val currentContent by rememberUpdatedState(content)
 	fun view(): ViewTransform? = viewport?.let { v -> storedView?.adaptedTo(currentContent, v) ?: ViewTransform.fit(currentContent, v) }
 	var gesture by remember { mutableStateOf<Gesture?>(null) }
+	// While zoomed in, one finger can move the view instead of covering. It ends with the zoom.
+	var panMode by remember { mutableStateOf(false) }
+	val panning = panMode && (view()?.zoom ?: 1f) > 1.05f
+	val currentPanning by rememberUpdatedState(panning)
+	var panFrom by remember { mutableStateOf<Offset?>(null) }
 	val scope = rememberCoroutineScope()
 	var zoomAnimation by remember { mutableStateOf<Job?>(null) }
 	// The trash sits at the bottom middle of the canvas and appears only while a cover is dragged.
@@ -289,13 +294,19 @@ fun EditorCanvas(
 						},
 						onDoubleTap = { at -> view()?.let { animateZoom(it.doubleTapZoom(), ViewPoint(at.x, at.y)) } },
 						onEditStart = { at ->
-							gesture = view()?.takeIf { editingEnabled }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
+							panFrom = at.takeIf { currentPanning }
+							gesture = view()?.takeIf { editingEnabled && !currentPanning }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
 						},
 						onEditDrag = {
 							// A light tick when a cover or handle is picked up, so the finger knows it has hold of it.
 							if (gesture is Gesture.Move || gesture is Gesture.Resize) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
 						},
 						onEditMove = { at ->
+							panFrom?.let { from ->
+								zoomAnimation?.cancel()
+								storedView = view()?.pannedBy(at.x - from.x, at.y - from.y)
+								panFrom = at
+							}
 							val moved = gesture?.movedTo(ViewPoint(at.x, at.y))
 							gesture = moved
 							val over = moved?.isOverTrash(currentTrash, rules) == true
@@ -375,9 +386,13 @@ fun EditorCanvas(
 			if ((g is Gesture.Draw || g is Gesture.Resize) && !g.isTap(rules)) drawMagnifier(Offset(g.currentView.x, g.currentView.y)) { scene() }
 			if (g is Gesture.Move && trash != null && !g.isTap(rules)) drawTrash(trash, dropping)
 		}
+		LaunchedEffect((view()?.zoom ?: 1f) > 1.05f) { if ((view()?.zoom ?: 1f) <= 1.05f) panMode = false }
 		if (coverActions && (view()?.zoom ?: 1f) > 1.05f) {
 			// Back to the whole image in one tap; a double tap on the image does the same.
-			CanvasChip(Icons.Fit, stringResource(R.string.zoom_fit), Modifier.align(Alignment.TopEnd)) { view()?.let { animateZoom(1f, it.middle()) } }
+			Column(Modifier.align(Alignment.TopEnd)) {
+				CanvasChip(Icons.Fit, stringResource(R.string.zoom_fit)) { view()?.let { animateZoom(1f, it.middle()) } }
+				CanvasChip(if (panMode) Icons.Cover else Icons.Hand, stringResource(if (panMode) R.string.mode_cover else R.string.mode_pan), chosen = panMode) { panMode = !panMode }
+			}
 		}
 		if (menu && dimOutsideSelection) {
 			document.redactions.firstOrNull()?.let { region -> CropMenu(document, region, onGesture, onMenuClose) }
@@ -401,8 +416,14 @@ fun EditorCanvas(
 private fun ViewTransform.middle() = ViewPoint(viewport.width / 2f, viewport.height / 2f)
 
 @Composable
-private fun CanvasChip(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-	Surface(onClick = onClick, modifier = modifier.padding(8.dp).size(48.dp).padding(3.dp), shape = CircleShape, color = Color(0xD9101010), contentColor = Color.White) {
+private fun CanvasChip(icon: ImageVector, label: String, chosen: Boolean = false, onClick: () -> Unit) {
+	Surface(
+		onClick = onClick,
+		modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).size(48.dp).padding(3.dp),
+		shape = CircleShape,
+		color = if (chosen) Color.White else Color(0xD9101010),
+		contentColor = if (chosen) Color.Black else Color.White,
+	) {
 		Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp)) }
 	}
 }

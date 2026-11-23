@@ -294,7 +294,15 @@ private fun FullPreview(preview: Bitmap, onClose: () -> Unit) {
 private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onChange: (Transcript) -> Unit) {
 	fun replace(index: Int, item: TranscriptItem?) =
 		onChange(Transcript(transcript.items.toMutableList().apply { if (item == null) removeAt(index) else set(index, item) }))
-	if (transcript.items.isEmpty()) Text(stringResource(R.string.rebuild_empty))
+	/** An empty message below another one, by the same person. */
+	fun add(index: Int, above: TranscriptItem?) {
+		val message = (above as? TranscriptItem.Message)?.copy(text = "") ?: TranscriptItem.Message(Side.THEM, "")
+		onChange(Transcript(transcript.items.toMutableList().apply { add(index, message) }))
+	}
+	if (transcript.items.isEmpty()) {
+		Text(stringResource(R.string.rebuild_empty))
+		TonalButton(stringResource(R.string.rebuild_add_message), { add(0, null) }, Modifier.fillMaxWidth(), icon = Icons.Plus)
+	}
 	transcript.items.forEachIndexed { index, item ->
 		Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -315,6 +323,7 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 					is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelLarge)
 				}
 				Spacer(Modifier.weight(1f))
+				IconAction(Icons.Plus, stringResource(R.string.rebuild_add_message), { add(index + 1, item) })
 				IconAction(Icons.Trash, stringResource(R.string.rebuild_remove), { replace(index, null) })
 			}
 			OutlinedTextField(

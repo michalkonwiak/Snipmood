@@ -207,6 +207,22 @@ class EditorCanvasTest {
 	}
 
 	@Test
+	fun whileZoomedInMovingAroundNeverEditsAndEndsWithTheZoom() {
+		show(selected = null)
+		node().performTouchInput { doubleClick(percentOffset(0.5f, 0.5f)) }
+		compose.waitForIdle()
+		results.clear()
+		compose.onNodeWithContentDescription("Move around").performClick()
+		node().performTouchInput { swipe(percentOffset(0.6f, 0.6f), percentOffset(0.3f, 0.3f), 300) }
+		compose.waitForIdle()
+		assertTrue("$results", results.none { it is GestureResult.Command })
+		compose.onNodeWithContentDescription("Cover again").performClick()
+		node().performTouchInput { swipe(percentOffset(0.6f, 0.6f), percentOffset(0.3f, 0.3f), 300) }
+		compose.waitForIdle()
+		assertTrue("$results", results.any { it is GestureResult.Command })
+	}
+
+	@Test
 	fun pinchingNeverEdits() {
 		show(selected = null)
 		node().performTouchInput { pinch(center - Offset(10f, 0f), center - Offset(150f, 0f), center + Offset(10f, 0f), center + Offset(150f, 0f)) }

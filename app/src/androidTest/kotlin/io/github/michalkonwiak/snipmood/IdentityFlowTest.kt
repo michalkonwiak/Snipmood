@@ -79,7 +79,8 @@ class IdentityFlowTest {
 			compose.onNodeWithContentDescription("Delete rule").performScrollTo().performClick()
 			compose.waitUntil(10_000) { !ruleFile.exists() }
 			compose.onNodeWithContentDescription("Back").performClick()
-			click("Smart Hide")
+			// The review is still there, and a new check uses the new rules.
+			compose.onNodeWithText("Check again").performScrollTo().performClick()
 			waitForText("Email")
 			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
 			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()

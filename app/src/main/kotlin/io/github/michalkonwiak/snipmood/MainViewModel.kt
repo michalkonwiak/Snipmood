@@ -308,6 +308,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		viewModelScope.launch(Dispatchers.IO) { settings.markFirstRunSeen() }
 	}
 
+	/** Home never offers an edit past the time the user was told. */
+	fun dropExpired() {
+		val state = mutableState.value
+		if (state !is HomeState.Idle && state !is HomeState.Failed) return
+		val id = resumable(state) ?: return
+		viewModelScope.launch {
+			if (withContext(Dispatchers.IO) { store.keptUntil(id) } > Instant.now() || resumable(mutableState.value) != id) return@launch
+			deleteInBackground(id)
+			mutableState.value = HomeState.Idle(resumable = null)
+		}
+	}
+
 	fun resume() {
 		val id = resumable(mutableState.value) ?: return
 		open(replaces = false) { maxSide -> openStoredSession(id, store, maxSide, captionTypeface = captionTypeface) }
@@ -456,7 +468,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun showIdentity() {
 		if (mutableIdentity.value is IdentityState.Updating) return
-		closeDetection()
+		// A finished review waits underneath; a check that is still running would use the old rules.
+		if ((mutableState.value as? HomeState.Open)?.detection is DetectionRun.Running) closeDetection()
 		loadIdentity(IdentityState.Loading, identityStore::read)
 	}
 

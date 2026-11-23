@@ -83,7 +83,7 @@ internal fun SmartHideReview(
 					batching -> Batch(pending, document, actions) { onBatch(false) }
 					else -> Suggestion(finding, index, pending, placeName(document.placeOf(finding.rect)), onSelected, actions) { onBatch(true) }
 				}
-				Coverage(run, onIdentity)
+				Coverage(run, onIdentity, onRetry)
 			}
 			is DetectionRun.Failed -> {
 				ReviewStatus(run)
@@ -186,7 +186,7 @@ private fun Finished(run: DetectionRun.Completed, actions: EditorActions) {
 
 /** What was and was not checked: one line, with the names one tap away. */
 @Composable
-private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit) {
+private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit, onRetry: () -> Unit) {
 	// A check that did not happen is not a detail: it opens on its own. Rules the user never added are not a gap.
 	val gaps = run.coverage.failed.isNotEmpty() || (run.coverage.notEvaluated - SensitiveCategory.MY_IDENTITY_MATCH).isNotEmpty()
 	var open by rememberSaveable { mutableStateOf(gaps) }
@@ -201,7 +201,10 @@ private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit) {
 			Categories(R.string.smart_hide_not_checked, run.coverage.notEvaluated)
 		}
 	}
-	if (open) ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity)
+	if (open) {
+		ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity)
+		TonalButton(stringResource(R.string.smart_hide_again), onRetry, Modifier.fillMaxWidth(), icon = Icons.Find)
+	}
 }
 
 @Composable

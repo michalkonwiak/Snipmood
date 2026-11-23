@@ -258,4 +258,8 @@
 	<string name="rebuild_preview_updating">Updating the preview…</string>
 	<string name="close_body_until">You can come back to it from the home screen until %1$s.</string>
 	<string name="saving">Saving…</string>
+	<string name="mode_pan">Move around</string>
+	<string name="mode_cover">Cover again</string>
+	<string name="rebuild_add_message">Add a message below</string>
+	<string name="smart_hide_again">Check again</string>
 </resources>

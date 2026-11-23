@@ -126,6 +126,11 @@ class MainActivity : ComponentActivity() {
 		enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
 	}
 
+	override fun onStart() {
+		super.onStart()
+		viewModel.dropExpired()
+	}
+
 	override fun onStop() {
 		super.onStop()
 		if (!isChangingConfigurations) viewModel.onBackground()
