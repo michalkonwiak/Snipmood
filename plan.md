@@ -1330,6 +1330,24 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - References: [docs/ux-flows.md](docs/ux-flows.md#editor-interactions), [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md)
 - Evidence: `TrashZone`, `isOverTrash`, and the trash branch of `finish` in `core/EditorGesture.kt`. `ViewTransform.zoomedTo` and `doubleTapZoom`. `EditorCanvas` draws the trash while a cover is dragged, ticks when the cover reaches it, animates double-tap zoom in 260 ms, and shows "Fit to screen" while zoomed in. Strings in English and Polish ("Dopasuj"). `EditorGestureTest` 21 of 21 and `ViewTransformTest` 7 of 7. `EditorCanvasTest` 14 of 14: a drop on the trash gives one `RemoveRegion`, a double tap zooms to 250% without an edit and "Fit to screen" returns to 100%, a pinch zooms past 300%, and goldens `EditorTrashShown` and `EditorTrashActive` were reviewed. Negative control: passing no trash to `finish` makes the trash test fail. Local verification of `b67aa94` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean. `connectedDebugAndroidTest` on `snip36`: 43 tests, 0 failures, including `aCoverDroppedOnTheTrashIsGoneAndUndoBringsItBack` with real touch input. The emulator ran out of memory once during `gradle check`, and the instrumented suite was rerun on its own.
 
+### SNIP-M10-004: Gestures that hold on a real phone
+
+- Status: IN_PROGRESS
+- Priority: P0
+- Depends on: SNIP-M10-003
+- Objective: Make pinch zoom work and covers stay where they are dropped on a phone.
+- Value: The owner reported both as broken after testing on a phone.
+- Scope: One view state in `EditorCanvas` that survives size changes and keeps the zoom (`ViewTransform.adaptedTo`). A fixed slot for the hint and the Delete button, so selecting a cover does not resize the image. Instrumented tests that send touch through the system.
+- Out of scope: New gestures.
+- Modules: `core`, `app`
+- Guidance: Touch handling starts once. Nothing it reads may be replaced later, only updated.
+- Acceptance criteria: In one session with no export in between, a drawn cover follows a drag to within 6 px, a pinch zooms, and a cover dragged after the pinch follows the finger to within 8 px.
+- Tests: `RealTouchEditorTest`, `EditorCanvasTest`, `ViewTransformTest`.
+- Security and privacy: none. The export path is unchanged.
+- Done when: project DoD.
+- References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
+- Evidence: pending
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1378,6 +1396,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 3 | 3 | 0 | 0 | 0 |
+| M10 | 4 | 3 | 1 | 0 | 0 |
 
-Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M10-004, then SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

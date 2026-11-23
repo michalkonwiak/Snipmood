@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -151,14 +152,17 @@ private enum class EditorPanel { COVER, STYLE }
 
 @Composable
 private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
-	if (state.selected != null) {
-		TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.delete_cover)) }
-	} else {
-		Text(
-			stringResource(R.string.cover_draw_hint),
-			style = MaterialTheme.typography.bodySmall,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-		)
+	// The hint and the Delete button share one slot, so selecting a cover never moves the image under the finger.
+	Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+		if (state.selected != null) {
+			TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.delete_cover)) }
+		} else {
+			Text(
+				stringResource(R.string.cover_draw_hint),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
 	}
 	Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 		for (option in fillOptions) {

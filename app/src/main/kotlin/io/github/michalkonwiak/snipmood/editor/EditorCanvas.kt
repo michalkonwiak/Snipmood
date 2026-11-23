@@ -111,7 +111,11 @@ fun EditorCanvas(
 	val rules = remember(density) { with(density) { GestureRules(handleRadius = 24.dp.toPx(), tapSlop = 8.dp.toPx(), minSize = 16.dp.toPx()) } }
 	val haptics = LocalHapticFeedback.current
 	var viewport by remember { mutableStateOf<ViewportSize?>(null) }
-	var transform by remember(content, viewport) { mutableStateOf(viewport?.let { ViewTransform.fit(content, it) }) }
+	// Touch handling starts once and lives on, so the view is one state object that never gets replaced. Keying it on the
+	// size would leave touch handling with the old object: pinches would zoom a view nobody sees.
+	var storedView by remember { mutableStateOf<ViewTransform?>(null) }
+	val currentContent by rememberUpdatedState(content)
+	fun view(): ViewTransform? = viewport?.let { v -> storedView?.adaptedTo(currentContent, v) ?: ViewTransform.fit(currentContent, v) }
 	var gesture by remember { mutableStateOf<Gesture?>(null) }
 	val scope = rememberCoroutineScope()
 	var zoomAnimation by remember { mutableStateOf<Job?>(null) }
@@ -121,11 +125,11 @@ fun EditorCanvas(
 	var overTrash by remember { mutableStateOf(false) }
 	/** Zooms smoothly to [target], keeping [focus] still. A pinch cancels it. */
 	fun animateZoom(target: Float, focus: ViewPoint) {
-		val start = transform ?: return
+		val start = view() ?: return
 		zoomAnimation?.cancel()
 		zoomAnimation = scope.launch {
 			animate(0f, 1f, animationSpec = tween(260)) { t, _ ->
-				transform = start.zoomedTo(start.zoom * (target / start.zoom).pow(t), focus)
+				storedView = start.zoomedTo(start.zoom * (target / start.zoom).pow(t), focus)
 			}
 		}
 	}
@@ -133,7 +137,7 @@ fun EditorCanvas(
 	val currentSelected by rememberUpdatedState(selected)
 	val currentFill by rememberUpdatedState(fill)
 	val currentOnGesture by rememberUpdatedState(onGesture)
-	val handleZones: List<Rect> = transform?.let { t ->
+	val handleZones: List<Rect> = view()?.let { t ->
 		val region = document.redactions.firstOrNull { it.id == selected } ?: return@let emptyList()
 		val projection = projectionOf(t, document, template)
 		val r = region.rect
@@ -142,7 +146,7 @@ fun EditorCanvas(
 			Rect(Offset(corner.x, corner.y), rules.handleRadius)
 		}
 	}.orEmpty()
-	val zoomLabel = stringResource(R.string.zoom_level, ((transform?.zoom ?: 1f) * 100).roundToInt())
+	val zoomLabel = stringResource(R.string.zoom_level, ((view()?.zoom ?: 1f) * 100).roundToInt())
 	val coversLabel = pluralStringResource(R.plurals.cover_count, document.redactions.size, document.redactions.size)
 	val addLabel = stringResource(R.string.action_add_cover)
 	val nudgeLabels = Nudge.entries.associateWith { stringResource(it.label()) }
@@ -187,11 +191,11 @@ fun EditorCanvas(
 					detectEditorGestures(
 						onTransform = { centroid, pan, zoom ->
 							zoomAnimation?.cancel()
-							transform = transform?.zoomedBy(zoom, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
+							storedView = view()?.zoomedBy(zoom, ViewPoint(centroid.x, centroid.y))?.pannedBy(pan.x, pan.y)
 						},
-						onDoubleTap = { at -> transform?.let { animateZoom(it.doubleTapZoom(), ViewPoint(at.x, at.y)) } },
+						onDoubleTap = { at -> view()?.let { animateZoom(it.doubleTapZoom(), ViewPoint(at.x, at.y)) } },
 						onEditStart = { at ->
-							gesture = transform?.takeIf { editingEnabled }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
+							gesture = view()?.takeIf { editingEnabled }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
 						},
 						onEditDrag = {
 							// A light tick when a cover or handle is picked up, so the finger knows it has hold of it.
@@ -207,7 +211,7 @@ fun EditorCanvas(
 						},
 						onEditEnd = {
 							val g = gesture
-							val t = transform
+							val t = view()
 							gesture = null
 							overTrash = false
 							if (g != null && t != null) {
@@ -226,7 +230,7 @@ fun EditorCanvas(
 					customActions = actions
 				},
 		) {
-			val t = transform ?: return@Canvas
+			val t = view() ?: return@Canvas
 			val projection = projectionOf(t, document, template)
 			withTransform({
 				translate(t.offsetX, t.offsetY)
@@ -259,7 +263,7 @@ fun EditorCanvas(
 			if (outlined != null && !dropping) drawSelection(projection, outlined)
 			if (g is Gesture.Move && trash != null && !g.isTap(rules)) drawTrash(trash, dropping)
 		}
-		val zoomed = (transform?.zoom ?: 1f) > 1.05f
+		val zoomed = (view()?.zoom ?: 1f) > 1.05f
 		if (zoomed) {
 			// Back to the whole image in one tap; a double tap on the image does the same.
 			Surface(

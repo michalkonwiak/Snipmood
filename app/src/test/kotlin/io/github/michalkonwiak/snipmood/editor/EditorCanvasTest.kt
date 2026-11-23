@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.doubleClick
@@ -156,6 +159,37 @@ class EditorCanvasTest {
 	}
 
 	private fun zoomState(): String = node().fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+
+		/**
+	 * The canvas changes size while editing, for example when selecting a cover adds the Delete button below it. Touch
+	 * handling starts once, so it must not keep reading a transform from before the change.
+	 */
+	@Test
+	fun gesturesStillWorkAfterTheCanvasChangesSize() {
+		val rendered = Bitmap.createBitmap(250, 500, Bitmap.Config.ARGB_8888)
+		var height by mutableStateOf(500.dp)
+		compose.setContent {
+			EditorCanvas(rendered, document, a, OpaqueColor.Black, "editor", { results += it }, Modifier.size(250.dp, height))
+		}
+		// The first touch starts touch handling at the original size.
+		node().performTouchInput { click(percentOffset(0.95f, 0.95f)) }
+		compose.waitForIdle()
+		height = 400.dp
+		compose.waitForIdle()
+		results.clear()
+
+		// At 250 by 400 dp the 1000 by 2000 image fits at 0.2 dp per pixel, 25 dp from the left. Region a's middle is
+		// at (65, 60) dp. A drag of 40 dp is 200 source pixels.
+		node().performTouchInput { swipe(Offset(65.dp.toPx(), 60.dp.toPx()), Offset(105.dp.toPx(), 100.dp.toPx()), durationMillis = 300) }
+		compose.waitForIdle()
+		val update = (results.single() as GestureResult.Command).command as EditCommand.UpdateRegion
+		assertTrue("rect ${update.rect}", update.rect.left in 295..305 && update.rect.top in 395..405 && update.rect.width == 200)
+
+		node().performTouchInput { pinch(center - Offset(10f, 0f), center - Offset(150f, 0f), center + Offset(10f, 0f), center + Offset(150f, 0f)) }
+		compose.waitForIdle()
+		val percent = Regex("Zoom (\\d+)%").find(zoomState())!!.groupValues[1].toInt()
+		assertTrue(zoomState(), percent > 300)
+	}
 
 		@Test
 	fun pinchingNeverEdits() {
