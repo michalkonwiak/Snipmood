@@ -224,7 +224,6 @@
 	<string name="replace_body">Opening a new screenshot removes the one you were editing.</string>
 	<string name="replace_keep">Keep my edit</string>
 	<string name="replace_open">Open the new one</string>
-	<string name="smart_hide_accept_high">Show the suggested spots (%1$d)</string>
 	<string name="export_hidden">The file is ready, but it couldn’t be shown. Tap View export to try again.</string>
 	<string name="crop_edges">Crop edges</string>
 	<string name="edge_top">Top</string>
@@ -270,5 +269,11 @@
 	<string name="rebuild_more">Message options</string>
 	<string name="edges_adjust">Adjust edges</string>
 	<string name="edge_hint">Pixels: plus moves the edge inward, minus outward.</string>
-	<string name="rebuild_removed">Message removed</string>
+	<string name="rebuild_removed">Removed: %1$d</string>
+	<string name="edges_short">Edges</string>
+	<string name="close_failed">The edit couldn’t be stored. Free some space and try again.</string>
+	<plurals name="smart_hide_accept_high">
+		<item quantity="one">Show the %d likelier suggestion</item>
+		<item quantity="other">Show the %d likelier suggestions</item>
+	</plurals>
 </resources>

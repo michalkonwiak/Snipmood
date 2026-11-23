@@ -26,7 +26,6 @@ import io.github.michalkonwiak.snipmood.ui.ScreenBar
 import io.github.michalkonwiak.snipmood.ui.Segmented
 import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,11 +50,25 @@ sealed interface IdentityState {
 	data object Failed : IdentityState
 }
 
+class IdentityForm {
+	var kind by mutableStateOf(RuleKind.EXACT_TEXT)
+	var draft by mutableStateOf("")
+	var editing by mutableStateOf<RuleId?>(null)
+	var invalid by mutableStateOf(false)
+
+	fun clear() {
+		draft = ""
+		editing = null
+		invalid = false
+	}
+}
+
 data class IdentityActions(
 	val open: () -> Unit = {},
 	val close: () -> Unit = {},
 	val save: (RuleId?, RuleKind, String) -> Boolean = { _, _, _ -> false },
 	val delete: (RuleId) -> Unit = {},
+	val form: IdentityForm = IdentityForm(),
 )
 
 @Composable
@@ -81,57 +94,41 @@ private fun RuleEditor(state: IdentityState, actions: IdentityActions) {
 	val ready = state as? IdentityState.Ready
 	val enabled = ready != null
 	val rules = ready?.rules ?: (state as? IdentityState.Updating)?.rules.orEmpty()
-	var kind by remember { mutableStateOf(RuleKind.EXACT_TEXT) }
-	var draft by remember { mutableStateOf("") }
-	var editing by remember { mutableStateOf<RuleId?>(null) }
-	var invalid by remember { mutableStateOf(false) }
-	var submitted by remember { mutableStateOf(false) }
-	// The form is cleared when the rule is stored, not when the button is tapped.
-	LaunchedEffect(state) {
-		if (submitted && ready != null) {
-			submitted = false
-			if (!ready.saveFailed) {
-				draft = ""
-				editing = null
-			}
-		}
-	}
+	val form = actions.form
 	val list = rememberLazyListState()
 	val scope = rememberCoroutineScope()
 	LazyColumn(state = list, modifier = Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 		item {
 			Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 				Text(stringResource(R.string.identity_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
-				Segmented(RuleKind.entries, kind, { stringResource(it.label()) }, {
+				Segmented(RuleKind.entries, form.kind, { stringResource(it.label()) }, {
 					if (enabled) {
-						kind = it
-						invalid = false
+						form.kind = it
+						form.invalid = false
 					}
 				})
 				OutlinedTextField(
-					value = draft,
-					onValueChange = { if (it.length <= PrivacyRule.MAX_LENGTH + 1) draft = it; invalid = false },
+					value = form.draft,
+					onValueChange = { if (it.length <= PrivacyRule.MAX_LENGTH + 1) form.draft = it; form.invalid = false },
 					label = { Text(stringResource(R.string.identity_value)) },
-					supportingText = if (invalid) ({ Text(stringResource(R.string.identity_invalid)) }) else null,
+					supportingText = if (form.invalid) ({ Text(stringResource(R.string.identity_invalid)) }) else null,
 					modifier = Modifier.fillMaxWidth(),
 					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
 					singleLine = true,
-					isError = invalid,
+					isError = form.invalid,
 					enabled = enabled,
 				)
 				if (ready?.saveFailed == true) Notice(Icons.Info, stringResource(R.string.identity_unavailable), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.error)
 				PrimaryButton(
-					stringResource(if (!enabled) R.string.saving else if (editing == null) R.string.identity_add else R.string.identity_save),
+					stringResource(if (!enabled) R.string.saving else if (form.editing == null) R.string.identity_add else R.string.identity_save),
 					onClick = {
-						submitted = true
-						invalid = !actions.save(editing, kind, draft)
-						if (invalid) submitted = false
+						form.invalid = !actions.save(form.editing, form.kind, form.draft)
 					},
-					enabled = enabled && draft.isNotBlank(),
+					enabled = enabled && form.draft.isNotBlank(),
 					modifier = Modifier.fillMaxWidth(),
 				)
-				if (editing != null) {
-					TonalButton(stringResource(R.string.cancel_export), { editing = null; draft = ""; invalid = false }, Modifier.fillMaxWidth())
+				if (form.editing != null) {
+					TonalButton(stringResource(R.string.cancel_export), form::clear, Modifier.fillMaxWidth(), enabled = enabled)
 				}
 			}
 		}
@@ -148,10 +145,10 @@ private fun RuleEditor(state: IdentityState, actions: IdentityActions) {
 					Icons.Pen,
 					stringResource(R.string.identity_edit),
 					onClick = {
-						kind = rule.kind
-						draft = rule.value
-						editing = rule.id
-						invalid = false
+						form.kind = rule.kind
+						form.draft = rule.value
+						form.editing = rule.id
+						form.invalid = false
 						scope.launch { list.animateScrollToItem(0) }
 					},
 					enabled = enabled,
@@ -160,10 +157,6 @@ private fun RuleEditor(state: IdentityState, actions: IdentityActions) {
 					Icons.Trash,
 					stringResource(R.string.identity_delete),
 					onClick = {
-						if (editing == rule.id) {
-							editing = null
-							draft = ""
-						}
 						actions.delete(rule.id)
 					},
 					enabled = enabled,

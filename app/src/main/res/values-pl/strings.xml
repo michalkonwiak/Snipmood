@@ -224,7 +224,6 @@
 	<string name="replace_body">Otwarcie nowego zrzutu usunie ten, nad którym pracujesz.</string>
 	<string name="replace_keep">Zostaw moją edycję</string>
 	<string name="replace_open">Otwórz nowy</string>
-	<string name="smart_hide_accept_high">Pokaż proponowane miejsca (%1$d)</string>
 	<string name="export_hidden">Plik jest gotowy, ale nie udało się go pokazać. Dotknij „Pokaż eksport”, żeby spróbować ponownie.</string>
 	<string name="crop_edges">Krawędzie przycięcia</string>
 	<string name="edge_top">Góra</string>
@@ -272,5 +271,13 @@
 	<string name="rebuild_more">Opcje wiadomości</string>
 	<string name="edges_adjust">Dopasuj krawędzie</string>
 	<string name="edge_hint">W pikselach: plus przesuwa krawędź do środka, minus na zewnątrz.</string>
-	<string name="rebuild_removed">Wiadomość usunięta</string>
+	<string name="rebuild_removed">Usunięte: %1$d</string>
+	<string name="edges_short">Krawędzie</string>
+	<string name="close_failed">Nie udało się zapisać edycji. Zwolnij miejsce i spróbuj ponownie.</string>
+	<plurals name="smart_hide_accept_high">
+		<item quantity="one">Pokaż %d pewniejszą sugestię</item>
+		<item quantity="few">Pokaż %d pewniejsze sugestie</item>
+		<item quantity="many">Pokaż %d pewniejszych sugestii</item>
+		<item quantity="other">Pokaż %d pewniejszej sugestii</item>
+	</plurals>
 </resources>

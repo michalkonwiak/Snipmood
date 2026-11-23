@@ -68,6 +68,7 @@ data class EditorActions(
 	val onStyle: (Style) -> Unit = {},
 	val onPreviewStyle: (Style) -> Unit = {},
 	val onCancelCrop: () -> Unit = {},
+	val onUndoRemoval: () -> Unit = {},
 	val onRegenerate: () -> Unit = {},
 	val onShowExport: (Boolean) -> Unit = {},
 	val onCancelExport: () -> Unit = {},

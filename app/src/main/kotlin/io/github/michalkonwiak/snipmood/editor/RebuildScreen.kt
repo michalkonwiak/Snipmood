@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.RebuildMode
 import io.github.michalkonwiak.snipmood.RebuildState
+import io.github.michalkonwiak.snipmood.Removed
 import io.github.michalkonwiak.snipmood.core.Side
 import io.github.michalkonwiak.snipmood.core.TextBlock
 import io.github.michalkonwiak.snipmood.core.Transcript
@@ -97,6 +98,7 @@ internal fun RebuildScreen(
 	/** The screenshot being rebuilt has edits of its own, which the rebuilt image replaces. */
 	replacesEdit: Boolean = false,
 	failure: FailureReason? = null,
+	onUndoRemoval: () -> Unit = {},
 ) {
 	var confirm by rememberSaveable { mutableStateOf(false) }
 	var leaving by rememberSaveable { mutableStateOf(false) }
@@ -154,6 +156,15 @@ internal fun RebuildScreen(
 					)
 				}
 				Review(state, onEdit, Modifier.weight(1f))
+				if (state.removed.isNotEmpty()) {
+					Row(
+						Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp).background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 4.dp),
+						verticalAlignment = Alignment.CenterVertically,
+					) {
+						Text(stringResource(R.string.rebuild_removed, state.removed.size), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+						TextButton(onClick = onUndoRemoval, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.undo)) }
+					}
+				}
 				PrimaryButton(
 					stringResource(R.string.rebuild_apply),
 					{ if (replacesEdit) confirm = true else onApply() },
@@ -173,6 +184,14 @@ internal fun RebuildScreen(
 private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) -> RebuildState.Review) -> Unit, modifier: Modifier) {
 	val options = state.options
 	fun options(change: (RebuildOptions) -> RebuildOptions) = onEdit { it.copy(options = change(it.options)) }
+	val remove = { what: Removed ->
+		onEdit { review ->
+			when (what) {
+				is Removed.FromChat -> review.copy(transcript = Transcript(review.transcript.items.filterIndexed { i, _ -> i != what.index }), removed = review.removed + what)
+				is Removed.FromText -> review.copy(blocks = review.blocks.filterIndexed { i, _ -> i != what.index }, removed = review.removed + what)
+			}
+		}
+	}
 	var large by rememberSaveable { mutableStateOf(false) }
 	// Only the picture of this very draft is shown or enlarged.
 	val preview = state.preview?.takeIf { state.previewReady }
@@ -238,7 +257,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 	Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 		val post = state.post
 		if (state.mode == RebuildMode.TEXT) {
-			TextBlocks(state.blocks) { blocks -> onEdit { it.copy(blocks = blocks) } }
+			TextBlocks(state.blocks, remove) { blocks -> onEdit { it.copy(blocks = blocks) } }
 		} else if (state.mode == RebuildMode.POST && post != null) {
 			OutlinedTextField(
 				value = post.caption,
@@ -248,7 +267,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			)
 		} else {
 			val speakers = speakerCount(state.transcript)
-			TranscriptItems(state.transcript, options, speakers) { transcript -> onEdit { it.copy(transcript = transcript) } }
+			TranscriptItems(state.transcript, options, speakers, remove) { transcript -> onEdit { it.copy(transcript = transcript) } }
 			if (speakers > 1) {
 				Text(stringResource(R.string.rebuild_speakers), style = MaterialTheme.typography.titleSmall)
 				for (speaker in 0 until speakers) {
@@ -310,7 +329,7 @@ private fun FullPreview(preview: Bitmap, onClose: () -> Unit) {
  * said it, and the menu next to it adds a message above or below, or removes this one.
  */
 @Composable
-private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onChange: (Transcript) -> Unit) {
+private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, speakers: Int, onRemove: (Removed) -> Unit, onChange: (Transcript) -> Unit) {
 	// The bubble to move the keyboard to, once it is there.
 	var wanted by remember { mutableStateOf<Int?>(null) }
 	fun replace(index: Int, item: TranscriptItem?) =
@@ -321,26 +340,6 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 		onChange(Transcript(transcript.items.toMutableList().apply { add(index, message) }))
 		wanted = index
 	}
-	// The last removed message, offered back where it was.
-	var removed by remember { mutableStateOf<Pair<Int, TranscriptItem>?>(null) }
-	val undo: @Composable (Int) -> Unit = { place ->
-		removed?.takeIf { it.first == place }?.let { (_, item) ->
-			Row(
-				Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 4.dp),
-				verticalAlignment = Alignment.CenterVertically,
-			) {
-				Text(stringResource(R.string.rebuild_removed), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
-				TextButton(
-					onClick = {
-						removed = null
-						onChange(Transcript(transcript.items.toMutableList().apply { add(place.coerceAtMost(size), item) }))
-					},
-					modifier = Modifier.heightIn(min = 48.dp),
-				) { Text(stringResource(R.string.undo)) }
-			}
-		}
-	}
-	undo(0)
 	if (transcript.items.isEmpty()) {
 		Text(stringResource(R.string.rebuild_empty))
 		TonalButton(stringResource(R.string.rebuild_add_message), { add(0, null) }, Modifier.fillMaxWidth(), icon = Icons.Plus)
@@ -375,18 +374,9 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 					is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 				}
 				BubbleMenu(
-					onAddAbove = {
-						removed = null
-						add(index, item)
-					},
-					onAddBelow = {
-						removed = null
-						add(index + 1, item)
-					},
-					onRemove = {
-						removed = index to item
-						replace(index, null)
-					},
+					onAddAbove = { add(index, item) },
+					onAddBelow = { add(index + 1, item) },
+					onRemove = { onRemove(Removed.FromChat(index, item)) },
 				)
 			}
 			val focus = remember { FocusRequester() }
@@ -415,7 +405,6 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 				modifier = Modifier.focusRequester(focus),
 			)
 		}
-		undo(index + 1)
 	}
 }
 
@@ -485,7 +474,7 @@ private fun EditableBubble(text: String, kind: BubbleKind, onText: (String) -> U
 }
 
 @Composable
-private fun TextBlocks(blocks: List<TextBlock>, onChange: (List<TextBlock>) -> Unit) {
+private fun TextBlocks(blocks: List<TextBlock>, onRemove: (Removed) -> Unit, onChange: (List<TextBlock>) -> Unit) {
 	fun replace(index: Int, block: TextBlock?) = onChange(blocks.toMutableList().apply { if (block == null) removeAt(index) else set(index, block) })
 	if (blocks.isEmpty()) Text(stringResource(R.string.rebuild_empty))
 	blocks.forEachIndexed { index, block ->
@@ -495,7 +484,7 @@ private fun TextBlocks(blocks: List<TextBlock>, onChange: (List<TextBlock>) -> U
 					Text(stringResource(if (block.heading) R.string.rebuild_block_heading else R.string.rebuild_block_paragraph))
 				}
 				Spacer(Modifier.weight(1f))
-				IconAction(Icons.Trash, stringResource(R.string.rebuild_remove), { replace(index, null) })
+				IconAction(Icons.Trash, stringResource(R.string.rebuild_remove), { onRemove(Removed.FromText(index, block)) })
 			}
 			OutlinedTextField(value = block.text, onValueChange = { replace(index, block.copy(text = it)) }, modifier = Modifier.fillMaxWidth())
 		}

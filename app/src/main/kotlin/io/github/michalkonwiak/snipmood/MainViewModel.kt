@@ -13,6 +13,7 @@ import io.github.michalkonwiak.snipmood.core.PrivacyRule
 import io.github.michalkonwiak.snipmood.core.RuleId
 import io.github.michalkonwiak.snipmood.core.RuleKind
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory
+import io.github.michalkonwiak.snipmood.identity.IdentityForm
 import io.github.michalkonwiak.snipmood.identity.IdentityRuleStore
 import io.github.michalkonwiak.snipmood.identity.IdentityState
 import kotlinx.coroutines.CancellationException
@@ -72,6 +73,7 @@ import io.github.michalkonwiak.snipmood.settings.AppSettings
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.core.ChatReader
 import io.github.michalkonwiak.snipmood.core.Transcript
+import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import io.github.michalkonwiak.snipmood.detect.ChatScanner
 import io.github.michalkonwiak.snipmood.render.RebuildOptions
 import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
@@ -118,6 +120,13 @@ enum class RebuildMode { CHAT, POST, TEXT }
 /** A feed post being rebuilt: the media cut from the source and the caption the user can edit. */
 data class PostDraft(val media: Bitmap, val caption: String)
 
+/** Something removed while correcting a rebuild, and where it was. */
+sealed interface Removed {
+	data class FromChat(val index: Int, val item: TranscriptItem) : Removed
+
+	data class FromText(val index: Int, val block: TextBlock) : Removed
+}
+
 /** Rebuild mode (ADR-0007): read the chat, let the user review the transcript, then draw it as a neutral image. */
 sealed interface RebuildState {
 	data object Closed : RebuildState
@@ -139,6 +148,8 @@ sealed interface RebuildState {
 		val edited: Boolean = false,
 		/** [preview] shows this very draft, not the one before the last change. */
 		val previewReady: Boolean = false,
+		/** Everything removed, the latest last, to bring back in any mode. */
+		val removed: List<Removed> = emptyList(),
 	) : RebuildState
 
 	data object Failed : RebuildState
@@ -171,6 +182,9 @@ sealed interface HomeState {
 		val rebuilt: Boolean = false,
 		val keptUntil: Instant? = null,
 		val saving: Boolean = false,
+		/** "Keep for later" is storing the edit; nothing else changes it meanwhile. */
+		val leaving: Boolean = false,
+		val leaveFailed: Boolean = false,
 		/** My Identity changed after the review on screen was made. */
 		val rulesChanged: Boolean = false,
 		/** The export was written but its preview could not be read. */
@@ -241,6 +255,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private var identityJob: Job? = null
 	private val mutableIdentity = MutableStateFlow<IdentityState>(IdentityState.Closed)
 	val identity: StateFlow<IdentityState> = mutableIdentity.asStateFlow()
+
+	/** What is being typed. In memory only: it outlives a rotation but is never written to the system's saved state. */
+	val identityForm = IdentityForm()
 	private val captionTypeface: Typeface = ResourcesCompat.getFont(application, R.font.atkinson_hyperlegible_bold) ?: Typeface.DEFAULT
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
@@ -351,8 +368,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		commitDraft()
 		val open = mutableState.value as? HomeState.Open ?: return
 		val document = open.history?.current ?: return
+		if (open.leaving) return
 		detectionJob?.cancel()
 		val id = open.sessionId
+		mutableState.value = open.copy(leaving = true, leaveFailed = false)
 		viewModelScope.launch {
 			// Home offers the edit only once its last change is stored. After the changes already on their way, in order.
 			val stored = !open.worthKeeping || SessionWrites.scope.async {
@@ -364,9 +383,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				}
 			}.await()
 			val current = mutableState.value as? HomeState.Open ?: return@launch
-			if (current.sessionId != id || current.history?.current != document) return@launch
+			if (current.sessionId != id) return@launch
 			if (!stored) {
-				mutableState.value = current.copy(exportFailure = FailureReason.StorageFull)
+				mutableState.value = current.copy(leaving = false, leaveFailed = true)
 				return@launch
 			}
 			mutableState.value = HomeState.Idle(resumable = id)
@@ -506,29 +525,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		if (mutableIdentity.value is IdentityState.Updating) return
 		// A finished review waits underneath; a check that is still running would use the old rules.
 		if ((mutableState.value as? HomeState.Open)?.detection is DetectionRun.Running) closeDetection()
-		loadIdentity(IdentityState.Loading, identityStore::read)
+		loadIdentity(IdentityState.Loading, operation = identityStore::read)
 	}
 
 	fun closeIdentity() {
 		// A change is always seen through, so a new check is known to use it.
 		if (mutableIdentity.value is IdentityState.Updating) return
 		identityJob?.cancel()
+		identityForm.clear()
 		mutableIdentity.value = IdentityState.Closed
 	}
 
 	fun saveIdentity(id: RuleId?, kind: RuleKind, value: String): Boolean {
 		val ready = mutableIdentity.value as? IdentityState.Ready ?: return false
 		val rule = (if (id == null) PrivacyRule.create(kind, value) else PrivacyRule.restore(id, kind, value)) ?: return false
-		loadIdentity(IdentityState.Updating(ready.rules)) { identityStore.save(rule) }
+		loadIdentity(IdentityState.Updating(ready.rules), onStored = identityForm::clear) { identityStore.save(rule) }
 		return true
 	}
 
 	fun deleteIdentity(id: RuleId) {
 		val ready = mutableIdentity.value as? IdentityState.Ready ?: return
-		loadIdentity(IdentityState.Updating(ready.rules)) { identityStore.delete(id) }
+		loadIdentity(IdentityState.Updating(ready.rules), onStored = { if (identityForm.editing == id) identityForm.clear() }) { identityStore.delete(id) }
 	}
 
-	private fun loadIdentity(busy: IdentityState, operation: () -> List<PrivacyRule>) {
+	private fun loadIdentity(busy: IdentityState, onStored: () -> Unit = {}, operation: () -> List<PrivacyRule>) {
 		identityJob?.cancel()
 		mutableIdentity.value = busy
 		identityJob = viewModelScope.launch {
@@ -539,6 +559,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 				busy is IdentityState.Updating -> IdentityState.Ready(busy.rules, saveFailed = true)
 				else -> IdentityState.Failed
 			}
+			if (rules != null) onStored()
 			if (rules != null && busy is IdentityState.Updating) updateOpen { it.copy(rulesChanged = it.detection is DetectionRun.Completed) }
 		}
 	}
@@ -698,6 +719,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		updateOpen { it.copy(rebuild = RebuildState.Closed) }
 	}
 
+	/** Puts the last removed message or block back where it was and shows the reading it belongs to. */
+	fun undoRemoval() = editRebuild { review ->
+		val last = review.removed.lastOrNull() ?: return@editRebuild review
+		val rest = review.copy(removed = review.removed.dropLast(1))
+		when (last) {
+			is Removed.FromChat -> {
+				val items = review.transcript.items.toMutableList().apply { add(last.index.coerceAtMost(size), last.item) }
+				rest.copy(transcript = Transcript(items), mode = RebuildMode.CHAT)
+			}
+			is Removed.FromText -> rest.copy(blocks = review.blocks.toMutableList().apply { add(last.index.coerceAtMost(size), last.block) }, mode = RebuildMode.TEXT)
+		}
+	}
+
 	/** Draws the reviewed transcript and opens it as a new session. The original session is deleted, as on import. */
 	fun applyRebuild() {
 		val open = mutableState.value as? HomeState.Open ?: return
@@ -805,7 +839,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	/** Shows [style] without an undo step, while a slider moves or a caption is typed. [setStyle] ends it. */
 	fun previewStyle(style: Style) {
-		updateOpen { if (it.detection == DetectionRun.NotRun && !it.cropping) it.copy(styleDraft = style.takeIf { draft -> draft != it.history?.current?.style }) else it }
+		updateOpen { if (it.detection == DetectionRun.NotRun && !it.cropping && !it.leaving) it.copy(styleDraft = style.takeIf { draft -> draft != it.history?.current?.style }) else it }
 		showCurrent()
 	}
 
@@ -861,7 +895,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	private fun edit(change: (EditHistory) -> EditHistory?): EditHistory? {
 		val open = mutableState.value as? HomeState.Open ?: return null
-		if (open.detection != DetectionRun.NotRun) return null
+		if (open.detection != DetectionRun.NotRun || open.leaving) return null
 		val next = change(open.history ?: return null) ?: return null
 		applyHistory(open, next)
 		return next

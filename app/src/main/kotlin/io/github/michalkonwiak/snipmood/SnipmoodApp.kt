@@ -326,7 +326,16 @@ private fun EditorScreen(
 	val history = state.history
 	val exporting = state.session is SessionState.Exporting
 	// Nothing to lose without an edit, so closing asks only when there is one.
-	val close = { if (state.worthKeeping) confirmClose = true else onClose() }
+	val close = {
+		when {
+			// Closing a file being made means not making it; the edit stays.
+			exporting -> editor.onCancelExport()
+			state.worthKeeping -> confirmClose = true
+			else -> onClose()
+		}
+	}
+	// The place is restored on return, and the question that led away from it is not asked again.
+	LaunchedEffect(Unit) { confirmClose = false }
 	BackHandler(enabled = !reviewing && !exporting, onBack = close)
 	BackHandler(enabled = state.cropping, onBack = editor.onCancelCrop)
 	BackHandler(enabled = edges && (state.cropping || state.selected != null)) { edges = false }
@@ -341,6 +350,7 @@ private fun EditorScreen(
 			onApply = editor.onApplyRebuild,
 			replacesEdit = state.worthKeeping && (state.rebuilt || (history?.current?.revision ?: 0) > 0),
 			failure = state.exportFailure,
+			onUndoRemoval = editor.onUndoRemoval,
 			onClose = editor.onCloseRebuild,
 			onRetry = {
 				editor.onCloseRebuild()
@@ -360,10 +370,9 @@ private fun EditorScreen(
 			} ?: stringResource(R.string.close_body),
 			primary = stringResource(R.string.close_keep),
 			secondary = stringResource(R.string.close_discard),
-			onPrimary = {
-				confirmClose = false
-				onLeave()
-			},
+			onPrimary = onLeave,
+			busy = state.leaving,
+			error = if (state.leaveFailed) stringResource(R.string.close_failed) else null,
 			onSecondary = {
 				confirmClose = false
 				onClose()
@@ -551,15 +560,22 @@ private fun TopAction(text: String, onClick: () -> Unit) = Button(
 
 /** A question with a safe answer and one that gives something up. Tapping outside changes nothing. */
 @Composable
-internal fun ChoiceDialog(title: String, body: String, primary: String, secondary: String, onPrimary: () -> Unit, onSecondary: () -> Unit, onDismiss: () -> Unit) {
+internal fun ChoiceDialog(title: String, body: String, primary: String, secondary: String, onPrimary: () -> Unit, onSecondary: () -> Unit, onDismiss: () -> Unit, busy: Boolean = false, error: String? = null) {
 	AlertDialog(
-		onDismissRequest = onDismiss,
+		onDismissRequest = { if (!busy) onDismiss() },
 		title = { Text(title) },
-		text = { Text(body, style = MaterialTheme.typography.bodyLarge) },
+		text = {
+			Text(
+				error ?: body,
+				style = MaterialTheme.typography.bodyLarge,
+				color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+			)
+		},
 		confirmButton = {
 			Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-				PrimaryButton(primary, onPrimary, Modifier.fillMaxWidth())
-				TonalButton(secondary, onSecondary, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
+				PrimaryButton(if (busy) stringResource(R.string.saving) else if (error != null) stringResource(R.string.smart_hide_retry) else primary, onPrimary, Modifier.fillMaxWidth(), enabled = !busy)
+				TonalButton(secondary, onSecondary, Modifier.fillMaxWidth(), enabled = !busy, color = MaterialTheme.colorScheme.error)
 			}
 		},
 		shape = MaterialTheme.shapes.extraLarge,

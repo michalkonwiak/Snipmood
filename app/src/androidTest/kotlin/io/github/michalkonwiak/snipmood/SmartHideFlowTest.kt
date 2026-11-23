@@ -70,7 +70,7 @@ class SmartHideFlowTest {
 			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
 			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Reject").performScrollTo().performClick()
-			compose.onNodeWithText("Show the suggested spots (1)").performScrollTo().performClick()
+			compose.onNodeWithText("Show the 1 likelier suggestion").performScrollTo().performClick()
 			compose.onNodeWithText("Cover this spot?").assertIsDisplayed()
 			compose.onNodeWithText("Left to check after that: 1").assertIsDisplayed()
 			click("Cover 1")

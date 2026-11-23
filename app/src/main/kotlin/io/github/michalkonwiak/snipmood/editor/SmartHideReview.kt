@@ -130,7 +130,7 @@ private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<Dete
 	}
 	val likely = pending.count { it.confidence == DetectionConfidence.HIGH }
 	if (likely > 0 && pending.size > 1) {
-		TonalButton(stringResource(R.string.smart_hide_accept_high, likely), onBatch, Modifier.fillMaxWidth(), icon = Icons.Check)
+		TonalButton(pluralStringResource(R.plurals.smart_hide_accept_high, likely, likely), onBatch, Modifier.fillMaxWidth(), icon = Icons.Check)
 	}
 }
 

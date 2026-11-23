@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
 					close = viewModel::closeIdentity,
 					save = viewModel::saveIdentity,
 					delete = viewModel::deleteIdentity,
+					form = viewModel.identityForm,
 				),
 				settingsVisible = settingsVisible,
 				settings = SettingsActions(
@@ -111,6 +112,7 @@ class MainActivity : ComponentActivity() {
 					onEditRebuild = viewModel::editRebuild,
 					onApplyRebuild = viewModel::applyRebuild,
 					onCloseRebuild = viewModel::closeRebuild,
+					onUndoRemoval = viewModel::undoRemoval,
 				),
 			)
 		}

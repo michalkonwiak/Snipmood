@@ -395,6 +395,20 @@ fun EditorCanvas(
 				CanvasChip(Icons.Fit, stringResource(R.string.zoom_fit)) { view()?.let { animateZoom(1f, it.middle()) } }
 			}
 		}
+		if (coverActions && selectedRegion != null && gesture == null) {
+			Surface(
+				onClick = onEdges,
+				modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+				shape = CircleShape,
+				color = Color(0xD9101010),
+				contentColor = Color.White,
+			) {
+				Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					Icon(Icons.Frame, contentDescription = null, modifier = Modifier.size(18.dp))
+					Text(stringResource(R.string.edges_short), style = MaterialTheme.typography.titleSmall)
+				}
+			}
+		}
 		if (menu && coverActions) {
 			CanvasMenu(
 				document = document,
@@ -518,8 +532,6 @@ private val nudgeIcons = listOf(
 	Nudge.UP to Icons.Up,
 	Nudge.DOWN to Icons.Down,
 	Nudge.RIGHT to Icons.Next,
-	Nudge.SHRINK to Icons.Minus,
-	Nudge.GROW to Icons.Plus,
 )
 
 private fun Nudge.label(): Int = when (this) {
