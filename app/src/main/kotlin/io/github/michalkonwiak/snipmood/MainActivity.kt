@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
 					onCloseDetection = viewModel::closeDetection,
 					onAcceptFinding = viewModel::acceptFinding,
 					onRejectFinding = viewModel::rejectFinding,
-					onAcceptHighConfidence = viewModel::acceptHighConfidence,
+					onAcceptAll = viewModel::acceptAll,
 					onRebuild = { viewModel.startRebuild(getString(R.string.rebuild_person)) },
 					onEditRebuild = viewModel::editRebuild,
 					onApplyRebuild = viewModel::applyRebuild,

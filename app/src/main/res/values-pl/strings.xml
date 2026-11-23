@@ -96,7 +96,7 @@
 	<string name="smart_hide_not_checked">Niesprawdzone: %1$s</string>
 	<string name="smart_hide_none_found">Brak sugestii w sprawdzonych kategoriach.</string>
 	<string name="smart_hide_reviewed">Sprawdzone. Zakryte: %1$d, pominięte: %2$d.</string>
-	<string name="smart_hide_finding">%1$d z %2$d</string>
+	<string name="smart_hide_finding">%1$d z %2$d, %3$s</string>
 	<string name="smart_hide_previous">Poprzednia</string>
 	<string name="smart_hide_next">Następna</string>
 	<string name="smart_hide_accept">Zakryj</string>
@@ -257,4 +257,5 @@
 	<string name="batch_item_covered">Do zakrycia</string>
 	<string name="batch_item_left">Do sprawdzenia</string>
 	<string name="batch_item_hidden">Zakryte przy okazji</string>
+	<string name="rebuild_preview_updating">Aktualizuję podgląd…</string>
 </resources>

@@ -304,7 +304,7 @@ class DesignGalleryTest {
 	@Test
 	fun rebuildReview() {
 		val options = RebuildOptions(person = "Osoba")
-		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap)
+		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap, previewReady = true)
 		show(editor().copy(rebuild = review))
 		capture("RebuildDark")
 	}

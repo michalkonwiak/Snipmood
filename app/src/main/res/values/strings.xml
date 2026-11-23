@@ -95,7 +95,7 @@
 	<string name="smart_hide_not_checked">Not checked: %1$s</string>
 	<string name="smart_hide_none_found">No suggestions in the checked categories.</string>
 	<string name="smart_hide_reviewed">Checked. Covered: %1$d, skipped: %2$d.</string>
-	<string name="smart_hide_finding">%1$d of %2$d</string>
+	<string name="smart_hide_finding">%1$d of %2$d, %3$s</string>
 	<string name="smart_hide_previous">Previous</string>
 	<string name="smart_hide_next">Next</string>
 	<string name="smart_hide_accept">Accept</string>
@@ -255,4 +255,5 @@
 	<string name="batch_item_covered">Will be covered</string>
 	<string name="batch_item_left">Left to check</string>
 	<string name="batch_item_hidden">Hidden with them</string>
+	<string name="rebuild_preview_updating">Updating the preview…</string>
 </resources>

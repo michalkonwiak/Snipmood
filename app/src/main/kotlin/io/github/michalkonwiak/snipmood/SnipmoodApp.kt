@@ -481,9 +481,9 @@ private fun EditorScreen(
 						scan,
 						editor.copy(
 							onCloseDetection = leaveReview,
-							onAcceptHighConfidence = {
+							onAcceptAll = { ids ->
 								batch = false
-								editor.onAcceptHighConfidence()
+								editor.onAcceptAll(ids)
 							},
 						),
 						panel,

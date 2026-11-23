@@ -16,7 +16,6 @@ import io.github.michalkonwiak.snipmood.core.SensitiveCategory
 import io.github.michalkonwiak.snipmood.identity.IdentityRuleStore
 import io.github.michalkonwiak.snipmood.identity.IdentityState
 import kotlinx.coroutines.CancellationException
-import io.github.michalkonwiak.snipmood.core.DetectionConfidence
 import io.github.michalkonwiak.snipmood.core.DetectionFailure
 import io.github.michalkonwiak.snipmood.core.DetectionFinding
 import io.github.michalkonwiak.snipmood.core.DetectionRun
@@ -78,6 +77,7 @@ import io.github.michalkonwiak.snipmood.render.RebuildOptions
 import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
 import io.github.michalkonwiak.snipmood.importing.openGeneratedSession
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import io.github.michalkonwiak.snipmood.core.FeedReader
 import io.github.michalkonwiak.snipmood.core.MediaLocator
 import io.github.michalkonwiak.snipmood.render.PostCardRenderer
@@ -134,6 +134,8 @@ sealed interface RebuildState {
 		val preview: Bitmap? = null,
 		/** The user corrected something, so leaving would lose it. */
 		val edited: Boolean = false,
+		/** [preview] shows this very draft, not the one before the last change. */
+		val previewReady: Boolean = false,
 	) : RebuildState
 
 	data object Failed : RebuildState
@@ -604,7 +606,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		updateOpen { current ->
 			val review = current.rebuild as? RebuildState.Review ?: return@updateOpen current
 			val result = change(review).copy(preview = review.preview)
-			val next = if (result == review) review else result.copy(edited = true)
+			val next = (if (result == review) review else result.copy(edited = true)).copy(previewReady = false)
 			changed = next
 			current.copy(rebuild = next)
 		}
@@ -614,7 +616,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			val preview = withContext(Dispatchers.Default) { draw(review) }
 			updateOpen { current ->
 				val now = current.rebuild as? RebuildState.Review ?: return@updateOpen current
-				if (now.copy(preview = null) != review.copy(preview = null)) current else current.copy(rebuild = now.copy(preview = preview))
+				if (now.copy(preview = null) != review.copy(preview = null)) current else current.copy(rebuild = now.copy(preview = preview, previewReady = true))
 			}
 		}
 	}
@@ -660,7 +662,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun acceptFinding(id: FindingId) = acceptFindings { it.id == id }
 
-	fun acceptHighConfidence() = acceptFindings { it.confidence == DetectionConfidence.HIGH }
+	/** Covers exactly the suggestions the user was shown. */
+	fun acceptAll(ids: Set<FindingId>) = acceptFindings { it.id in ids }
 
 	private fun acceptFindings(select: (DetectionFinding) -> Boolean) {
 		val open = mutableState.value as? HomeState.Open ?: return
@@ -862,7 +865,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val previewMaxSide = maxOf(metrics.widthPixels, metrics.heightPixels)
 		viewModelScope.launch {
 			val (result, storedRebuild) = withContext(Dispatchers.IO) {
-				val opened = block(previewMaxSide)
+				// A full disk or a memory limit is a failure like any other: the edit before it comes back.
+				val opened = try {
+					block(previewMaxSide)
+				} catch (_: IOException) {
+					OpenResult.Failed(FailureReason.StorageFull)
+				} catch (_: OutOfMemoryError) {
+					OpenResult.Failed(FailureReason.OutOfMemory)
+				}
 				val document = (opened as? OpenResult.Opened)?.editing?.history?.current
 				// Only a rebuilt image is stored before its first edit.
 				opened to (!replaces && document?.revision == 0L && store.readDocument(opened.editing.source.sessionId) != null)

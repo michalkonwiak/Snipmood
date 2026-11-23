@@ -77,7 +77,7 @@ data class EditorActions(
 	val onCloseDetection: () -> Unit = {},
 	val onAcceptFinding: (FindingId) -> Unit = {},
 	val onRejectFinding: (FindingId) -> Unit = {},
-	val onAcceptHighConfidence: () -> Unit = {},
+	val onAcceptAll: (Set<FindingId>) -> Unit = {},
 	val onRebuild: () -> Unit = {},
 	val onEditRebuild: ((RebuildState.Review) -> RebuildState.Review) -> Unit = {},
 	val onApplyRebuild: () -> Unit = {},

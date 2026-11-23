@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -65,7 +67,7 @@ class RebuildFlowTest {
 			assertTrue(compose.onAllNodesWithText("hej widzimy", substring = true).fetchSemanticsNodes().isNotEmpty())
 			assertTrue(compose.onAllNodesWithText("super do zobaczenia", substring = true).fetchSemanticsNodes().isNotEmpty())
 
-			compose.onNodeWithText("Use this image").performClick()
+			useImage()
 			compose.waitUntil(30_000) { sessions.listFiles().orEmpty().any { it.name != originalSession.name && File(it, "source").isFile } }
 			waitFor("Rebuild")
 			compose.waitUntil(10_000) { !originalSession.exists() }
@@ -96,7 +98,7 @@ class RebuildFlowTest {
 			assertTrue(compose.onAllNodesWithText("comments", substring = true).fetchSemanticsNodes().isEmpty())
 			assertTrue(compose.onAllNodesWithText("Chat").fetchSemanticsNodes().isNotEmpty())
 
-			compose.onNodeWithText("Use this image").performClick()
+			useImage()
 			compose.waitUntil(30_000) { sessions.listFiles().orEmpty().any { it.name != originalSession.name && File(it, "source").isFile } }
 			waitFor("Rebuild")
 			compose.waitUntil(10_000) { !originalSession.exists() }
@@ -152,7 +154,7 @@ class RebuildFlowTest {
 			assertTrue(compose.onAllNodesWithText("Me").fetchSemanticsNodes().isEmpty())
 			assertTrue(compose.onAllNodesWithText("12:30").fetchSemanticsNodes().isEmpty())
 
-			compose.onNodeWithText("Use this image").performClick()
+			useImage()
 			compose.waitUntil(30_000) { sessions.listFiles().orEmpty().any { it.name != originalSession.name && File(it, "source").isFile } }
 			waitFor("Rebuild")
 			val source = BitmapFactory.decodeFile(File(sessions.listFiles()!!.single { it.name != originalSession.name }, "source").path)
@@ -190,5 +192,11 @@ class RebuildFlowTest {
 			val read = compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text }
 			assertTrue("the cover $rect left $read", read.any { "Display" in it })
 		}
+	}
+
+	/** The button waits for the preview of the draft as it is now. */
+	private fun useImage() {
+		compose.waitUntil(10_000) { compose.onAllNodes(hasText("Use this image") and isEnabled()).fetchSemanticsNodes().size == 1 }
+		compose.onNodeWithText("Use this image").performClick()
 	}
 }

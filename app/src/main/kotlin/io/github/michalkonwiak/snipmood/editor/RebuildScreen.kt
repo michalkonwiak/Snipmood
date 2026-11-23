@@ -143,7 +143,7 @@ internal fun RebuildScreen(
 					stringResource(R.string.rebuild_apply),
 					{ if (replacesEdit) confirm = true else onApply() },
 					Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 12.dp),
-					enabled = when (state.mode) {
+					enabled = state.previewReady && when (state.mode) {
 						RebuildMode.POST -> true
 						RebuildMode.CHAT -> state.transcript.items.isNotEmpty()
 						RebuildMode.TEXT -> state.blocks.any { it.text.isNotBlank() }
@@ -200,7 +200,7 @@ private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) ->
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 				Text(
 					stringResource(
-						when (state.mode) {
+						if (!state.previewReady) R.string.rebuild_preview_updating else when (state.mode) {
 							RebuildMode.POST -> R.string.rebuild_explanation_post
 							RebuildMode.TEXT -> R.string.rebuild_explanation_text
 							RebuildMode.CHAT -> R.string.rebuild_explanation

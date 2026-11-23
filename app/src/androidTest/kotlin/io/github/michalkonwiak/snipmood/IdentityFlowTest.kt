@@ -71,7 +71,7 @@ class IdentityFlowTest {
 			waitForText("Smart Hide")
 			click("Smart Hide")
 			waitForText("My Identity match")
-			compose.onNodeWithText("1 of 3").assertIsDisplayed()
+			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
 			compose.onNodeWithText("Checked 10 of 10 kinds of details").performScrollTo().assertIsDisplayed().performClick()
 
 			compose.onNodeWithText("My Identity").performScrollTo().performClick()
@@ -81,7 +81,7 @@ class IdentityFlowTest {
 			compose.onNodeWithContentDescription("Back").performClick()
 			click("Smart Hide")
 			waitForText("Email")
-			compose.onNodeWithText("1 of 3").assertIsDisplayed()
+			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
 			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()
 		}
 	}

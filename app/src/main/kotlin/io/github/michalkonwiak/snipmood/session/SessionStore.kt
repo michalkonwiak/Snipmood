@@ -4,6 +4,7 @@ import io.github.michalkonwiak.snipmood.core.ExportArtifact
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SourceLimits
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.time.Duration
 import java.time.Instant
@@ -25,7 +26,8 @@ class SessionStore(
 
 	fun create(): SessionId {
 		val id = SessionId.random()
-		check(sessionDir(id).mkdirs()) { "could not create session directory" }
+		// A full disk is an ordinary failure, so it is one that callers already handle.
+		if (!sessionDir(id).mkdirs()) throw IOException("could not create session directory")
 		return id
 	}
 
@@ -46,7 +48,7 @@ class SessionStore(
 					output.write(buffer, 0, read)
 				}
 			}
-			check(partial.renameTo(target)) { "could not finish source copy" }
+			if (!partial.renameTo(target)) throw IOException("could not finish source copy")
 			return CopyResult.Copied(copied)
 		} catch (failure: Throwable) {
 			delete(id)

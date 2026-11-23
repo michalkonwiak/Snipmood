@@ -5,10 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +34,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,25 +54,17 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/** A 48 dp tall target, a little narrower, so seven of them fit a small phone. */
-@Composable
-private fun CompactAction(icon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true) {
-	IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(width = 44.dp, height = 48.dp)) {
-		Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
-	}
-}
-
 /** Zoom without a gesture. */
 @Composable
 internal fun ZoomControls(zoom: Float, onZoom: (Float) -> Unit, modifier: Modifier = Modifier) {
 	Row(
-		modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(horizontal = 2.dp),
+		modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-			CompactAction(Icons.Minus, stringResource(R.string.zoom_out), { onZoom(zoom / ZOOM_STEP) }, enabled = zoom > 1.01f)
-			CompactAction(Icons.Fit, stringResource(R.string.zoom_fit), { onZoom(1f) }, enabled = zoom > 1.01f)
-			CompactAction(Icons.Plus, stringResource(R.string.zoom_in), { onZoom(zoom * ZOOM_STEP) }, enabled = zoom < ViewTransform.MAX_ZOOM - 0.01f)
+			IconAction(Icons.Minus, stringResource(R.string.zoom_out), { onZoom(zoom / ZOOM_STEP) }, enabled = zoom > 1.01f)
+			IconAction(Icons.Fit, stringResource(R.string.zoom_fit), { onZoom(1f) }, enabled = zoom > 1.01f)
+			IconAction(Icons.Plus, stringResource(R.string.zoom_in), { onZoom(zoom * ZOOM_STEP) }, enabled = zoom < ViewTransform.MAX_ZOOM - 0.01f)
 		}
 	}
 }
@@ -83,12 +72,12 @@ internal fun ZoomControls(zoom: Float, onZoom: (Float) -> Unit, modifier: Modifi
 /** Moving around a zoomed image without a gesture. */
 @Composable
 internal fun PanControls(modifier: Modifier = Modifier, enabled: Boolean = true, onPan: (Int, Int) -> Unit) {
-	Row(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(horizontal = 2.dp)) {
+	Row(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)) {
 		CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-			CompactAction(Icons.Previous, stringResource(R.string.pan_left), { onPan(-1, 0) }, enabled = enabled)
-			CompactAction(Icons.Up, stringResource(R.string.pan_up), { onPan(0, -1) }, enabled = enabled)
-			CompactAction(Icons.Down, stringResource(R.string.pan_down), { onPan(0, 1) }, enabled = enabled)
-			CompactAction(Icons.Next, stringResource(R.string.pan_right), { onPan(1, 0) }, enabled = enabled)
+			IconAction(Icons.Previous, stringResource(R.string.pan_left), { onPan(-1, 0) }, enabled = enabled)
+			IconAction(Icons.Up, stringResource(R.string.pan_up), { onPan(0, -1) }, enabled = enabled)
+			IconAction(Icons.Down, stringResource(R.string.pan_down), { onPan(0, 1) }, enabled = enabled)
+			IconAction(Icons.Next, stringResource(R.string.pan_right), { onPan(1, 0) }, enabled = enabled)
 		}
 	}
 }
@@ -165,7 +154,7 @@ internal fun ZoomableImage(
 			}
 		}
 		// Below the image, so nothing covers what is being checked. The row is always there, so zooming moves nothing.
-		Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+		FlowRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
 			val zoomed = (current?.zoom ?: 1f) > 1.05f
 			PanControls(enabled = zoomed) { x, y -> view()?.let { v -> animateTo(v.pannedBy(-x * v.viewport.width / 3f, -y * v.viewport.height / 3f)) } }
 			ZoomControls(

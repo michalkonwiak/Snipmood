@@ -164,4 +164,13 @@ class ImportSourceTest {
 		val outside = mapping.toOutput(ViewPoint(200f, 600f))
 		assertEquals(android.graphics.Color.WHITE, thumbnail.getPixel(outside.x.toInt(), outside.y.toInt()))
 	}
+
+	@Test
+	fun aGeneratedImageThatCannotBeWrittenIsAFailureAndLeavesNothingBehind() {
+		// A file where the sessions directory should be makes every write fail, as a full disk does.
+		folder.root.resolve("sessions").writeText("not a directory")
+		val store = SessionStore(folder.root, folder.root.resolve("cache"))
+		assertEquals(FailureReason.StorageFull, (openGeneratedSession(byteArrayOf(1, 2, 3), store, 400) as OpenResult.Failed).reason)
+		assertTrue(folder.root.resolve("sessions").isFile)
+	}
 }

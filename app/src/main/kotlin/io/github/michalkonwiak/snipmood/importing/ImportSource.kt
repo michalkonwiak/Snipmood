@@ -79,8 +79,14 @@ fun openGeneratedSession(
 	defaultPreset: PresetId = PresetId.STORY_9_16,
 	captionTypeface: Typeface = Typeface.DEFAULT,
 ): OpenResult {
-	val id = store.create()
-	return when (store.copySource(id, png.inputStream())) {
+	val (id, copied) = try {
+		val id = store.create()
+		id to store.copySource(id, png.inputStream())
+	} catch (_: IOException) {
+		// The store removes what it had written.
+		return OpenResult.Failed(FailureReason.StorageFull)
+	}
+	return when (copied) {
 		is CopyResult.Copied -> openStoredSession(id, store, previewMaxSide, defaultPreset, captionTypeface)
 		CopyResult.TooLarge -> {
 			store.delete(id)

@@ -81,7 +81,7 @@ internal fun SmartHideReview(
 				when {
 					finding == null -> Finished(run, actions)
 					batching -> Batch(pending, document, actions) { onBatch(false) }
-					else -> Suggestion(finding, index, pending, onSelected, actions) { onBatch(true) }
+					else -> Suggestion(finding, index, pending, placeName(document.placeOf(finding.rect)), onSelected, actions) { onBatch(true) }
 				}
 				Coverage(run, onIdentity)
 			}
@@ -99,12 +99,12 @@ internal fun SmartHideReview(
 }
 
 @Composable
-private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<DetectionFinding>, onSelected: (Int) -> Unit, actions: EditorActions, onBatch: () -> Unit) {
+private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<DetectionFinding>, place: String, onSelected: (Int) -> Unit, actions: EditorActions, onBatch: () -> Unit) {
 	Row(verticalAlignment = Alignment.CenterVertically) {
 		Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
 			Text(stringResource(finding.category.label()), style = MaterialTheme.typography.headlineSmall)
 			Text(
-				stringResource(R.string.smart_hide_finding, index + 1, pending.size),
+				stringResource(R.string.smart_hide_finding, index + 1, pending.size, place),
 				style = MaterialTheme.typography.bodyMedium,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
@@ -141,7 +141,7 @@ private fun Batch(pending: List<DetectionFinding>, document: EditDocument, actio
 	}
 	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 		TonalButton(stringResource(R.string.back_to_editing), onBack, Modifier.weight(1f).heightIn(min = 56.dp))
-		PrimaryButton(stringResource(R.string.batch_cover, covered.size), actions.onAcceptHighConfidence, Modifier.weight(1f))
+		PrimaryButton(stringResource(R.string.batch_cover, covered.size), { actions.onAcceptAll(covered.map { it.id }.toSet()) }, Modifier.weight(1f))
 	}
 	Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 		for (finding in pending) {
