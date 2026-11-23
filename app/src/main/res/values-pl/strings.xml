@@ -111,7 +111,7 @@
 	<string name="smart_hide_face">Twarz</string>
 	<string name="smart_hide_avatar">Awatar</string>
 	<string name="smart_hide_identity">Moja tożsamość</string>
-	<string name="home_title">Pokaż rozmowę. Ukryj resztę.</string>
+	<string name="home_title">Zakryj, zanim wyślesz.</string>
 	<string name="appearance">Wygląd</string>
 	<string name="appearance_light">Jasny</string>
 	<string name="appearance_dark">Ciemny</string>
@@ -165,17 +165,11 @@
 	<string name="intro_next">Dalej</string>
 	<string name="intro_page">Strona %1$d z %2$d</string>
 	<string name="intro_cover_title">Zakryj jednym ruchem</string>
-	<string name="intro_cover_body">Przeciągnij palcem po imieniu, twarzy albo numerze. Zakrycie przesuniesz i powiększysz jak naklejkę.</string>
+	<string name="intro_cover_body">Kod z banku, adres, twarz dziecka. Przeciągnij palcem, a w zapisanym obrazie zostanie tam jednolity kolor.</string>
 	<string name="intro_find_title">Smart Hide szuka za Ciebie</string>
-	<string name="intro_find_body">Podpowiada, które twarze, numery, linki i kody zakryć. O każdym decydujesz Ty.</string>
+	<string name="intro_find_body">W biegu łatwo coś przeoczyć. Smart Hide podpowiada, które twarze, numery, linki i kody QR zakryć. O każdym decydujesz Ty.</string>
 	<string name="intro_redraw_title">Albo zostaw same słowa</string>
-	<string name="intro_redraw_body">Przerysuj odczytuje czat lub post i rysuje go od nowa, w neutralnym stylu i pod zmyślonymi imionami.</string>
-	<string name="demo_name">Zosia z klasy</string>
-	<string name="demo_first">jutro aktualne?</string>
-	<string name="demo_second">wyślij mi zdjęcia:</string>
-	<string name="demo_address">zosia@example.com</string>
-	<string name="demo_third">tylko nie mów jeszcze innym</string>
-	<string name="demo_answer">umowa 🤝</string>
+	<string name="intro_redraw_body">Chcesz kogoś zapytać o radę? Przerysuj odczytuje rozmowę i rysuje ją od nowa, z „Osobą A” zamiast imienia.</string>
 	<string name="demo_person">Osoba A</string>
 	<string name="opening">Otwieram…</string>
 	<string name="exporting">Tworzę obraz…</string>
@@ -198,7 +192,7 @@
 	<string name="appearance_system">Systemowy</string>
 	<string name="first_run_local_title">Zostaje na telefonie</string>
 	<string name="first_run_cover_title">Zakrycia są pełne</string>
-	<string name="first_run_check_title">Sprawdź przed publikacją</string>
+	<string name="first_run_check_title">Sprawdź, zanim wyślesz</string>
 	<string name="first_run_consent_title">Najpierw zapytaj</string>
 	<string name="action_select_cover">Zakrycie %1$d, %2$s</string>
 	<string name="leave_review_body">Smart Hide możesz uruchomić ponownie w każdej chwili.</string>
@@ -285,4 +279,18 @@
 	<string name="rebuild_mode_note">Poprawki dotyczą tylko tego trybu.</string>
 	<string name="smart_hide_undo">Cofnij ostatnią decyzję</string>
 	<string name="rebuild_elsewhere">%1$s może nadal pokazywać to, co zmieniono lub usunięto w trybie %2$s.</string>
+	<string name="demo_elder_name">Babcia Hela</string>
+	<string name="demo_elder_first">przyszło mi coś z banku</string>
+	<string name="demo_elder_second">kod do przelewu:</string>
+	<string name="demo_elder_secret">482 913</string>
+	<string name="demo_elder_answer">nikomu go nie podawaj ❤️</string>
+	<string name="demo_child_name">Mama Kuby</string>
+	<string name="demo_child_first">Kuba kończy dziś o 14:30</string>
+	<string name="demo_child_second">w razie czego piszcie:</string>
+	<string name="demo_child_secret">mama.kuby@example.com</string>
+	<string name="demo_child_answer">jasne, odbiorę</string>
+	<string name="demo_hurry_name">Pani Ewa</string>
+	<string name="demo_hurry_first">wizyta przesunięta na 9:15</string>
+	<string name="demo_hurry_second">proszę wziąć wyniki badań</string>
+	<string name="demo_hurry_answer">zdążę, dziękuję!</string>
 </resources>

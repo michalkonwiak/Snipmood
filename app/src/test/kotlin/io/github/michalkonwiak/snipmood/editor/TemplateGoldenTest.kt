@@ -61,7 +61,7 @@ class TemplateGoldenTest {
 			"Story" to document(PresetId.STORY_9_16, gradient),
 			"Square" to document(PresetId.SQUARE_1_1, Style.Default),
 			"ChatCard" to document(PresetId.CHAT_CARD, gradient.copy(shadow = false, cornerRadiusFraction = 0.08f)),
-			"StoryCaption" to document(PresetId.STORY_9_16, gradient.copy(caption = Caption("Zgadnijcie, kto znowu zapomniał o spotkaniu? Żółw!"))),
+			"StoryCaption" to document(PresetId.STORY_9_16, gradient.copy(caption = Caption("Uważajcie, to oszustwo. Żadnych kodów, pokażcie to też dziadkom!"))),
 		)) {
 			RenderExecutor.execute(planRender(doc, RenderTarget.Export), source, font).captureRoboImage("src/test/snapshots/Template$name.png")
 		}

@@ -110,7 +110,7 @@
 	<string name="smart_hide_face">Face</string>
 	<string name="smart_hide_avatar">Avatar</string>
 	<string name="smart_hide_identity">My Identity match</string>
-	<string name="home_title">Share the chat. Hide the rest.</string>
+	<string name="home_title">Cover it before you send it.</string>
 	<string name="appearance">Appearance</string>
 	<string name="appearance_light">Light</string>
 	<string name="appearance_dark">Dark</string>
@@ -167,17 +167,11 @@
 	<string name="intro_next">Next</string>
 	<string name="intro_page">Page %1$d of %2$d</string>
 	<string name="intro_cover_title">Cover it with one move</string>
-	<string name="intro_cover_body">Drag a finger over a name, a face, or a number. Move and resize the cover like a sticker.</string>
+	<string name="intro_cover_body">A bank code, an address, a child’s face. Drag a finger over it, and the saved image has solid color there.</string>
 	<string name="intro_find_title">Smart Hide looks for you</string>
-	<string name="intro_find_body">It suggests faces, numbers, links, and codes to cover. You decide about each one.</string>
+	<string name="intro_find_body">It’s easy to miss something in a hurry. Smart Hide suggests faces, numbers, links, and QR codes to cover. You decide about each one.</string>
 	<string name="intro_redraw_title">Or keep only the words</string>
-	<string name="intro_redraw_body">Rebuild reads a chat or a post and draws it again in a neutral style, under made-up names.</string>
-	<string name="demo_name">Zosia from class</string>
-	<string name="demo_first">are we still on for tomorrow?</string>
-	<string name="demo_second">send me the photos:</string>
-	<string name="demo_address">zosia@example.com</string>
-	<string name="demo_third">don’t tell the others yet</string>
-	<string name="demo_answer">deal 🤝</string>
+	<string name="intro_redraw_body">Want to ask someone for advice? Rebuild reads the chat and draws it again, with “Person A” instead of a name.</string>
 	<string name="demo_person">Person A</string>
 	<string name="opening">Opening…</string>
 	<string name="exporting">Creating your image…</string>
@@ -200,7 +194,7 @@
 	<string name="appearance_system">System</string>
 	<string name="first_run_local_title">It stays on your phone</string>
 	<string name="first_run_cover_title">Covers are solid</string>
-	<string name="first_run_check_title">Check before you post</string>
+	<string name="first_run_check_title">Check before you send</string>
 	<string name="first_run_consent_title">Ask first</string>
 	<string name="action_select_cover">Cover %1$d, %2$s</string>
 	<string name="leave_review_body">You can run Smart Hide again at any time.</string>
@@ -281,4 +275,18 @@
 	<string name="rebuild_mode_note">Corrections apply only to this mode.</string>
 	<string name="smart_hide_undo">Undo last answer</string>
 	<string name="rebuild_elsewhere">%1$s may still show what you changed or removed in %2$s.</string>
+	<string name="demo_elder_name">Grandma Hela</string>
+	<string name="demo_elder_first">I got something from the bank</string>
+	<string name="demo_elder_second">transfer code:</string>
+	<string name="demo_elder_secret">482 913</string>
+	<string name="demo_elder_answer">don’t give it to anyone ❤️</string>
+	<string name="demo_child_name">Kuba’s mom</string>
+	<string name="demo_child_first">Kuba finishes at 2:30 today</string>
+	<string name="demo_child_second">if anything, write to:</string>
+	<string name="demo_child_secret">kubas.mom@example.com</string>
+	<string name="demo_child_answer">sure, I’ll pick him up</string>
+	<string name="demo_hurry_name">Ms. Ewa</string>
+	<string name="demo_hurry_first">your visit moved to 9:15</string>
+	<string name="demo_hurry_second">please bring your test results</string>
+	<string name="demo_hurry_answer">I’ll make it, thanks!</string>
 </resources>

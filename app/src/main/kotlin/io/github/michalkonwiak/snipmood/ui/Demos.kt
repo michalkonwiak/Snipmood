@@ -1,5 +1,6 @@
 package io.github.michalkonwiak.snipmood.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -46,9 +47,15 @@ import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
 
 /*
- * Small scenes that show what Snipmood does, on a made-up chat. They play once when they come into view and stay on
+ * Small scenes that show what Snipmood does, on made-up chats: an older person with a bank code, a child's parent, and
+ * somebody in a hurry. They are the people Snipmood is for. They play once when they come into view and stay on
  * their last frame, which the system's "Remove animations" setting shows straight away. Screen readers skip them.
  */
+
+private class Story(@param:StringRes val name: Int, @param:StringRes val first: Int, @param:StringRes val second: Int, @param:StringRes val secret: Int, @param:StringRes val answer: Int)
+
+private val elder = Story(R.string.demo_elder_name, R.string.demo_elder_first, R.string.demo_elder_second, R.string.demo_elder_secret, R.string.demo_elder_answer)
+private val child = Story(R.string.demo_child_name, R.string.demo_child_first, R.string.demo_child_second, R.string.demo_child_secret, R.string.demo_child_answer)
 
 private val incoming = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
 private val outgoing = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
@@ -92,9 +99,9 @@ private fun Bubble(mine: Boolean, modifier: Modifier = Modifier, content: @Compo
 	) { content() }
 }
 
-/** The chat every scene is about. Each part can be covered, found, or left alone. */
+/** The chat a scene is about. Each part can be covered, found, or left alone. */
 @Composable
-private fun Chat(face: @Composable () -> Unit, name: @Composable () -> Unit, address: @Composable () -> Unit, modifier: Modifier) {
+private fun Chat(story: Story, face: @Composable () -> Unit, name: @Composable () -> Unit, address: @Composable () -> Unit, modifier: Modifier) {
 	val colors = MaterialTheme.colorScheme
 	val text = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(500))
 	Column(modifier.fillMaxWidth().clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -102,34 +109,35 @@ private fun Chat(face: @Composable () -> Unit, name: @Composable () -> Unit, add
 			face()
 			name()
 		}
-		Bubble(mine = false) { Text(stringResource(R.string.demo_first), style = text, color = colors.onSurface) }
+		Bubble(mine = false) { Text(stringResource(story.first), style = text, color = colors.onSurface) }
 		Bubble(mine = false) {
 			Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-				Text(stringResource(R.string.demo_second), style = text, color = colors.onSurface)
+				Text(stringResource(story.second), style = text, color = colors.onSurface)
 				address()
 			}
 		}
-		Bubble(mine = true, Modifier.align(Alignment.End)) { Text(stringResource(R.string.demo_answer), style = text, color = colors.onPrimary) }
+		Bubble(mine = true, Modifier.align(Alignment.End)) { Text(stringResource(story.answer), style = text, color = colors.onPrimary) }
 	}
 }
 
 @Composable
-private fun Face(covered: Float) {
+private fun Face(@StringRes name: Int, covered: Float) {
 	val colors = MaterialTheme.colorScheme
 	Box(Modifier.size(60.dp).background(lerp(colors.surfaceContainerHighest, colors.primary, covered), CircleShape), contentAlignment = Alignment.Center) {
-		Text(stringResource(R.string.demo_name).take(1), style = MaterialTheme.typography.headlineMedium, color = colors.onSurface.copy(alpha = 1f - covered))
+		Text(stringResource(name).take(1), style = MaterialTheme.typography.headlineMedium, color = colors.onSurface.copy(alpha = 1f - covered))
 	}
 }
 
-/** The signature scene: a chat where the face, the name, and the address get covered. */
+/** The signature scene: a chat where the face, the name, and the bank code get covered. */
 @Composable
 internal fun CoverScene(active: Boolean, modifier: Modifier = Modifier) {
 	val scene = rememberScene(active, 2200)
 	val colors = MaterialTheme.colorScheme
 	Chat(
-		face = { Face(step(scene(), 0.15f, 0.32f)) },
-		name = { Hidden(stringResource(R.string.demo_name), MaterialTheme.typography.headlineSmall, colors.onSurface, colors.primary) { step(scene(), 0.3f, 0.54f) } },
-		address = { Hidden(stringResource(R.string.demo_address), MaterialTheme.typography.titleLarge, colors.onSurface, colors.primary) { step(scene(), 0.58f, 0.86f) } },
+		elder,
+		face = { Face(elder.name, step(scene(), 0.15f, 0.32f)) },
+		name = { Hidden(stringResource(elder.name), MaterialTheme.typography.headlineSmall, colors.onSurface, colors.primary) { step(scene(), 0.3f, 0.54f) } },
+		address = { Hidden(stringResource(elder.secret), MaterialTheme.typography.titleLarge, colors.onSurface, colors.primary) { step(scene(), 0.58f, 0.86f) } },
 		modifier,
 	)
 }
@@ -164,22 +172,23 @@ private fun Found(label: String, shown: () -> Float, content: @Composable () -> 
 	}
 }
 
-/** Smart Hide: frames close in on what it found in the same chat, one after another. */
+/** Smart Hide: frames close in on what it found in a chat about a child, one after another. */
 @Composable
 internal fun FindScene(active: Boolean, modifier: Modifier = Modifier) {
 	val scene = rememberScene(active, 2000)
 	val colors = MaterialTheme.colorScheme
 	Chat(
-		face = { Found(stringResource(R.string.smart_hide_avatar), { step(scene(), 0.05f, 0.35f) }) { Face(0f) } },
+		child,
+		face = { Found(stringResource(R.string.smart_hide_avatar), { step(scene(), 0.05f, 0.35f) }) { Face(child.name, 0f) } },
 		name = {
 			Found(stringResource(R.string.smart_hide_identity), { step(scene(), 0.3f, 0.6f) }) {
-				Text(stringResource(R.string.demo_name), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+				Text(stringResource(child.name), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
 			}
 		},
 		address = {
 			Box(Modifier.padding(start = 5.dp, top = 8.dp, bottom = 2.dp)) {
 				Found(stringResource(R.string.smart_hide_email), { step(scene(), 0.6f, 0.95f) }) {
-					Text(stringResource(R.string.demo_address), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+					Text(stringResource(child.secret), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
 				}
 			}
 		},
@@ -187,7 +196,7 @@ internal fun FindScene(active: Boolean, modifier: Modifier = Modifier) {
 	)
 }
 
-/** Rebuild: the same chat in a made-up app's colors drains into Snipmood's own, and the name goes. */
+/** Rebuild: a chat in a made-up app's colors drains into Snipmood's own, and the name goes. */
 @Composable
 internal fun RedrawScene(active: Boolean, modifier: Modifier = Modifier) {
 	val scene = rememberScene(active, 2000)
@@ -202,19 +211,19 @@ internal fun RedrawScene(active: Boolean, modifier: Modifier = Modifier) {
 			val person = stringResource(R.string.demo_person)
 			Box(Modifier.size(60.dp).background(lerp(Color(0xFFB5179E), colors.surfaceContainerHighest, neutral), CircleShape), contentAlignment = Alignment.Center) {
 				Text(
-					if (neutral < 0.5f) stringResource(R.string.demo_name).take(1) else person.takeLast(1),
+					if (neutral < 0.5f) stringResource(R.string.demo_hurry_name).take(1) else person.takeLast(1),
 					style = MaterialTheme.typography.headlineMedium,
 					color = lerp(Color.White, colors.onSurface, neutral),
 				)
 			}
-			Text(if (neutral < 0.5f) stringResource(R.string.demo_name) else person, style = MaterialTheme.typography.headlineSmall)
+			Text(if (neutral < 0.5f) stringResource(R.string.demo_hurry_name) else person, style = MaterialTheme.typography.headlineSmall)
 		}
 		val ink = lerp(Color(0xFF3A0A2A), colors.onSurface, neutral)
-		for (line in listOf(R.string.demo_first, R.string.demo_third)) {
+		for (line in listOf(R.string.demo_hurry_first, R.string.demo_hurry_second)) {
 			Box(Modifier.background(theirs, shape).padding(horizontal = 18.dp, vertical = 13.dp)) { Text(stringResource(line), style = text, color = ink) }
 		}
 		Box(Modifier.align(Alignment.End).background(mine, shape).padding(horizontal = 18.dp, vertical = 13.dp)) {
-			Text(stringResource(R.string.demo_answer), style = text, color = lerp(Color.White, colors.onPrimary, neutral))
+			Text(stringResource(R.string.demo_hurry_answer), style = text, color = lerp(Color.White, colors.onPrimary, neutral))
 		}
 	}
 }

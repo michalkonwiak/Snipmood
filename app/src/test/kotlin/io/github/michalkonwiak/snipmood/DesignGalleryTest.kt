@@ -68,20 +68,20 @@ class DesignGalleryTest {
 	private val font = ResourcesCompat.getFont(ApplicationProvider.getApplicationContext(), R.font.atkinson_hyperlegible_bold)!!
 	private val chat = Transcript(
 		listOf(
-			TranscriptItem.Message(Side.THEM, "hej! jutro aktualne?"),
-			TranscriptItem.Message(Side.ME, "jasne, o 18 pod kinem"),
-			TranscriptItem.Message(Side.THEM, "super, wyślij mi zdjęcia na zosia@example.com"),
-			TranscriptItem.Message(Side.ME, "poszły 🙌"),
-			TranscriptItem.Message(Side.THEM, "i nie mów jeszcze reszcie, to ma być niespodzianka"),
-			TranscriptItem.Message(Side.ME, "umowa, ani słowa"),
-			TranscriptItem.Message(Side.THEM, "kocham Cię za to 😄"),
+			TranscriptItem.Message(Side.THEM, "kochanie, masz chwilę?"),
+			TranscriptItem.Message(Side.ME, "jasne babciu, co tam?"),
+			TranscriptItem.Message(Side.THEM, "lekarz wyśle mi wyniki na hela@example.com"),
+			TranscriptItem.Message(Side.ME, "super, zaraz pomogę"),
+			TranscriptItem.Message(Side.THEM, "a mogę wysłać cioci zrzut? jest tam mój adres"),
+			TranscriptItem.Message(Side.ME, "najpierw zakryj adres"),
+			TranscriptItem.Message(Side.THEM, "dobrze, że pytam 😊"),
 		),
 	)
-	private val screenshot: Bitmap by lazy { TranscriptRenderer.render(chat, RebuildOptions(themName = "Zosia"), font).bitmap }
+	private val screenshot: Bitmap by lazy { TranscriptRenderer.render(chat, RebuildOptions(themName = "Babcia"), font).bitmap }
 	private val source by lazy { SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(screenshot.width, screenshot.height), SourceFormat.PNG, 1000) }
 
 	private fun history(covers: Boolean): EditHistory {
-		val region = RedactionRegion(RegionId("a"), PixelRect.within(source.size, 146, 58, 260, 98)!!, RedactionMethod.SolidFill(OpaqueColor.Black))
+		val region = RedactionRegion(RegionId("a"), PixelRect.within(source.size, 146, 58, 280, 98)!!, RedactionMethod.SolidFill(OpaqueColor.Black))
 		val second = region.copy(id = RegionId("b"), rect = PixelRect.within(source.size, 166, 488, 590, 548)!!)
 		val start = EditHistory.start(source)
 		return if (covers) EditHistory.of(start.current.copy(redactions = listOf(region, second), revision = 2)) else start
@@ -261,7 +261,7 @@ class DesignGalleryTest {
 		val findings = listOf(
 			DetectionFinding(FindingId("email"), SensitiveCategory.EMAIL, PixelRect.within(source.size, 166, 488, 590, 548)!!, DetectionConfidence.HIGH, detector),
 			DetectionFinding(FindingId("avatar"), SensitiveCategory.AVATAR, PixelRect.within(source.size, 50, 118, 132, 200)!!, DetectionConfidence.HIGH, detector),
-			DetectionFinding(FindingId("name"), SensitiveCategory.MY_IDENTITY_MATCH, PixelRect.within(source.size, 146, 58, 260, 98)!!, DetectionConfidence.MEDIUM, detector),
+			DetectionFinding(FindingId("name"), SensitiveCategory.MY_IDENTITY_MATCH, PixelRect.within(source.size, 146, 58, 280, 98)!!, DetectionConfidence.MEDIUM, detector),
 		)
 		val all = SensitiveCategory.entries.toSet()
 		return DetectionRun.Completed(findings, Coverage(all, emptySet(), emptySet()))
@@ -312,7 +312,7 @@ class DesignGalleryTest {
 
 	@Test
 	fun identityWithRules() {
-		val rules = listOfNotNull(PrivacyRule.create(RuleKind.EXACT_TEXT, "Zosia Przykładowa"), PrivacyRule.create(RuleKind.HANDLE, "zosia.example"))
+		val rules = listOfNotNull(PrivacyRule.create(RuleKind.EXACT_TEXT, "Helena Przykładowa"), PrivacyRule.create(RuleKind.HANDLE, "kuba.example"))
 		show(appearance = Appearance.LIGHT, identity = IdentityState.Ready(rules))
 		capture("IdentityLight")
 	}
@@ -334,7 +334,7 @@ class DesignGalleryTest {
 	@Test
 	fun rebuildWarnsAboutCorrectionsInAnotherMode() {
 		val options = RebuildOptions(person = "Osoba")
-		val blocks = listOf(TextBlock("super, wyślij mi zdjęcia", heading = false))
+		val blocks = listOf(TextBlock("lekarz wyśle mi wyniki", heading = false))
 		val review = RebuildState.Review(chat, null, blocks, RebuildMode.CHAT, options)
 		show(
 			editor().copy(

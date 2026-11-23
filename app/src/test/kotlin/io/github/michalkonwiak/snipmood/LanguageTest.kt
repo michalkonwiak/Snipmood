@@ -42,9 +42,9 @@ class LanguageTest {
 	fun savedLanguageReplacesThePhoneLanguageOnOlderAndroid() {
 		// Android 12 and earlier have no per-app language, so Snipmood builds the activity context in the chosen one.
 		val context = ApplicationProvider.getApplicationContext<Context>()
-		assertEquals("Share the chat. Hide the rest.", context.getString(R.string.home_title))
-		assertEquals("Pokaż rozmowę. Ukryj resztę.", Languages.localized(context, "pl").getString(R.string.home_title))
-		assertEquals("Share the chat. Hide the rest.", Languages.localized(context, "en").getString(R.string.home_title))
+		assertEquals("Cover it before you send it.", context.getString(R.string.home_title))
+		assertEquals("Zakryj, zanim wyślesz.", Languages.localized(context, "pl").getString(R.string.home_title))
+		assertEquals("Cover it before you send it.", Languages.localized(context, "en").getString(R.string.home_title))
 	}
 
 	@Test
@@ -59,7 +59,7 @@ class LanguageTest {
 	@Config(qualifiers = "pl-w411dp-h891dp-xxhdpi")
 	fun homeInPolish() {
 		compose.setContent { SnipmoodApp(false, {}, {}, HomeState.Idle(resumable = null), {}, {}, {}, {}, {}, appearance = Appearance.LIGHT) }
-		compose.onNodeWithText("Pokaż rozmowę. Ukryj resztę.").assertIsDisplayed()
+		compose.onNodeWithText("Zakryj, zanim wyślesz.").assertIsDisplayed()
 		compose.onNodeWithContentDescription("Ustawienia").assertIsDisplayed()
 		compose.onRoot().captureRoboImage("src/test/snapshots/HomePolishLight.png")
 	}
