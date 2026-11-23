@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -186,7 +187,8 @@ class RebuildFlowTest {
 			compose.onNodeWithText("Rebuild").performClick()
 			waitFor("Use this image")
 			for (row in covered) assertTrue("$row came back", compose.onAllNodesWithText(row, substring = true).fetchSemanticsNodes().isEmpty())
-			assertTrue(compose.onAllNodesWithText("Display", substring = true).fetchSemanticsNodes().isNotEmpty())
+			val read = compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text }
+			assertTrue("the cover $rect left $read", read.any { "Display" in it })
 		}
 	}
 }

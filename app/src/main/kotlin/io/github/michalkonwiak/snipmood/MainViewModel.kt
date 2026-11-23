@@ -94,6 +94,7 @@ import io.github.michalkonwiak.snipmood.core.contentMapping
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.RenderTarget
 import java.time.Instant
+import kotlin.math.ceil
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlinx.coroutines.runInterruptible
@@ -517,16 +518,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
-	/** How much of [area], in the edited image, lies under covers. A large cover is not a photo. */
-	private fun coveredShare(document: EditDocument, area: PixelRect): Float {
+	/**
+	 * The pixels layout is judged by. A cover says nothing about the app behind it, so it is neither background nor photo:
+	 * the page color comes from the rest, and the covers are filled with it.
+	 */
+	private fun layoutPixels(bitmap: Bitmap, document: EditDocument): IntArray {
+		val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
 		val mapping = contentMapping(document.sourceSize, document.crop, document.rotation)
-		val covered = document.redactions.sumOf { region ->
+		val covered = BooleanArray(pixels.size)
+		for (region in document.redactions) {
 			val r = mapping.toOutput(region.rect)
-			val width = minOf(r.right, area.right.toFloat()) - maxOf(r.left, area.left.toFloat())
-			val height = minOf(r.bottom, area.bottom.toFloat()) - maxOf(r.top, area.top.toFloat())
-			(width.coerceAtLeast(0f) * height.coerceAtLeast(0f)).toDouble()
+			for (y in r.top.toInt().coerceAtLeast(0) until ceil(r.bottom).toInt().coerceAtMost(bitmap.height)) {
+				val from = r.left.toInt().coerceIn(0, bitmap.width)
+				val to = ceil(r.right).toInt().coerceIn(from, bitmap.width)
+				covered.fill(true, y * bitmap.width + from, y * bitmap.width + to)
+			}
 		}
-		return (covered / (area.width.toDouble() * area.height)).toFloat()
+		var count = 0
+		val open = IntArray(pixels.size)
+		for (i in pixels.indices) if (!covered[i]) open[count++] = pixels[i]
+		if (count == 0 || count == pixels.size) return pixels
+		val page = Pixels.pageColor(open.copyOf(count))
+		for (i in pixels.indices) if (covered[i]) pixels[i] = page
+		return pixels
 	}
 
 	/** The screenshot as the user left it. Covered and cropped parts are gone before Rebuild reads a single pixel. */
@@ -537,9 +551,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private fun read(bitmap: Bitmap, document: EditDocument, person: String): RebuildState.Review {
 		val size = ImageSize(bitmap.width, bitmap.height)
 		val lines = ChatScanner(getApplication()).scan(bitmap)
-		val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+		val pixels = layoutPixels(bitmap, document)
 		val media = MediaLocator.find(pixels, bitmap.width, bitmap.height)
-			?.takeIf { it.width.toLong() * it.height >= size.width.toLong() * size.height * MIN_MEDIA_SHARE && coveredShare(document, it) < MAX_COVERED_MEDIA }
+			?.takeIf { it.width.toLong() * it.height >= size.width.toLong() * size.height * MIN_MEDIA_SHARE }
 		val post = media?.let { rect ->
 			PostDraft(Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height), FeedReader.read(lines, rect, size).caption)
 		}
@@ -836,6 +850,3 @@ private const val THUMBNAIL_SIDE = 480
 
 /** A media region must cover this share of the screenshot before the screenshot is read as a post. */
 private const val MIN_MEDIA_SHARE = 0.2
-
-/** Past this share of covers a media region is mostly covers. */
-private const val MAX_COVERED_MEDIA = 0.5f
