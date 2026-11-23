@@ -80,7 +80,7 @@ class IdentityFlowTest {
 			compose.waitUntil(10_000) { !ruleFile.exists() }
 			compose.onNodeWithContentDescription("Back").performClick()
 			// The review is still there, and a new check uses the new rules.
-			compose.onNodeWithText("Check again").performScrollTo().performClick()
+			compose.onNodeWithText("Check again").performClick()
 			waitForText("Email")
 			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
 			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()

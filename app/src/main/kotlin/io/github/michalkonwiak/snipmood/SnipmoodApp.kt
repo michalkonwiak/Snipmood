@@ -179,7 +179,13 @@ fun SnipmoodApp(
 					// A screen that another one covers for a while comes back as it was left.
 					places.SaveableStateProvider(screen.place()) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
 						when (screen) {
-							Screen.Intro -> FirstRunScreen(onDone = onFirstRunDone)
+							Screen.Intro -> FirstRunScreen(
+								onDone = {
+									// Opened again, the introduction starts from its first page.
+									places.removeState(Screen.Intro.place())
+									onFirstRunDone()
+								},
+							)
 							Screen.Settings -> SettingsScreen(settings, appearance, onAppearance, onShowFirstRun, identityActions.open)
 							is Screen.Identity -> IdentityScreen(screen.state, identityActions)
 							is Screen.Exported -> ExportPreviewScreen(
