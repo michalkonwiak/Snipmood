@@ -48,7 +48,7 @@ class ExportPreviewScreenTest {
 		compose.onNodeWithText("Share").performClick()
 		compose.onNodeWithText("Save").performClick()
 		compose.onNodeWithText("Save as file").performClick()
-		compose.onNodeWithText("Back").performClick()
+		compose.onNodeWithContentDescription("Back").performClick()
 		assertEquals(listOf("share", "save", "file", "back"), calls)
 	}
 }

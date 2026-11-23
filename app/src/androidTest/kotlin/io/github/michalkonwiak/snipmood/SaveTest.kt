@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -92,7 +93,8 @@ class SaveTest {
 			Thread.sleep(500)
 			assertEquals(1, exportsDir.walkTopDown().count { it.isFile })
 			scenario.moveToState(Lifecycle.State.RESUMED)
-			compose.onNodeWithText("Back").performClick()
+			compose.onNodeWithContentDescription("Back").performClick()
+			compose.onNodeWithText("Format").performClick()
 			compose.onNodeWithText("Rotate").performClick()
 			compose.waitForIdle()
 			scenario.moveToState(Lifecycle.State.CREATED)

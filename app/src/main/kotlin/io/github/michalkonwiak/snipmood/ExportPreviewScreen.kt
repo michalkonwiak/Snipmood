@@ -1,35 +1,40 @@
 package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.Notice
+import io.github.michalkonwiak.snipmood.ui.PrimaryButton
+import io.github.michalkonwiak.snipmood.ui.ScreenBar
+import io.github.michalkonwiak.snipmood.ui.TonalButton
 import io.github.michalkonwiak.snipmood.ui.Workspace
 
+/** The exported file itself, and where it can go. One message at a time: what to check, then how saving went. */
 @Composable
 fun ExportPreviewScreen(
 	exported: Bitmap,
@@ -38,69 +43,47 @@ fun ExportPreviewScreen(
 	onShare: () -> Unit,
 	onSave: () -> Unit,
 	onSaveAsFile: () -> Unit,
-	appearanceControl: @Composable () -> Unit = {},
 ) {
+	BackHandler(onBack = onBack)
 	val image = remember(exported) { exported.asImageBitmap() }
-	Column(
-		Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-		verticalArrangement = Arrangement.spacedBy(8.dp),
-	) {
-		FlowRow(
-			Modifier.fillMaxWidth(),
-			horizontalArrangement = Arrangement.SpaceBetween,
-			itemVerticalAlignment = Alignment.CenterVertically,
-		) {
-			TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_editing)) }
-			Text(
-				stringResource(R.string.export_preview_title),
-				style = MaterialTheme.typography.titleLarge,
-				modifier = Modifier.semantics { heading() },
-			)
-			appearanceControl()
-		}
+	Column(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 8.dp)) {
+		ScreenBar(stringResource(R.string.export_preview_title), Icons.Back, stringResource(R.string.back_to_editing), onBack)
 		Workspace(
 			modifier = Modifier.weight(1f).fillMaxWidth(),
 			preview = { viewport ->
-				Image(
-					bitmap = image,
-					contentDescription = stringResource(R.string.export_preview_image),
-					contentScale = ContentScale.Fit,
-					modifier = viewport.background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large),
-				)
+				Box(viewport.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp), contentAlignment = Alignment.Center) {
+					Image(
+						bitmap = image,
+						contentDescription = stringResource(R.string.export_preview_image),
+						contentScale = ContentScale.Fit,
+						modifier = Modifier.fillMaxSize(),
+					)
+				}
 			},
 			controls = { panel ->
-				Column(
-					panel.verticalScroll(rememberScrollState()),
-					verticalArrangement = Arrangement.spacedBy(6.dp),
-				) {
-					Button(
-						onClick = onShare,
-						modifier = Modifier.fillMaxWidth(),
-						shape = MaterialTheme.shapes.small,
-					) {
-						Text(stringResource(R.string.share))
-					}
-					FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-						TextButton(onClick = onSave) { Text(stringResource(R.string.save)) }
-						TextButton(onClick = onSaveAsFile) { Text(stringResource(R.string.save_as_file)) }
-					}
-					Text(
-						stringResource(R.string.export_preview_note),
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-						style = MaterialTheme.typography.bodyMedium,
+				Column(panel.verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+					val failed = saveOutcome == SaveOutcome.FAILED
+					Notice(
+						when (saveOutcome) {
+							null -> Icons.Look
+							SaveOutcome.FAILED -> Icons.Info
+							else -> Icons.Check
+						},
+						stringResource(
+							when (saveOutcome) {
+								null -> R.string.export_preview_note
+								SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
+								SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
+								SaveOutcome.FAILED -> R.string.save_failed
+							},
+						),
+						Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+						if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
 					)
-					saveOutcome?.let {
-						Text(
-							stringResource(
-								when (it) {
-									SaveOutcome.SAVED_TO_GALLERY -> R.string.save_done
-									SaveOutcome.SAVED_TO_FILE -> R.string.save_file_done
-									SaveOutcome.FAILED -> R.string.save_failed
-								},
-							),
-							style = MaterialTheme.typography.bodyMedium,
-							modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-						)
+					PrimaryButton(stringResource(R.string.share), onShare, Modifier.fillMaxWidth(), icon = Icons.Share)
+					Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+						TonalButton(stringResource(R.string.save), onSave, Modifier.weight(1f), icon = Icons.Save)
+						TonalButton(stringResource(R.string.save_as_file), onSaveAsFile, Modifier.weight(1f), icon = Icons.File)
 					}
 				}
 			},

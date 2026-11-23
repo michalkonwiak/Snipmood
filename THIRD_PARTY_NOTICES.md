@@ -7,8 +7,9 @@ This file lists third-party material bundled in the Snipmood app, with its licen
 | Asset | File in the app | Copyright | License | Source |
 |---|---|---|---|---|
 | Atkinson Hyperlegible Bold | `app/src/main/res/font/atkinson_hyperlegible_bold.ttf` | Copyright 2020 Braille Institute of America, Inc. | SIL Open Font License 1.1 ([full text](licenses/OFL-1.1-AtkinsonHyperlegible.txt)) | [google/fonts, `ofl/atkinsonhyperlegible`](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible) |
+| Atkinson Hyperlegible Next (variable) | `app/src/main/res/font/atkinson_hyperlegible_next.ttf` | Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors | SIL Open Font License 1.1 ([full text](licenses/OFL-1.1-AtkinsonHyperlegibleNext.txt)) | [google/fonts, `ofl/atkinsonhyperlegiblenext`](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext) |
 
-The font is used unmodified for caption text. The OFL allows bundling and redistribution with software, and it forbids selling the font on its own.
+Both fonts are used unmodified: the bold face for caption text, the variable face for the interface. The OFL allows bundling and redistribution with software, and it forbids selling the font on its own.
 
 ## Libraries
 

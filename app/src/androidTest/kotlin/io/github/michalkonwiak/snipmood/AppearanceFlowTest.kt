@@ -1,10 +1,7 @@
 package io.github.michalkonwiak.snipmood
 
 import android.content.Intent
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -45,11 +42,13 @@ class AppearanceFlowTest {
 	}
 
 	@Test
-	fun themePersistsAcrossLaunchesAndCanChangeDuringEditing() {
+	fun theThemeIsChosenInSettingsAndAppliesToTheEditorAndLaterLaunches() {
 		ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-			waitForAppearance()
-			toggleAppearance()
-			assertAppearance("Light")
+			openSettings()
+			compose.onNodeWithText("Dark").assertIsSelected()
+			compose.onNodeWithText("Light").performClick()
+			compose.waitForIdle()
+			compose.onNodeWithText("Light").assertIsSelected()
 			scenario.onActivity { assertTrue(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars) }
 		}
 
@@ -60,30 +59,21 @@ class AppearanceFlowTest {
 			.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 		ActivityScenario.launch<MainActivity>(intent).use { scenario ->
 			compose.waitUntil(15_000) { compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1 }
-			assertAppearance("Light")
-			compose.onNodeWithContentDescription("Imported screenshot").runCustomAction("Add cover")
-			toggleAppearance()
-			assertAppearance("Dark")
-			compose.onNodeWithText("Delete cover").assertIsDisplayed()
+			scenario.onActivity { assertTrue(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars) }
+		}
+
+		ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+			openSettings()
+			compose.onNodeWithText("Light").assertIsSelected()
+			compose.onNodeWithText("Dark").performClick()
+			compose.waitForIdle()
 			scenario.onActivity { assertFalse(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars) }
 		}
-
-		ActivityScenario.launch(MainActivity::class.java).use {
-			waitForAppearance()
-			assertAppearance("Dark")
-		}
 	}
 
-	private fun waitForAppearance() {
-		compose.waitUntil(10_000) { compose.onAllNodesWithContentDescriptionCount("Appearance") == 1 }
-	}
-
-	private fun toggleAppearance() {
-		compose.onNodeWithContentDescription("Appearance").performClick()
-	}
-
-	private fun assertAppearance(name: String) {
-		compose.onNodeWithContentDescription("Appearance")
-			.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, name))
+	private fun openSettings() {
+		compose.waitUntil(10_000) { compose.onAllNodesWithContentDescriptionCount("Settings") == 1 }
+		compose.onNodeWithContentDescription("Settings").performClick()
+		compose.waitForIdle()
 	}
 }

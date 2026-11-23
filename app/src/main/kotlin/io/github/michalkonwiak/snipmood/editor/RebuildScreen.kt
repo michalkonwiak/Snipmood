@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,6 +18,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.Notice
+import io.github.michalkonwiak.snipmood.ui.PrimaryButton
+import io.github.michalkonwiak.snipmood.ui.ScreenBar
+import io.github.michalkonwiak.snipmood.ui.Segmented
+import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,70 +59,62 @@ internal fun RebuildScreen(
 	modifier: Modifier = Modifier,
 ) {
 	Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-		FlowRow(
-			Modifier.fillMaxWidth(),
-			horizontalArrangement = Arrangement.SpaceBetween,
-			itemVerticalAlignment = Alignment.CenterVertically,
-		) {
-			TextButton(onClick = onClose) { Text(stringResource(R.string.rebuild_cancel)) }
-			Text(stringResource(R.string.rebuild_title), style = MaterialTheme.typography.titleMedium)
-			Button(
-				onClick = onApply,
-				enabled = state is RebuildState.Review && when (state.mode) {
-					RebuildMode.POST -> true
-					RebuildMode.CHAT -> state.transcript.items.isNotEmpty()
-					RebuildMode.TEXT -> state.blocks.any { it.text.isNotBlank() }
-				},
-				shape = MaterialTheme.shapes.small,
-			) { Text(stringResource(R.string.rebuild_apply)) }
-		}
+		ScreenBar(stringResource(R.string.rebuild_title), Icons.Close, stringResource(R.string.rebuild_cancel), onClose)
 		when (state) {
 			RebuildState.Closed -> Unit
-			RebuildState.Reading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+			RebuildState.Reading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
 				Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
 					CircularProgressIndicator()
 					Text(stringResource(R.string.rebuild_reading), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 				}
 			}
-			RebuildState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-				Text(stringResource(R.string.rebuild_failed), color = MaterialTheme.colorScheme.error)
-				OutlinedButton(onClick = onRetry, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.smart_hide_retry)) }
+			RebuildState.Failed -> Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+				Notice(Icons.Info, stringResource(R.string.rebuild_failed), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.error)
+				TonalButton(stringResource(R.string.smart_hide_retry), onRetry, Modifier.fillMaxWidth())
 			}
-			is RebuildState.Review -> Review(state, onEdit)
+			is RebuildState.Review -> {
+				Review(state, onEdit, Modifier.weight(1f))
+				PrimaryButton(
+					stringResource(R.string.rebuild_apply),
+					onApply,
+					Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 12.dp),
+					enabled = when (state.mode) {
+						RebuildMode.POST -> true
+						RebuildMode.CHAT -> state.transcript.items.isNotEmpty()
+						RebuildMode.TEXT -> state.blocks.any { it.text.isNotBlank() }
+					},
+				)
+			}
 		}
 	}
 }
 
 @Composable
-private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) -> RebuildState.Review) -> Unit) {
+private fun Review(state: RebuildState.Review, onEdit: ((RebuildState.Review) -> RebuildState.Review) -> Unit, modifier: Modifier) {
 	val options = state.options
 	fun options(change: (RebuildOptions) -> RebuildOptions) = onEdit { it.copy(options = change(it.options)) }
-	Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+	Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 		// Every reading is offered, so a wrong automatic choice is one tap to fix.
 		val modes = RebuildMode.entries.filter { it != RebuildMode.POST || state.post != null }
-		run {
-			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				for (mode in modes) {
-					val label = stringResource(
-						when (mode) {
-							RebuildMode.CHAT -> R.string.rebuild_mode_chat
-							RebuildMode.POST -> R.string.rebuild_mode_post
-							RebuildMode.TEXT -> R.string.rebuild_mode_text
-						},
-					)
-					if (mode == state.mode) {
-						Button(onClick = {}, shape = MaterialTheme.shapes.small) { Text(label) }
-					} else {
-						OutlinedButton(onClick = { onEdit { it.copy(mode = mode) } }, shape = MaterialTheme.shapes.small) { Text(label) }
-					}
-				}
-			}
-		}
+		Segmented(
+			modes,
+			state.mode,
+			{
+				stringResource(
+					when (it) {
+						RebuildMode.CHAT -> R.string.rebuild_mode_chat
+						RebuildMode.POST -> R.string.rebuild_mode_post
+						RebuildMode.TEXT -> R.string.rebuild_mode_text
+					},
+				)
+			},
+			{ mode -> onEdit { it.copy(mode = mode) } },
+		)
 		state.preview?.let { preview ->
 			Image(
 				preview.asImageBitmap(),
 				contentDescription = stringResource(R.string.rebuild_preview),
-				modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(vertical = 4.dp),
+				modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),
 				contentScale = ContentScale.Fit,
 			)
 		}

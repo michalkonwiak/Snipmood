@@ -2,6 +2,7 @@ package io.github.michalkonwiak.snipmood
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
 				onPickScreenshot = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
 				onResume = viewModel::resume,
 				onClose = viewModel::close,
+				onLeave = viewModel::leave,
 				onExport = viewModel::export,
 				onShare = { artifact -> startActivity(viewModel.shareIntent(this, artifact)) },
 				editor = EditorActions(
@@ -108,11 +110,12 @@ class MainActivity : ComponentActivity() {
 	}
 
 	private fun applySystemBars(appearance: Appearance) {
-		val style = if (appearance == Appearance.LIGHT) {
-			SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
-		} else {
-			SystemBarStyle.dark(Color.TRANSPARENT)
+		val light = when (appearance) {
+			Appearance.LIGHT -> true
+			Appearance.DARK -> false
+			Appearance.SYSTEM -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
 		}
+		val style = if (light) SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK) else SystemBarStyle.dark(Color.TRANSPARENT)
 		enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
 	}
 

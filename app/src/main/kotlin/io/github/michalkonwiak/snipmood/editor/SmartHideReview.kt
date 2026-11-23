@@ -2,14 +2,30 @@ package io.github.michalkonwiak.snipmood.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import io.github.michalkonwiak.snipmood.ui.IconAction
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.ListRow
+import io.github.michalkonwiak.snipmood.ui.Notice
+import io.github.michalkonwiak.snipmood.ui.PrimaryButton
+import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,59 +52,80 @@ internal fun SmartHideReview(
 	modifier: Modifier,
 	onIdentity: () -> Unit,
 ) {
-	Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-		ReviewStatus(run)
-		Column(
-			Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
-			verticalArrangement = Arrangement.spacedBy(6.dp),
-		) {
-			when (run) {
-				is DetectionRun.Failed -> TextButton(onClick = onRetry) { Text(stringResource(R.string.smart_hide_retry)) }
-				is DetectionRun.Completed -> {
-					val finding = pending.getOrNull(index)
-					if (finding == null) {
-						Text(stringResource(if (run.findings.isEmpty()) R.string.smart_hide_none_found else R.string.smart_hide_reviewed))
-					} else {
-						FlowRow(
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-							itemVerticalAlignment = Alignment.CenterVertically,
-						) {
-							Text(
-								stringResource(R.string.smart_hide_finding, index + 1, pending.size, stringResource(finding.category.label())),
-								style = MaterialTheme.typography.titleMedium,
-							)
-							if (pending.size > 1) {
-								TextButton(onClick = { onSelected(index - 1) }, enabled = index > 0) {
-									Text(stringResource(R.string.smart_hide_previous))
-								}
-								TextButton(onClick = { onSelected(index + 1) }, enabled = index < pending.lastIndex) {
-									Text(stringResource(R.string.smart_hide_next))
-								}
-							}
-						}
-						FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-							Button(onClick = { actions.onAcceptFinding(finding.id) }, shape = MaterialTheme.shapes.small) {
-								Text(stringResource(R.string.smart_hide_accept))
-							}
-							TextButton(onClick = { actions.onRejectFinding(finding.id) }) {
-								Text(stringResource(R.string.smart_hide_reject))
-							}
-						}
-						if (pending.any { it.confidence == DetectionConfidence.HIGH }) {
-							TextButton(onClick = actions.onAcceptHighConfidence) { Text(stringResource(R.string.smart_hide_accept_high)) }
-						}
-					}
-					Categories(R.string.smart_hide_checked, run.coverage.evaluated)
-					Categories(R.string.smart_hide_failed_categories, run.coverage.failed)
-					Categories(R.string.smart_hide_not_checked, run.coverage.notEvaluated)
-				}
-				else -> Unit
+	Column(
+		modifier.heightIn(min = 208.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp),
+		verticalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		when (run) {
+			is DetectionRun.Completed -> {
+				val finding = pending.getOrNull(index)
+				if (finding == null) Finished(run, actions) else Suggestion(finding, index, pending, onSelected, actions)
+				Coverage(run, onIdentity)
 			}
-			if (run is DetectionRun.Completed || run is DetectionRun.Failed) {
-				TextButton(onClick = onIdentity) { Text(stringResource(R.string.identity_title)) }
+			is DetectionRun.Failed -> {
+				ReviewStatus(run)
+				PrimaryButton(stringResource(R.string.smart_hide_retry), onRetry, Modifier.fillMaxWidth())
+				ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity)
+			}
+			else -> {
+				ReviewStatus(run)
+				TonalButton(stringResource(R.string.cancel_export), actions.onCloseDetection, Modifier.fillMaxWidth())
 			}
 		}
 	}
+}
+
+@Composable
+private fun Suggestion(finding: DetectionFinding, index: Int, pending: List<DetectionFinding>, onSelected: (Int) -> Unit, actions: EditorActions) {
+	Row(verticalAlignment = Alignment.CenterVertically) {
+		Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+			Text(stringResource(finding.category.label()), style = MaterialTheme.typography.headlineSmall)
+			Text(
+				stringResource(R.string.smart_hide_finding, index + 1, pending.size),
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
+		if (pending.size > 1) {
+			IconAction(Icons.Previous, stringResource(R.string.smart_hide_previous), { onSelected(index - 1) }, enabled = index > 0)
+			IconAction(Icons.Next, stringResource(R.string.smart_hide_next), { onSelected(index + 1) }, enabled = index < pending.lastIndex)
+		}
+	}
+	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		TonalButton(stringResource(R.string.smart_hide_reject), { actions.onRejectFinding(finding.id) }, Modifier.weight(1f).heightIn(min = 56.dp))
+		PrimaryButton(stringResource(R.string.smart_hide_accept), { actions.onAcceptFinding(finding.id) }, Modifier.weight(1f))
+	}
+	if (pending.count { it.confidence == DetectionConfidence.HIGH } > 1) {
+		TonalButton(stringResource(R.string.smart_hide_accept_high), actions.onAcceptHighConfidence, Modifier.fillMaxWidth(), icon = Icons.Check)
+	}
+}
+
+@Composable
+private fun Finished(run: DetectionRun.Completed, actions: EditorActions) {
+	Notice(
+		if (run.findings.isEmpty()) Icons.Look else Icons.Check,
+		stringResource(if (run.findings.isEmpty()) R.string.smart_hide_none_found else R.string.smart_hide_reviewed),
+		Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+	)
+	PrimaryButton(stringResource(R.string.smart_hide_back), actions.onCloseDetection, Modifier.fillMaxWidth())
+}
+
+/** What was and was not checked: one line, with the names one tap away. */
+@Composable
+private fun Coverage(run: DetectionRun.Completed, onIdentity: () -> Unit) {
+	var open by rememberSaveable { mutableStateOf(false) }
+	Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { open = !open }.padding(horizontal = 4.dp, vertical = 6.dp)) {
+		Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+			Box(Modifier.weight(1f)) { ReviewStatus(run) }
+			Icon(Icons.Down, contentDescription = stringResource(R.string.smart_hide_details), modifier = Modifier.size(18.dp).rotate(if (open) 180f else 0f))
+		}
+		if (open) {
+			Categories(R.string.smart_hide_checked, run.coverage.evaluated)
+			Categories(R.string.smart_hide_failed_categories, run.coverage.failed)
+			Categories(R.string.smart_hide_not_checked, run.coverage.notEvaluated)
+		}
+	}
+	if (open) ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity)
 }
 
 @Composable
@@ -100,7 +137,7 @@ private fun ReviewStatus(run: DetectionRun) {
 			if (run.reason == DetectionFailure.TIMEOUT) R.string.smart_hide_timeout else R.string.smart_hide_failed,
 		)
 		is DetectionRun.Completed -> stringResource(
-			R.string.smart_hide_coverage, run.coverage.evaluated.size, run.coverage.failed.size, run.coverage.notEvaluated.size,
+			R.string.smart_hide_coverage, run.coverage.evaluated.size, run.coverage.evaluated.size + run.coverage.failed.size + run.coverage.notEvaluated.size,
 		)
 	}
 	Text(

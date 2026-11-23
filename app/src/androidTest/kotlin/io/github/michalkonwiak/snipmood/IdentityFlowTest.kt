@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -45,14 +46,15 @@ class IdentityFlowTest {
 	fun encryptedRuleSurvivesRelaunchAndStopsMatchingAfterDeletion() {
 		val identifier = "sample.one@example.com"
 		ActivityScenario.launch(MainActivity::class.java).use {
-			waitForText("My Identity")
+			compose.waitUntil(20_000) { compose.onAllNodesWithContentDescriptionCount("Settings") == 1 }
+			compose.onNodeWithContentDescription("Settings").performClick()
 			click("My Identity")
 			waitForText("Identifier")
 			val original = "sample.draft@example.org"
 			compose.onNodeWithText("Identifier").performTextInput(original)
 			compose.onNodeWithText("Add rule").performScrollTo().performClick()
 			waitForText(original)
-			compose.onNodeWithText("Edit rule").performScrollTo().performClick()
+			compose.onNodeWithContentDescription("Edit rule").performScrollTo().performClick()
 			compose.onNodeWithText("Identifier").performScrollTo().performTextReplacement(identifier)
 			compose.onNodeWithText("Save rule").performScrollTo().performClick()
 			waitForText(identifier)
@@ -68,17 +70,19 @@ class IdentityFlowTest {
 		ActivityScenario.launch<MainActivity>(intent).use {
 			waitForText("Smart Hide")
 			click("Smart Hide")
-			waitForText("1 of 3 · My Identity match")
-			compose.onNodeWithText("Checked 10 · Failed 0 · Not checked 0").assertIsDisplayed()
+			waitForText("My Identity match")
+			compose.onNodeWithText("1 of 3").assertIsDisplayed()
+			compose.onNodeWithText("Checked 10 of 10 kinds of details").performScrollTo().assertIsDisplayed().performClick()
 
 			compose.onNodeWithText("My Identity").performScrollTo().performClick()
 			waitForText(identifier)
-			compose.onNodeWithText("Delete rule").performScrollTo().performClick()
+			compose.onNodeWithContentDescription("Delete rule").performScrollTo().performClick()
 			compose.waitUntil(10_000) { !ruleFile.exists() }
-			click("Back")
+			compose.onNodeWithContentDescription("Back").performClick()
 			click("Smart Hide")
-			waitForText("1 of 3 · Email")
-			compose.onNodeWithText("Checked 9 · Failed 0 · Not checked 1").assertIsDisplayed()
+			waitForText("Email")
+			compose.onNodeWithText("1 of 3").assertIsDisplayed()
+			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()
 		}
 	}
 

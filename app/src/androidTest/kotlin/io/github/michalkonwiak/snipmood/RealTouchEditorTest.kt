@@ -120,7 +120,7 @@ class RealTouchEditorTest {
 			compose.onNodeWithContentDescription("Red cover").performScrollTo().performClick()
 			compose.waitForIdle()
 			assertTrue("${fill()}", fill() == 0xFFD32F2F.toInt())
-			compose.onNodeWithText("Undo").performClick()
+			compose.onNodeWithContentDescription("Undo").performClick()
 			compose.waitForIdle()
 			assertTrue("${fill()}", fill() == 0xFF000000.toInt() && cover() == scaled)
 		}
@@ -140,7 +140,7 @@ class RealTouchEditorTest {
 			RealTouch.drag(onScreen(canvas, drawn.centerX(), drawn.centerY()), hold)
 			compose.waitForIdle()
 			val quick = cover()
-			compose.onNodeWithText("Undo").performClick()
+			compose.onNodeWithContentDescription("Undo").performClick()
 			compose.waitForIdle()
 			compose.onNodeWithText("Fit to screen").performClick()
 			compose.waitForIdle()

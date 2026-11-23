@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="pick_screenshot">Wybierz zrzut ekranu</string>
-	<string name="share_hint">Możesz też udostępnić zrzut ekranu do Snipmood z dowolnej aplikacji.</string>
+	<string name="share_hint">Wybierz zrzut ekranu albo udostępnij go do Snipmood z dowolnej aplikacji.</string>
 	<string name="continue_editing">Kontynuuj edycję</string>
 	<string name="continue_editing_thumbnail">Twoja ostatnia edycja</string>
 	<string name="close_screenshot">Zamknij</string>
@@ -24,8 +24,7 @@
 	<string name="first_run_cover">Zakryj wszystko, czego nie chcesz pokazywać. W zapisanym obrazie zakryte miejsca są jednolitym kolorem.</string>
 	<string name="first_run_check">Sprawdź obraz, zanim go opublikujesz. Snipmood może coś przeoczyć.</string>
 	<string name="first_run_consent">Ukrycie imienia nie zawsze wystarczy, żeby można było pokazać rozmowę. Najpierw zapytaj.</string>
-	<string name="first_run_done">Rozumiem</string>
-	<string name="privacy_info">Prywatność</string>
+	<string name="first_run_done">Zaczynamy</string>
 	<string name="undo">Cofnij</string>
 	<string name="redo">Ponów</string>
 	<string name="delete_cover">Usuń zakrycie</string>
@@ -52,9 +51,8 @@
 		<item quantity="many">%d zakryć</item>
 		<item quantity="other">%d zakrycia</item>
 	</plurals>
-	<string name="cover_draw_hint">Przeciągnij palcem po obrazie, żeby zakryć fragment.</string>
+	<string name="cover_draw_hint">Przeciągnij palcem, żeby zakryć</string>
 	<string name="panel_cover">Zakryj</string>
-	<string name="panel_style">Styl</string>
 	<string name="preset_story">Story</string>
 	<string name="preset_square">Kwadrat</string>
 	<string name="preset_chat_card">Karta czatu</string>
@@ -92,13 +90,13 @@
 	<string name="smart_hide_timeout">Sprawdzanie trwało za długo. Brak wyników.</string>
 	<string name="smart_hide_failed">Sprawdzanie się nie udało. Brak wyników.</string>
 	<string name="smart_hide_retry">Spróbuj ponownie</string>
-	<string name="smart_hide_coverage">Sprawdzone %1$d · Błędy %2$d · Niesprawdzone %3$d</string>
+	<string name="smart_hide_coverage">Sprawdzono %1$d z %2$d rodzajów danych</string>
 	<string name="smart_hide_checked">Sprawdzone: %1$s</string>
 	<string name="smart_hide_failed_categories">Nie udało się sprawdzić: %1$s</string>
 	<string name="smart_hide_not_checked">Niesprawdzone: %1$s</string>
 	<string name="smart_hide_none_found">Brak sugestii w sprawdzonych kategoriach.</string>
 	<string name="smart_hide_reviewed">Przegląd zakończony.</string>
-	<string name="smart_hide_finding">%1$d z %2$d · %3$s</string>
+	<string name="smart_hide_finding">%1$d z %2$d</string>
 	<string name="smart_hide_previous">Poprzednia</string>
 	<string name="smart_hide_next">Następna</string>
 	<string name="smart_hide_accept">Zakryj</string>
@@ -114,14 +112,12 @@
 	<string name="smart_hide_face">Twarz</string>
 	<string name="smart_hide_avatar">Awatar</string>
 	<string name="smart_hide_identity">Moja tożsamość</string>
-	<string name="home_title">Edytuj zrzut ekranu</string>
+	<string name="home_title">Pokaż rozmowę. Ukryj resztę.</string>
 	<string name="appearance">Wygląd</string>
 	<string name="appearance_light">Jasny</string>
 	<string name="appearance_dark">Ciemny</string>
 	<string name="style_format">Format</string>
 	<string name="style_background">Tło</string>
-	<string name="more_style_options">Więcej opcji stylu ↓</string>
-	<string name="style_back_to_top">Do góry ↑</string>
 	<string name="identity_title">Moja tożsamość</string>
 	<string name="identity_description">Dodaj imiona, nazwiska lub nazwy użytkownika, które Smart Hide ma proponować do zakrycia. Reguły zostają na tym urządzeniu.</string>
 	<string name="identity_exact">Dokładny tekst</string>
@@ -164,6 +160,41 @@
 	<string name="rebuild_person">Osoba</string>
 	<string name="settings">Ustawienia</string>
 	<string name="language">Język</string>
-	<string name="language_system">Jak w telefonie</string>
+	<string name="language_system">Z telefonu</string>
 	<string name="zoom_fit">Dopasuj</string>
+	<string name="intro_skip">Pomiń</string>
+	<string name="intro_next">Dalej</string>
+	<string name="intro_page">Strona %1$d z %2$d</string>
+	<string name="intro_cover_title">Zakryj jednym ruchem</string>
+	<string name="intro_cover_body">Przeciągnij palcem po imieniu, twarzy albo numerze. Zakrycie przesuniesz i powiększysz jak naklejkę.</string>
+	<string name="intro_find_title">Smart Hide szuka za Ciebie</string>
+	<string name="intro_find_body">Podpowiada, które twarze, numery, linki i kody zakryć. O każdym decydujesz Ty.</string>
+	<string name="intro_redraw_title">Albo zostaw same słowa</string>
+	<string name="intro_redraw_body">Przerysuj odczytuje czat lub post i rysuje go od nowa, w neutralnym stylu i pod zmyślonymi imionami.</string>
+	<string name="demo_name">Zosia z klasy</string>
+	<string name="demo_first">jutro aktualne?</string>
+	<string name="demo_second">wyślij mi zdjęcia:</string>
+	<string name="demo_address">zosia@example.com</string>
+	<string name="demo_third">tylko nie mów jeszcze innym</string>
+	<string name="demo_answer">umowa 🤝</string>
+	<string name="demo_person">Osoba A</string>
+	<string name="opening">Otwieram…</string>
+	<string name="exporting">Tworzę obraz…</string>
+	<string name="continue_editing_detail">Zakrycia i styl są na swoim miejscu.</string>
+	<string name="close_title">Zostawić ten zrzut?</string>
+	<string name="close_body">Możesz do niego wrócić ze strony głównej.</string>
+	<string name="close_keep">Zachowaj na później</string>
+	<string name="close_discard">Odrzuć</string>
+	<string name="crop_hint">Przeciągnij rogi i wybierz, co zostaje.</string>
+	<string name="crop_cancel">Zamknij przycinanie</string>
+	<string name="panel_frame">Ramka</string>
+	<string name="smart_hide_back">Wróć do edycji</string>
+	<string name="smart_hide_details">Co zostało sprawdzone</string>
+	<string name="identity_detail">Imiona i nazwy, których zawsze szukać</string>
+	<string name="identity_empty">Nie masz jeszcze reguł. Dodaj swoje imię lub nazwę, a Smart Hide będzie ich szukać.</string>
+	<string name="about">O aplikacji</string>
+	<string name="how_it_works">Jak działa Snipmood</string>
+	<string name="how_it_works_detail">Wprowadzenie i zasady prywatności</string>
+	<string name="version">Snipmood %1$s</string>
+	<string name="appearance_system">Systemowy</string>
 </resources>

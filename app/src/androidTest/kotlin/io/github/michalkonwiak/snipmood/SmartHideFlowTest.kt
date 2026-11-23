@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -63,14 +64,15 @@ class SmartHideFlowTest {
 			compose.waitUntil(15_000) { compose.onAllNodesWithTextCount("Smart Hide") == 1 }
 			click("Export")
 			val original = readNewExport(emptySet())
-			click("Back")
+			compose.onNodeWithContentDescription("Back").performClick()
 			click("Smart Hide")
-			compose.waitUntil(20_000) { compose.onAllNodesWithTextCount("1 of 3 · Email") == 1 }
-			compose.onNodeWithText("Checked 9 · Failed 0 · Not checked 1").assertIsDisplayed()
+			compose.waitUntil(20_000) { compose.onAllNodesWithTextCount("Email") == 1 }
+			compose.onNodeWithText("1 of 3").assertIsDisplayed()
+			compose.onNodeWithText("Checked 9 of 10 kinds of details").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Reject").performScrollTo().performClick()
 			compose.onNodeWithText("Accept all high-confidence").performScrollTo().performClick()
-			compose.onNodeWithText("1 of 1 · Link").performScrollTo().assertIsDisplayed()
-			click("Finish review")
+			compose.onNodeWithText("Link").performScrollTo().assertIsDisplayed()
+			compose.onNodeWithContentDescription("Finish review").performClick()
 			val previousPaths = exportedFiles().toSet()
 			click("Export")
 			val updated = readNewExport(previousPaths)

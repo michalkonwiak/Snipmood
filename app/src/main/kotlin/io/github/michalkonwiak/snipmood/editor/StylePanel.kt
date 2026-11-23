@@ -1,19 +1,31 @@
 package io.github.michalkonwiak.snipmood.editor
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -71,50 +83,73 @@ fun PresetId.label(): Int = when (this) {
 	PresetId.CHAT_CARD -> R.string.preset_chat_card
 }
 
+/** The picture's shape: one tile per format, drawn in its proportions, and the two tools that change the screenshot. */
 @Composable
-fun StylePanel(
-	preset: PresetId,
-	style: Style,
-	onPreset: (PresetId) -> Unit,
-	onStyle: (Style) -> Unit,
-) {
-	Column(
-		Modifier.fillMaxWidth(),
-		verticalArrangement = Arrangement.spacedBy(8.dp),
-	) {
-		Text(stringResource(R.string.style_format), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-		FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-			for (option in Presets.all) {
-				FilterChip(
-					selected = option.id == preset,
-					onClick = { onPreset(option.id) },
-					label = { Text(stringResource(option.id.label())) },
-				)
-			}
-		}
-		Text(stringResource(R.string.style_background), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-		Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-			for (option in backgroundOptions) {
-				EditorSwatch(
-					name = stringResource(option.name),
-					chosen = option.background == style.background,
-					brush = option.background.brush(),
-					onClick = { onStyle(style.copy(background = option.background)) },
-				)
-			}
-		}
-		StyleSlider(R.string.style_padding, style.paddingFraction, Style.MAX_PADDING) { onStyle(style.copy(paddingFraction = it)) }
-		StyleSlider(R.string.style_corners, style.cornerRadiusFraction, Style.MAX_CORNER_RADIUS) { onStyle(style.copy(cornerRadiusFraction = it)) }
-		FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-			Text(stringResource(R.string.style_shadow))
-			Switch(checked = style.shadow, onCheckedChange = { onStyle(style.copy(shadow = it)) })
-		}
-		CaptionField(style, onStyle)
+internal fun FormatPanel(preset: PresetId, actions: EditorActions) {
+	Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		for (option in Presets.all) FormatTile(option.id, option.id == preset, Modifier.weight(1f)) { actions.onPreset(option.id) }
+	}
+	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		TonalButton(stringResource(R.string.crop), { actions.onCropping(true) }, Modifier.weight(1f), icon = Icons.Crop)
+		TonalButton(stringResource(R.string.rotate), actions.onRotate, Modifier.weight(1f), icon = Icons.Rotate)
 	}
 }
 
 @Composable
-private fun CaptionField(style: Style, onStyle: (Style) -> Unit) {
+private fun FormatTile(preset: PresetId, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+	val colors = MaterialTheme.colorScheme
+	val ink = if (chosen) colors.onPrimary else colors.onSurface
+	val (width, height) = when (preset) {
+		PresetId.STORY_9_16 -> 16.dp to 28.dp
+		PresetId.SQUARE_1_1 -> 24.dp to 24.dp
+		PresetId.CHAT_CARD -> 22.dp to 28.dp
+	}
+	Row(
+		modifier
+			.clip(MaterialTheme.shapes.medium)
+			.background(if (chosen) colors.primary else colors.surfaceContainerHigh)
+			.selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+			.heightIn(min = 60.dp)
+			.padding(horizontal = 8.dp, vertical = 8.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+	) {
+		Box(Modifier.size(width, height).border(2.dp, ink, RoundedCornerShape(5.dp)))
+		Text(stringResource(preset.label()), style = MaterialTheme.typography.labelMedium, color = ink)
+	}
+}
+
+@Composable
+internal fun BackgroundPanel(style: Style, onStyle: (Style) -> Unit) {
+	FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween, maxItemsInEachRow = 6) {
+		for (option in backgroundOptions) {
+			EditorSwatch(
+				name = stringResource(option.name),
+				chosen = option.background == style.background,
+				brush = option.background.brush(),
+				onClick = { onStyle(style.copy(background = option.background)) },
+			)
+		}
+	}
+}
+
+@Composable
+internal fun FramePanel(style: Style, onStyle: (Style) -> Unit) {
+	Column(Modifier.fillMaxWidth()) {
+		StyleSlider(R.string.style_padding, style.paddingFraction, Style.MAX_PADDING) { onStyle(style.copy(paddingFraction = it)) }
+		StyleSlider(R.string.style_corners, style.cornerRadiusFraction, Style.MAX_CORNER_RADIUS) { onStyle(style.copy(cornerRadiusFraction = it)) }
+		Row(
+			Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = style.shadow, role = Role.Switch) { onStyle(style.copy(shadow = it)) },
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Text(stringResource(R.string.style_shadow), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+			Switch(checked = style.shadow, onCheckedChange = null)
+		}
+	}
+}
+
+@Composable
+internal fun CaptionField(style: Style, onStyle: (Style) -> Unit) {
 	var draft by rememberSaveable(style.caption) { mutableStateOf(style.caption?.text.orEmpty()) }
 	var committed by remember(style.caption) { mutableStateOf(style.caption) }
 	val focus = LocalFocusManager.current
@@ -144,13 +179,13 @@ private fun StyleSlider(@StringRes label: Int, value: Float, max: Float, onCommi
 	val name = stringResource(label)
 	val state = remember(value, max) { SliderState(value, 0, 0f..max) }
 	val commit by rememberUpdatedState(onCommit)
-	Column {
-		Text(name, style = MaterialTheme.typography.labelLarge)
+	Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+		Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.widthIn(min = 104.dp))
 		Slider(
 			state,
 			onValueChange = { state.value = it },
 			onValueChangeFinished = { if (state.value != value) commit(state.value) },
-			modifier = Modifier.semantics { contentDescription = name },
+			modifier = Modifier.weight(1f).semantics { contentDescription = name },
 		)
 	}
 }

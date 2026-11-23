@@ -3,7 +3,7 @@ package io.github.michalkonwiak.snipmood.settings
 import android.content.Context
 import io.github.michalkonwiak.snipmood.core.PresetId
 
-enum class Appearance { LIGHT, DARK }
+enum class Appearance { SYSTEM, LIGHT, DARK }
 
 class AppSettings(context: Context) {
 	private val preferences = context.getSharedPreferences("snipmood_settings", Context.MODE_PRIVATE)
@@ -24,7 +24,7 @@ class AppSettings(context: Context) {
 
 	fun appearance(): Appearance {
 		val saved = preferences.getString(KEY_APPEARANCE, null)
-		return Appearance.entries.firstOrNull { it.name == saved } ?: Appearance.DARK
+		return Appearance.entries.firstOrNull { it.name == saved } ?: Appearance.SYSTEM
 	}
 
 	fun setAppearance(appearance: Appearance) {

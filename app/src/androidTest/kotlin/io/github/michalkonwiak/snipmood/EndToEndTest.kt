@@ -76,7 +76,7 @@ class EndToEndTest {
 				compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 					swipe(percentOffset(0.4f, 0.4f), percentOffset(0.6f, 0.5f), durationMillis = 400)
 				}
-				compose.onNodeWithText("Style").performClick()
+				compose.onNodeWithText("Format").performClick()
 				compose.onNodeWithText("Square").performClick()
 				compose.onNodeWithText("Export").performClick()
 				compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithTextCount("Share") == 1 }
@@ -119,7 +119,7 @@ class EndToEndTest {
 	fun closingWithoutExportLeavesNothingAfterTheAppGoesToTheBackground() {
 		ActivityScenario.launch<MainActivity>(share("white-540x1200.png")).use { scenario ->
 			waitForEditor()
-			compose.onNodeWithText("Close").performClick()
+			compose.onNodeWithContentDescription("Close").performClick()
 			compose.waitForIdle()
 			scenario.moveToState(Lifecycle.State.CREATED)
 			Thread.sleep(500)

@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
@@ -88,8 +89,28 @@ class ImportFlowTest {
 		val (uri, _) = insertImage()
 		ActivityScenario.launch<MainActivity>(shareIntent(uri)).use {
 			waitForImport()
-			compose.onNodeWithText("Close").performClick()
+			compose.onNodeWithContentDescription("Close").performClick()
 			compose.waitUntil(timeoutMillis = 5_000) { sessionsDir.listFiles().orEmpty().isEmpty() }
+		}
+	}
+
+	@Test
+	fun closingAnEditedScreenshotAsksAndCanKeepItForLater() {
+		val (uri, _) = insertImage()
+		ActivityScenario.launch<MainActivity>(shareIntent(uri)).use {
+			waitForImport()
+			compose.onNodeWithContentDescription("Imported screenshot").runCustomAction("Add cover")
+			compose.waitForIdle()
+			compose.onNodeWithContentDescription("Close").performClick()
+			compose.onNodeWithText("Keep for later").performClick()
+			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Continue editing") == 1 }
+			assertEquals(1, sessionsDir.listFiles().orEmpty().size)
+			compose.onNodeWithText("Continue editing").performClick()
+			waitForImport()
+			compose.onNodeWithContentDescription("Close").performClick()
+			compose.onNodeWithText("Discard").performClick()
+			compose.waitUntil(5_000) { sessionsDir.listFiles().orEmpty().isEmpty() }
+			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Continue editing") == 0 }
 		}
 	}
 

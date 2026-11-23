@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -90,6 +91,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 
 @Composable
@@ -278,14 +280,20 @@ fun EditorCanvas(
 			}) {
 				drawImage(image, filterQuality = if (t.zoom > 2f) FilterQuality.None else FilterQuality.Low)
 			}
-			if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, it.rect) }
-			for (finding in findings) {
+			if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, it.rect, t) }
+			// A spotlight on the suggestion under review: the rest of the image steps back.
+		findings.firstOrNull { it.id == focusedFinding }?.rect?.intersect(projection.mapping.crop)?.let { dimOutside(projection, it, t) }
+		for (finding in findings) {
 				val visible = finding.rect.intersect(projection.mapping.crop) ?: continue
 				val (offset, size) = viewportRect(projection, visible)
-				val width = if (finding.id == focusedFinding) 4.dp.toPx() else 2.dp.toPx()
-				drawRect(Color.Black, offset, size, style = Stroke(width))
-				drawRect(Color.White, offset, size, style = Stroke(width / 2))
-			}
+				val grow = if (finding.id == focusedFinding) 5.dp.toPx() else 2.dp.toPx()
+			val width = if (finding.id == focusedFinding) 3.dp.toPx() else 1.5.dp.toPx()
+			val at = Offset(offset.x - grow, offset.y - grow)
+			val frame = Size(size.width + 2 * grow, size.height + 2 * grow)
+			val corner = CornerRadius(6.dp.toPx())
+			drawRoundRect(Color.Black, at, frame, corner, style = Stroke(width * 2))
+			drawRoundRect(Color.White, at, frame, corner, style = Stroke(width))
+		}
 			val g = gesture
 			val moving = g?.target?.id
 			val live = g?.currentRect(projection, rules)
@@ -340,13 +348,15 @@ private fun DrawScope.viewportRect(projection: EditorProjection, rect: PixelRect
 	return Offset(minOf(a.x, b.x), minOf(a.y, b.y)) to Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y))
 }
 
-private fun DrawScope.dimOutside(projection: EditorProjection, rect: PixelRect) {
+/** Darkens the image around [rect], and only the image: the space beside it keeps the screen's own color. */
+private fun DrawScope.dimOutside(projection: EditorProjection, rect: PixelRect, view: ViewTransform) {
 	val (offset, size) = viewportRect(projection, rect)
-	val shade = Color.Black.copy(alpha = 0.55f)
-	drawRect(shade, Offset.Zero, Size(this.size.width, offset.y))
-	drawRect(shade, Offset(0f, offset.y + size.height), Size(this.size.width, this.size.height - offset.y - size.height))
-	drawRect(shade, Offset(0f, offset.y), Size(offset.x, size.height))
-	drawRect(shade, Offset(offset.x + size.width, offset.y), Size(this.size.width - offset.x - size.width, size.height))
+	val shade = Path().apply {
+		fillType = PathFillType.EvenOdd
+		addRect(Rect(Offset(view.offsetX, view.offsetY), Size(view.content.width * view.scale, view.content.height * view.scale)))
+		addRect(Rect(offset, size))
+	}
+	drawPath(shade, Color.Black.copy(alpha = 0.6f))
 }
 
 /** A round trash target with a drawn bin. It grows and turns light when a cover is over it. */
@@ -381,25 +391,24 @@ private fun DrawScope.drawCover(projection: EditorProjection, rect: PixelRect, f
 	drawRect(fill, offset, size)
 }
 
-/** A two-tone outline that shows on any image, with square corner handles and round edge handles. */
+/**
+ * A two-tone outline that shows on any image, with a round handle at each corner. The handles on the edges appear once
+ * there is room for them, so they never hide a small cover. All of them can be grabbed either way.
+ */
 private fun DrawScope.drawSelection(projection: EditorProjection, rect: PixelRect) {
 	val (offset, size) = viewportRect(projection, rect)
-	val outer = 3.dp.toPx()
-	drawRect(Color.White, offset, size, style = Stroke(outer))
-	drawRect(Color.Black, offset, size, style = Stroke(outer / 2))
-	val corner = 12.dp.toPx()
-	val edge = 5.dp.toPx()
+	drawRect(Color.Black, offset, size, style = Stroke(3.dp.toPx()))
+	drawRect(Color.White, offset, size, style = Stroke(1.5.dp.toPx()))
+	val room = 64.dp.toPx()
 	for (handle in Handle.entries) {
 		val p = projection.toViewport(handlePoint(rect, handle))
-		val center = Offset(p.x, p.y)
-		if (handle.x != 0 && handle.y != 0) {
-			val topLeft = Offset(center.x - corner / 2, center.y - corner / 2)
-			drawRect(Color.White, topLeft, Size(corner, corner))
-			drawRect(Color.Black, topLeft, Size(corner, corner), style = Stroke(outer / 2))
-		} else {
-			drawCircle(Color.White, edge, center)
-			drawCircle(Color.Black, edge, center, style = Stroke(outer / 2))
-		}
+		val corner = handle.x != 0 && handle.y != 0
+		// A quarter turn swaps which side an edge handle sits on, so compare with the edge's own length on screen.
+		val along = if ((handle.y != 0) == (projection.mapping.rotation.degrees % 180 == 0)) size.width else size.height
+		if (!corner && along < room) continue
+		val radius = if (corner) 6.5.dp.toPx() else 4.5.dp.toPx()
+		drawCircle(Color.Black.copy(alpha = 0.55f), radius + 1.5.dp.toPx(), Offset(p.x, p.y))
+		drawCircle(Color.White, radius, Offset(p.x, p.y))
 	}
 }
 

@@ -1,33 +1,30 @@
 package io.github.michalkonwiak.snipmood.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.ListRow
+import io.github.michalkonwiak.snipmood.ui.ScreenBar
+import io.github.michalkonwiak.snipmood.ui.Section
+import io.github.michalkonwiak.snipmood.ui.Segmented
 
 data class SettingsActions(
 	val language: AppLanguage = AppLanguage.SYSTEM,
@@ -37,42 +34,57 @@ data class SettingsActions(
 )
 
 @Composable
-internal fun SettingsScreen(settings: SettingsActions, appearanceControl: @Composable () -> Unit) {
+internal fun SettingsScreen(
+	settings: SettingsActions,
+	appearance: Appearance,
+	onAppearance: (Appearance) -> Unit,
+	onIntro: () -> Unit,
+	onIdentity: () -> Unit,
+) {
 	BackHandler(onBack = settings.close)
-	Column(Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-		FlowRow(
-			Modifier.fillMaxWidth(),
-			horizontalArrangement = Arrangement.SpaceBetween,
-			itemVerticalAlignment = Alignment.CenterVertically,
+	Column(Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 8.dp)) {
+		ScreenBar(stringResource(R.string.settings), Icons.Back, stringResource(R.string.back_to_editing), settings.close)
+		Column(
+			Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 16.dp),
+			verticalArrangement = Arrangement.spacedBy(28.dp),
 		) {
-			TextButton(onClick = settings.close) { Text(stringResource(R.string.back_to_editing)) }
-			Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-			appearanceControl()
-		}
-		HorizontalDivider()
-		Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
-			Text(
-				stringResource(R.string.language),
-				style = MaterialTheme.typography.titleMedium,
-				modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
-			)
-			Column(Modifier.selectableGroup()) {
-				AppLanguage.entries.forEach { option ->
-					Row(
-						Modifier
-							.fillMaxWidth()
-							.heightIn(min = 56.dp)
-							.selectable(selected = option == settings.language, role = Role.RadioButton, onClick = { settings.setLanguage(option) }),
-						verticalAlignment = Alignment.CenterVertically,
-					) {
-						// The row handles the click, so the radio button stays out of the accessibility tree on its own.
-						RadioButton(selected = option == settings.language, onClick = null)
-						Text(stringResource(option.label()), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
-					}
-				}
+			Section(stringResource(R.string.appearance)) {
+				Segmented(Appearance.entries, appearance, { stringResource(it.label()) }, onAppearance)
 			}
+			Section(stringResource(R.string.language)) {
+				Segmented(AppLanguage.entries, settings.language, { stringResource(it.label()) }, settings.setLanguage)
+			}
+			Section(stringResource(R.string.smart_hide)) {
+				Group { ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity, detail = stringResource(R.string.identity_detail)) }
+			}
+			Section(stringResource(R.string.about)) {
+				Group { ListRow(Icons.Info, stringResource(R.string.how_it_works), onIntro, detail = stringResource(R.string.how_it_works_detail)) }
+			}
+			Text(
+				stringResource(R.string.version, versionName()),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.align(Alignment.CenterHorizontally),
+			)
 		}
 	}
+}
+
+@Composable
+private fun Group(content: @Composable () -> Unit) {
+	Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)) { content() }
+}
+
+@Composable
+private fun versionName(): String {
+	val context = LocalContext.current
+	return remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+}
+
+private fun Appearance.label(): Int = when (this) {
+	Appearance.SYSTEM -> R.string.appearance_system
+	Appearance.LIGHT -> R.string.appearance_light
+	Appearance.DARK -> R.string.appearance_dark
 }
 
 private fun AppLanguage.label(): Int = when (this) {

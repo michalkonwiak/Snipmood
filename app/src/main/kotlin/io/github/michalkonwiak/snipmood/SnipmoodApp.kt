@@ -1,33 +1,38 @@
 package io.github.michalkonwiak.snipmood
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,36 +40,32 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.michalkonwiak.snipmood.core.CROP_REGION_ID
 import io.github.michalkonwiak.snipmood.core.DetectionRun
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
-import io.github.michalkonwiak.snipmood.core.UserDecision
 import io.github.michalkonwiak.snipmood.core.SessionState
+import io.github.michalkonwiak.snipmood.core.UserDecision
 import io.github.michalkonwiak.snipmood.core.asCropEditing
 import io.github.michalkonwiak.snipmood.editor.EditorActions
-import io.github.michalkonwiak.snipmood.editor.RebuildScreen
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
+import io.github.michalkonwiak.snipmood.editor.RebuildScreen
 import io.github.michalkonwiak.snipmood.editor.SmartHideReview
 import io.github.michalkonwiak.snipmood.identity.IdentityActions
 import io.github.michalkonwiak.snipmood.identity.IdentityScreen
@@ -72,11 +73,46 @@ import io.github.michalkonwiak.snipmood.identity.IdentityState
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.settings.SettingsActions
 import io.github.michalkonwiak.snipmood.settings.SettingsScreen
-import io.github.michalkonwiak.snipmood.ui.AppearanceToggle
+import io.github.michalkonwiak.snipmood.ui.CoverScene
+import io.github.michalkonwiak.snipmood.ui.IconAction
+import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.Notice
+import io.github.michalkonwiak.snipmood.ui.PrimaryButton
+import io.github.michalkonwiak.snipmood.ui.ScanSweep
+import io.github.michalkonwiak.snipmood.ui.ScreenBar
 import io.github.michalkonwiak.snipmood.ui.SnipmoodTheme
+import io.github.michalkonwiak.snipmood.ui.TonalButton
 import io.github.michalkonwiak.snipmood.ui.Workspace
 import io.github.michalkonwiak.snipmood.ui.diagnosticCode
 import io.github.michalkonwiak.snipmood.ui.messageRes
+
+/** What is on screen. Each carries its own state, so a screen that is fading out keeps drawing what it had. */
+private sealed interface Screen {
+	data object Intro : Screen
+
+	data object Settings : Screen
+
+	data class Identity(val state: IdentityState) : Screen
+
+	data class Exported(val session: SessionState.Exported, val image: Bitmap, val outcome: SaveOutcome?) : Screen
+
+	data class Editor(val state: HomeState.Open) : Screen
+
+	data class Home(val state: HomeState) : Screen
+}
+
+private fun screenOf(intro: Boolean, settings: Boolean, identity: IdentityState, state: HomeState): Screen {
+	val exported = (state as? HomeState.Open)?.session as? SessionState.Exported
+	val image = (state as? HomeState.Open)?.exportView
+	return when {
+		intro -> Screen.Intro
+		identity != IdentityState.Closed -> Screen.Identity(identity)
+		settings -> Screen.Settings
+		state is HomeState.Open && state.showingExport && exported != null && image != null -> Screen.Exported(exported, image, state.saveOutcome)
+		state is HomeState.Open -> Screen.Editor(state)
+		else -> Screen.Home(state)
+	}
+}
 
 @Composable
 fun SnipmoodApp(
@@ -96,37 +132,36 @@ fun SnipmoodApp(
 	identityActions: IdentityActions = IdentityActions(),
 	settingsVisible: Boolean = false,
 	settings: SettingsActions = SettingsActions(),
+	onLeave: () -> Unit = {},
 ) {
 	SnipmoodTheme(appearance) {
-		val appearanceControl: @Composable () -> Unit = { AppearanceToggle(appearance, onAppearance) }
 		val colors = MaterialTheme.colorScheme
 		Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
-			Box(
-				Modifier.fillMaxSize().safeDrawingPadding(),
-				contentAlignment = Alignment.TopCenter,
-			) {
-				when {
-					firstRunVisible -> FirstRunScreen(onDone = onFirstRunDone, appearanceControl = appearanceControl)
-					settingsVisible -> SettingsScreen(settings, appearanceControl)
-					identity != IdentityState.Closed -> IdentityScreen(identity, identityActions, appearanceControl)
-					state is HomeState.Open -> {
-						val exported = state.session as? SessionState.Exported
-						val exportView = state.exportView
-						if (state.showingExport && exported != null && exportView != null) {
-							ExportPreviewScreen(
-								exported = exportView,
-								saveOutcome = state.saveOutcome,
+			Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+				AnimatedContent(
+					targetState = screenOf(firstRunVisible, settingsVisible, identity, state),
+					contentKey = { it::class },
+					transitionSpec = { (fadeIn(tween(220, 60)) + scaleIn(tween(220, 60), 0.98f)) togetherWith fadeOut(tween(120)) },
+					contentAlignment = Alignment.TopCenter,
+					label = "screen",
+				) { screen ->
+					Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+						when (screen) {
+							Screen.Intro -> FirstRunScreen(onDone = onFirstRunDone)
+							Screen.Settings -> SettingsScreen(settings, appearance, onAppearance, onShowFirstRun, identityActions.open)
+							is Screen.Identity -> IdentityScreen(screen.state, identityActions)
+							is Screen.Exported -> ExportPreviewScreen(
+								exported = screen.image,
+								saveOutcome = screen.outcome,
 								onBack = { editor.onShowExport(false) },
-								onShare = { onShare(exported.artifact) },
+								onShare = { onShare(screen.session.artifact) },
 								onSave = editor.onSave,
 								onSaveAsFile = editor.onSaveAsFile,
-								appearanceControl = appearanceControl,
 							)
-						} else {
-							EditorScreen(state, editor, onClose, onExport, appearanceControl, identityActions.open)
+							is Screen.Editor -> EditorScreen(screen.state, editor, onClose, onLeave, onExport, identityActions.open)
+							is Screen.Home -> HomeScreen(screen.state, onPickScreenshot, onResume, settings.open)
 						}
 					}
-					else -> HomeScreen(state, onPickScreenshot, onResume, onShowFirstRun, appearanceControl, identityActions.open, settings.open)
 				}
 			}
 		}
@@ -134,142 +169,90 @@ fun SnipmoodApp(
 }
 
 @Composable
-private fun HomeScreen(
-	state: HomeState,
-	onPick: () -> Unit,
-	onResume: () -> Unit,
-	onPrivacy: () -> Unit,
-	appearanceControl: @Composable () -> Unit,
-	onIdentity: () -> Unit,
-	onSettings: () -> Unit,
-) {
+private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Unit, onSettings: () -> Unit) {
 	val busy = state == HomeState.Starting || state == HomeState.Importing
 	val idle = state as? HomeState.Idle
-	val resumable = idle?.resumable != null
-	Column(
-		Modifier.widthIn(max = 760.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp),
-	) {
-		Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-			Text(
-				stringResource(R.string.app_name),
-				modifier = Modifier.weight(1f),
-				style = MaterialTheme.typography.titleMedium,
-				fontWeight = FontWeight.SemiBold,
-			)
-			appearanceControl()
+	Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
+		Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+			Wordmark(Modifier.weight(1f))
+			IconAction(Icons.Settings, stringResource(R.string.settings), onSettings)
 		}
-		HorizontalDivider()
-		BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-			val showIllustration = maxHeight >= 420.dp && LocalDensity.current.fontScale < 1.5f && !resumable
-			Column(
-				Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 20.dp),
-				verticalArrangement = Arrangement.spacedBy(18.dp),
-			) {
-				if (showIllustration) RedactionIllustration(Modifier.fillMaxWidth().height(124.dp))
-				Text(
-					stringResource(R.string.home_title),
-					style = MaterialTheme.typography.displayMedium,
-					fontFamily = FontFamily.Serif,
-					letterSpacing = (-1.2).sp,
-					modifier = Modifier.semantics { heading() },
-				)
-				idle?.thumbnail?.let { thumbnail ->
-					Image(
-						thumbnail.asImageBitmap(),
-						stringResource(R.string.continue_editing_thumbnail),
-						Modifier.heightIn(max = 112.dp).clip(MaterialTheme.shapes.small),
-					)
-				}
-				Button(
-					onClick = if (resumable) onResume else onPick,
-					enabled = !busy,
-					modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-					shape = MaterialTheme.shapes.medium,
-					contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-				) {
-					Row(
-						Modifier.fillMaxWidth(),
-						horizontalArrangement = Arrangement.spacedBy(12.dp),
-						verticalAlignment = Alignment.CenterVertically,
-					) {
-						Text(
-							stringResource(if (resumable) R.string.continue_editing else R.string.pick_screenshot),
-							modifier = Modifier.weight(1f),
-						)
-						if (busy) {
-							CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
-						} else {
-							val ink = LocalContentColor.current
-							Canvas(Modifier.size(18.dp)) {
-								val start = Offset(size.width * 0.18f, center.y)
-								val end = Offset(size.width * 0.8f, center.y)
-								val stroke = 1.5.dp.toPx()
-								drawLine(ink, start, end, stroke, StrokeCap.Round)
-								drawLine(ink, end, Offset(center.x, size.height * 0.22f), stroke, StrokeCap.Round)
-								drawLine(ink, end, Offset(center.x, size.height * 0.78f), stroke, StrokeCap.Round)
-							}
+		BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+			val roomy = maxHeight >= 460.dp && LocalDensity.current.fontScale < 1.6f
+			Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+				if (roomy) {
+					Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+						when {
+							idle?.resumable != null -> Resume(idle.thumbnail, onResume)
+							state is HomeState.Starting -> Unit
+							else -> CoverScene(active = true, Modifier.widthIn(max = 420.dp))
 						}
 					}
 				}
-				if (resumable) TextButton(onClick = onPick) { Text(stringResource(R.string.pick_screenshot)) }
-				if (state is HomeState.Failed) {
-					Text(
-						stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
-						color = MaterialTheme.colorScheme.error,
-						style = MaterialTheme.typography.bodyMedium,
-					)
+				Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+					if (idle?.resumable == null || !roomy) {
+						Text(stringResource(R.string.home_title), style = MaterialTheme.typography.displayMedium, modifier = Modifier.semantics { heading() })
+					}
+					Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+					if (!roomy && idle?.resumable != null) TonalButton(stringResource(R.string.continue_editing), onResume, Modifier.fillMaxWidth())
+					if (state is HomeState.Failed) {
+						Notice(
+							Icons.Info,
+							stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
+							Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+							MaterialTheme.colorScheme.error,
+						)
+					}
 				}
-				Text(
-					stringResource(R.string.share_hint),
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-					style = MaterialTheme.typography.bodyMedium,
-				)
 			}
 		}
-		HorizontalDivider()
-		FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-			TextButton(onClick = onPrivacy, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
-				Text(stringResource(R.string.privacy_info))
-			}
-			TextButton(onClick = onIdentity, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
-				Text(stringResource(R.string.identity_title))
-			}
-			TextButton(onClick = onSettings, shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
-				Text(stringResource(R.string.settings))
-			}
+		Box(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp), contentAlignment = Alignment.Center) {
+			PrimaryButton(
+				stringResource(if (state == HomeState.Importing) R.string.opening else R.string.pick_screenshot),
+				onPick,
+				Modifier.fillMaxWidth(),
+				icon = if (busy) null else Icons.Plus,
+				enabled = !busy,
+			)
 		}
 	}
 }
 
+/** The name with the last letters under a cover's edge: the app's mark. */
 @Composable
-private fun RedactionIllustration(modifier: Modifier) {
-	val colors = MaterialTheme.colorScheme
-	Canvas(modifier) {
-		val line = 1.dp.toPx()
-		val sheetStart = Offset(size.width * 0.11f, size.height * 0.12f)
-		val sheetSize = Size(size.width * 0.75f, size.height * 0.76f)
-		drawRect(colors.surfaceContainerLow, topLeft = sheetStart, size = sheetSize)
-		drawRect(colors.outlineVariant, topLeft = sheetStart, size = sheetSize, style = Stroke(line))
+private fun Wordmark(modifier: Modifier = Modifier) {
+	Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+		Box(Modifier.size(width = 18.dp, height = 10.dp).background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall))
+		Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 10.dp))
+	}
+}
 
-		val inset = size.width * 0.08f
-		val startX = sheetStart.x + inset
-		val stripe = size.height * 0.085f
-		drawRect(colors.outlineVariant, Offset(startX, size.height * 0.32f), Size(size.width * 0.33f, stripe))
-		drawRect(colors.outlineVariant, Offset(startX, size.height * 0.68f), Size(size.width * 0.44f, stripe))
-		val maskTop = size.height * 0.46f
-		val maskRight = startX + size.width * 0.49f
-		val maskBottom = maskTop + size.height * 0.14f
-		drawRect(colors.onSurface, Offset(startX, maskTop), Size(maskRight - startX, maskBottom - maskTop))
-		val gap = 3.dp.toPx()
-		val arm = 8.dp.toPx()
-		for (horizontal in listOf(-1, 1)) for (vertical in listOf(-1, 1)) {
-			val x = if (horizontal < 0) startX - gap else maskRight + gap
-			val y = if (vertical < 0) maskTop - gap else maskBottom + gap
-			val corner = Offset(x, y)
-			drawLine(colors.onSurface, corner, Offset(x - horizontal * arm, y), line)
-			drawLine(colors.onSurface, corner, Offset(x, y - vertical * arm), line)
+/** The last edit, large enough to recognize, with its action right under it. */
+@Composable
+private fun Resume(thumbnail: Bitmap?, onResume: () -> Unit) {
+	Surface(
+		onClick = onResume,
+		shape = MaterialTheme.shapes.extraLarge,
+		color = MaterialTheme.colorScheme.surfaceContainer,
+		modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+	) {
+		Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+			if (thumbnail != null) {
+				Image(
+					thumbnail.asImageBitmap(),
+					stringResource(R.string.continue_editing_thumbnail),
+					Modifier.weight(1f, fill = false).heightIn(min = 120.dp, max = 340.dp).fillMaxHeight().align(Alignment.CenterHorizontally).clip(MaterialTheme.shapes.small),
+					contentScale = ContentScale.Fit,
+				)
+			}
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				Column(Modifier.weight(1f)) {
+					Text(stringResource(R.string.continue_editing), style = MaterialTheme.typography.titleLarge)
+					Text(stringResource(R.string.continue_editing_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+				}
+				Icon(Icons.Next, contentDescription = null, modifier = Modifier.size(24.dp))
+			}
 		}
-		drawLine(colors.outlineVariant, Offset(maskRight + gap + 4.dp.toPx(), maskTop), Offset(size.width * 0.96f, maskTop), line)
 	}
 }
 
@@ -278,25 +261,28 @@ private fun EditorScreen(
 	state: HomeState.Open,
 	editor: EditorActions,
 	onClose: () -> Unit,
+	onLeave: () -> Unit,
 	onExport: () -> Unit,
-	appearanceControl: @Composable () -> Unit,
 	onIdentity: () -> Unit,
 ) {
 	val reviewing = state.detection != DetectionRun.NotRun
+	val running = state.detection is DetectionRun.Running
 	val pending = (state.detection as? DetectionRun.Completed)?.findings.orEmpty().filter { it.decision == UserDecision.Pending }
 	var findingIndex by rememberSaveable { mutableIntStateOf(0) }
+	var confirmClose by rememberSaveable { mutableStateOf(false) }
 	val focusedIndex = findingIndex.coerceAtMost((pending.size - 1).coerceAtLeast(0))
 	val scan = {
 		findingIndex = 0
 		editor.onScan()
 	}
-	val wideBar = LocalConfiguration.current.screenWidthDp >= 600
-	val showTools = !reviewing && !state.cropping && state.history != null
-	val imageTools: @Composable () -> Unit = {
-		OutlinedButton(onClick = scan, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.smart_hide)) }
-		OutlinedButton(onClick = editor.onRebuild, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.rebuild_action)) }
-	}
+	val history = state.history
+	val exporting = state.session is SessionState.Exporting
+	// Nothing to lose without an edit, so closing asks only when there is one.
+	val close = { if (history != null && history.current.revision > 0) confirmClose = true else onClose() }
+	BackHandler(enabled = !reviewing && !exporting, onBack = close)
+	BackHandler(enabled = state.cropping) { editor.onCropping(false) }
 	BackHandler(enabled = reviewing, onBack = editor.onCloseDetection)
+	BackHandler(enabled = exporting, onBack = editor.onCancelExport)
 	BackHandler(enabled = state.rebuild != RebuildState.Closed, onBack = editor.onCloseRebuild)
 	if (state.rebuild != RebuildState.Closed) {
 		RebuildScreen(
@@ -308,89 +294,142 @@ private fun EditorScreen(
 				editor.onCloseRebuild()
 				editor.onRebuild()
 			},
-			modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+			modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 8.dp),
 		)
 		return
 	}
-	Column(
-		Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-		verticalArrangement = Arrangement.spacedBy(8.dp),
-	) {
-		FlowRow(
-			Modifier.fillMaxWidth(),
-			horizontalArrangement = Arrangement.SpaceBetween,
-			itemVerticalAlignment = Alignment.CenterVertically,
-		) {
-			if (reviewing) {
-				Text(stringResource(R.string.smart_hide), style = MaterialTheme.typography.titleMedium)
-				appearanceControl()
-				TextButton(onClick = editor.onCloseDetection) {
-					Text(stringResource(if (state.detection is DetectionRun.Running) R.string.cancel_export else R.string.smart_hide_done))
+	if (confirmClose) {
+		CloseDialog(
+			onKeep = {
+				confirmClose = false
+				onLeave()
+			},
+			onDiscard = {
+				confirmClose = false
+				onClose()
+			},
+			onDismiss = { confirmClose = false },
+		)
+	}
+	Column(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 8.dp)) {
+		when {
+			reviewing -> ScreenBar(
+				stringResource(R.string.smart_hide),
+				Icons.Close,
+				stringResource(if (running) R.string.cancel_export else R.string.smart_hide_done),
+				editor.onCloseDetection,
+			)
+			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), { editor.onCropping(false) })
+			else -> Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+				IconAction(Icons.Close, stringResource(R.string.close_screenshot), close)
+				Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
+					IconAction(Icons.Undo, stringResource(R.string.undo), editor.onUndo, enabled = history?.canUndo == true)
+					IconAction(Icons.Redo, stringResource(R.string.redo), editor.onRedo, enabled = history?.canRedo == true)
 				}
-			} else {
-				// Close on the left, Export always in the top right corner, whatever the width or text size.
-				Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					TextButton(onClick = onClose) { Text(stringResource(R.string.close_screenshot)) }
-					if (wideBar && showTools) imageTools()
-					Spacer(Modifier.weight(1f))
-					appearanceControl()
-					when (state.session) {
-						is SessionState.Exported -> Button(onClick = { editor.onShowExport(true) }, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.view_export)) }
-						is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
-						else -> Button(onClick = onExport, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.export)) }
-					}
+				when (state.session) {
+					is SessionState.Exported -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
+					is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
+					else -> TopAction(stringResource(R.string.export), onExport)
 				}
 			}
 		}
-		if (!wideBar && showTools) {
-			// On phones the whole-image tools get their own row that scrolls sideways, so adding one never reflows
-			// the top bar. Wide windows have room for them in the top bar itself.
-			Row(
-				Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-				horizontalArrangement = Arrangement.spacedBy(8.dp),
-			) { imageTools() }
-		}
-		val history = state.history
 		if (history == null) {
-			Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+			Column(
+				Modifier.weight(1f).fillMaxWidth(),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+			) {
 				CircularProgressIndicator()
+				Text(
+					stringResource(R.string.exporting),
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+				)
 			}
 			return@Column
 		}
 		val document = history.current
 		state.exportFailure?.let { reason ->
-			Text(
+			Notice(
+				Icons.Info,
 				stringResource(R.string.failure_with_code, stringResource(reason.messageRes()), reason.diagnosticCode()),
-				color = MaterialTheme.colorScheme.error,
+				Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+				MaterialTheme.colorScheme.error,
 			)
 		}
 		Workspace(
 			modifier = Modifier.weight(1f).fillMaxWidth(),
 			preview = { viewport ->
-				EditorCanvas(
-					rendered = state.previews.rendered,
-					document = if (state.cropping) document.asCropEditing() else document,
-					selected = if (state.cropping) CROP_REGION_ID else state.selected,
-					dimOutsideSelection = state.cropping,
-					template = !state.cropping,
-					fill = state.fill,
-					description = stringResource(R.string.imported_screenshot),
-					onGesture = editor.onGesture,
-					modifier = viewport.background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large),
-					coverActions = !state.cropping && !reviewing,
-					editingEnabled = !reviewing,
-					findings = pending,
-					covers = document.redactions,
-					focusedFinding = pending.getOrNull(focusedIndex)?.id,
-				)
+				Box(viewport) {
+					EditorCanvas(
+						rendered = state.previews.rendered,
+						document = if (state.cropping) document.asCropEditing() else document,
+						selected = if (state.cropping) CROP_REGION_ID else state.selected,
+						dimOutsideSelection = state.cropping,
+						template = !state.cropping,
+						fill = state.fill,
+						description = stringResource(R.string.imported_screenshot),
+						onGesture = editor.onGesture,
+						// Room for the crop handles, which sit on the edge of the image.
+						modifier = Modifier.matchParentSize().padding(if (state.cropping) 14.dp else 0.dp),
+						coverActions = !state.cropping && !reviewing,
+						editingEnabled = !reviewing,
+						findings = pending,
+						covers = document.redactions,
+						focusedFinding = pending.getOrNull(focusedIndex)?.id,
+					)
+					AnimatedHint(
+						visible = !reviewing && !state.cropping && document.redactions.isEmpty() && document.revision == 0L,
+						modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+					) {
+						Text(
+							stringResource(R.string.cover_draw_hint),
+							style = MaterialTheme.typography.titleSmall,
+							color = Color.White,
+							modifier = Modifier.background(Color(0xE6000000), MaterialTheme.shapes.medium).padding(horizontal = 16.dp, vertical = 12.dp),
+						)
+					}
+					if (running) ScanSweep(Modifier.matchParentSize())
+				}
 			},
 			controls = { panel ->
 				if (reviewing) {
 					SmartHideReview(state.detection, pending, focusedIndex, { findingIndex = it }, scan, editor, panel, onIdentity)
 				} else {
-					EditorToolbar(state, history, editor, panel)
+					EditorToolbar(state, history, editor.copy(onScan = scan), panel)
 				}
 			},
 		)
 	}
 }
+
+@Composable
+private fun TopAction(text: String, onClick: () -> Unit) = Button(
+	onClick = onClick,
+	modifier = Modifier.padding(end = 4.dp).heightIn(min = 48.dp).padding(vertical = 3.dp),
+	shape = CircleShape,
+	contentPadding = PaddingValues(horizontal = 20.dp),
+) { Text(text, style = MaterialTheme.typography.titleSmall) }
+
+/** Closing an edited screenshot: keep it for later, throw it away, or stay. */
+@Composable
+private fun CloseDialog(onKeep: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+	AlertDialog(
+		onDismissRequest = onDismiss,
+		title = { Text(stringResource(R.string.close_title)) },
+		text = { Text(stringResource(R.string.close_body)) },
+		confirmButton = {
+			Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				PrimaryButton(stringResource(R.string.close_keep), onKeep, Modifier.fillMaxWidth())
+				TonalButton(stringResource(R.string.close_discard), onDiscard, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
+			}
+		},
+		shape = MaterialTheme.shapes.extraLarge,
+		containerColor = MaterialTheme.colorScheme.surfaceContainer,
+	)
+}
+
+/** Outside any layout scope, so it is the plain fade rather than a column's slide. */
+@Composable
+private fun AnimatedHint(visible: Boolean, modifier: Modifier, content: @Composable AnimatedVisibilityScope.() -> Unit) =
+	AnimatedVisibility(visible, modifier, enter = fadeIn(), exit = fadeOut(), content = content)

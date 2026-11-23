@@ -1,0 +1,287 @@
+package io.github.michalkonwiak.snipmood
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.core.content.res.ResourcesCompat
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.michalkonwiak.snipmood.core.Coverage
+import io.github.michalkonwiak.snipmood.core.DetectionConfidence
+import io.github.michalkonwiak.snipmood.core.DetectionFinding
+import io.github.michalkonwiak.snipmood.core.DetectionRun
+import io.github.michalkonwiak.snipmood.core.DetectorRef
+import io.github.michalkonwiak.snipmood.core.EditHistory
+import io.github.michalkonwiak.snipmood.core.FindingId
+import io.github.michalkonwiak.snipmood.core.ImageSize
+import io.github.michalkonwiak.snipmood.core.OpaqueColor
+import io.github.michalkonwiak.snipmood.core.PixelRect
+import io.github.michalkonwiak.snipmood.core.PrivacyRule
+import io.github.michalkonwiak.snipmood.core.RedactionMethod
+import io.github.michalkonwiak.snipmood.core.RedactionRegion
+import io.github.michalkonwiak.snipmood.core.RegionId
+import io.github.michalkonwiak.snipmood.core.RuleKind
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory
+import io.github.michalkonwiak.snipmood.core.SessionId
+import io.github.michalkonwiak.snipmood.core.SessionState
+import io.github.michalkonwiak.snipmood.core.Side
+import io.github.michalkonwiak.snipmood.core.SourceFormat
+import io.github.michalkonwiak.snipmood.core.SourceImage
+import io.github.michalkonwiak.snipmood.core.Transcript
+import io.github.michalkonwiak.snipmood.core.TranscriptItem
+import io.github.michalkonwiak.snipmood.editor.Previews
+import io.github.michalkonwiak.snipmood.identity.IdentityState
+import io.github.michalkonwiak.snipmood.render.RebuildOptions
+import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
+import io.github.michalkonwiak.snipmood.settings.Appearance
+import io.github.michalkonwiak.snipmood.settings.AppLanguage
+import io.github.michalkonwiak.snipmood.settings.SettingsActions
+import io.github.michalkonwiak.snipmood.ui.SnipmoodTheme
+import java.time.Instant
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Every screen on a made-up chat, as a phone user in Poland sees it. These are the images a design review looks at. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "pl-w411dp-h891dp-xxhdpi")
+class DesignGalleryTest {
+	@get:Rule
+	val compose = createComposeRule()
+
+	private val font = ResourcesCompat.getFont(ApplicationProvider.getApplicationContext(), R.font.atkinson_hyperlegible_bold)!!
+	private val chat = Transcript(
+		listOf(
+			TranscriptItem.Message(Side.THEM, "hej! jutro aktualne?"),
+			TranscriptItem.Message(Side.ME, "jasne, o 18 pod kinem"),
+			TranscriptItem.Message(Side.THEM, "super, wyślij mi zdjęcia na zosia@example.com"),
+			TranscriptItem.Message(Side.ME, "poszły 🙌"),
+			TranscriptItem.Message(Side.THEM, "i nie mów jeszcze reszcie, to ma być niespodzianka"),
+			TranscriptItem.Message(Side.ME, "umowa, ani słowa"),
+			TranscriptItem.Message(Side.THEM, "kocham Cię za to 😄"),
+		),
+	)
+	private val screenshot: Bitmap by lazy { TranscriptRenderer.render(chat, RebuildOptions(themName = "Zosia"), font).bitmap }
+	private val source by lazy { SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(screenshot.width, screenshot.height), SourceFormat.PNG, 1000) }
+
+	private fun history(covers: Boolean): EditHistory {
+		val region = RedactionRegion(RegionId("a"), PixelRect.within(source.size, 146, 58, 260, 98)!!, RedactionMethod.SolidFill(OpaqueColor.Black))
+		val second = region.copy(id = RegionId("b"), rect = PixelRect.within(source.size, 166, 488, 590, 548)!!)
+		val start = EditHistory.start(source)
+		return if (covers) EditHistory.of(start.current.copy(redactions = listOf(region, second), revision = 2)) else start
+	}
+
+	private fun editor(covers: Boolean = true, detection: DetectionRun = DetectionRun.NotRun): HomeState.Open {
+		val history = history(covers)
+		return HomeState.Open(
+			SessionState.Editing(source, history),
+			Previews.render(screenshot, history.current, template = true),
+			selected = if (covers && detection == DetectionRun.NotRun) RegionId("b") else null,
+			detection = detection,
+		)
+	}
+
+	private fun show(
+		state: HomeState = HomeState.Idle(resumable = null),
+		appearance: Appearance = Appearance.DARK,
+		intro: Boolean = false,
+		settings: Boolean = false,
+		identity: IdentityState = IdentityState.Closed,
+	) = compose.setContent {
+		SnipmoodApp(
+			intro, {}, {}, state, {}, {}, {}, {}, {},
+			appearance = appearance,
+			identity = identity,
+			settingsVisible = settings,
+			settings = SettingsActions(language = AppLanguage.SYSTEM),
+		)
+	}
+
+	private fun capture(name: String) {
+		compose.waitForIdle()
+		compose.onRoot().captureRoboImage("src/test/snapshots/design/$name.png")
+	}
+
+	private fun tap(text: String) {
+		compose.onNode(hasText(text) and hasClickAction()).performClick()
+		compose.waitForIdle()
+	}
+
+	private fun intro(appearance: Appearance, suffix: String) {
+		show(appearance = appearance, intro = true)
+		for (page in 1..4) {
+			capture("Intro$page$suffix")
+			if (page < 4) tap("Dalej")
+		}
+	}
+
+	@Test
+	fun introLight() = intro(Appearance.LIGHT, "Light")
+
+	@Test
+	fun introDark() = intro(Appearance.DARK, "Dark")
+
+	@Test
+	fun homeLight() {
+		show(appearance = Appearance.LIGHT)
+		capture("HomeLight")
+	}
+
+	@Test
+	fun homeDark() {
+		show()
+		capture("HomeDark")
+	}
+
+	@Test
+	fun homeWithAnEditToContinue() {
+		val thumbnail = Previews.burned(Bitmap.createScaledBitmap(screenshot, screenshot.width / 3, screenshot.height / 3, true), history(true).current, template = true)
+		show(HomeState.Idle(SessionId("00000000-0000-4000-8000-000000000001"), thumbnail), Appearance.LIGHT)
+		capture("HomeResumeLight")
+	}
+
+	@Test
+	fun homeAfterAFailure() {
+		show(HomeState.Failed(io.github.michalkonwiak.snipmood.core.FailureReason.CorruptImage))
+		capture("HomeFailedDark")
+	}
+
+	@Test
+	fun editorPanelsDark() {
+		show(editor())
+		capture("EditorCoverDark")
+		for ((label, name) in listOf("Format" to "Format", "Tło" to "Background", "Ramka" to "Frame", "Podpis" to "Caption")) {
+			tap(label)
+			capture("Editor${name}Dark")
+		}
+	}
+
+	@Test
+	fun editorLight() {
+		show(editor(), Appearance.LIGHT)
+		capture("EditorCoverLight")
+		tap("Format")
+		capture("EditorFormatLight")
+	}
+
+	@Test
+	fun editorBeforeTheFirstCover() {
+		show(editor(covers = false), Appearance.LIGHT)
+		capture("EditorEmptyLight")
+	}
+
+	@Test
+	fun editorCropping() {
+		val editing = editor()
+		show(editing.copy(cropping = true, selected = null, previews = Previews.render(screenshot, history(true).current, template = false)))
+		capture("EditorCropDark")
+	}
+
+	@Test
+	@Config(qualifiers = "pl-w1000dp-h700dp-land-xhdpi")
+	fun editorOnATablet() {
+		show(editor(), Appearance.LIGHT)
+		capture("EditorTabletLight")
+	}
+
+	@Test
+	fun largeText() {
+		RuntimeEnvironment.setFontScale(2f)
+		show(editor(), Appearance.LIGHT)
+		capture("EditorLargeTextLight")
+	}
+
+	private fun completed(): DetectionRun.Completed {
+		val detector = DetectorRef("fixture", "1")
+		val findings = listOf(
+			DetectionFinding(FindingId("email"), SensitiveCategory.EMAIL, PixelRect.within(source.size, 166, 488, 590, 548)!!, DetectionConfidence.HIGH, detector),
+			DetectionFinding(FindingId("avatar"), SensitiveCategory.AVATAR, PixelRect.within(source.size, 50, 118, 132, 200)!!, DetectionConfidence.HIGH, detector),
+			DetectionFinding(FindingId("name"), SensitiveCategory.MY_IDENTITY_MATCH, PixelRect.within(source.size, 146, 58, 260, 98)!!, DetectionConfidence.MEDIUM, detector),
+		)
+		val all = SensitiveCategory.entries.toSet()
+		return DetectionRun.Completed(findings, Coverage(all, emptySet(), emptySet()))
+	}
+
+	@Test
+	fun smartHideSuggestion() {
+		show(editor(covers = false, detection = completed()))
+		capture("SmartHideSuggestionDark")
+	}
+
+	@Test
+	fun smartHideSuggestionLight() {
+		show(editor(covers = false, detection = completed()), Appearance.LIGHT)
+		capture("SmartHideSuggestionLight")
+	}
+
+	@Test
+	fun smartHideRunning() {
+		show(editor(covers = false, detection = DetectionRun.Running(Instant.EPOCH)))
+		capture("SmartHideRunningDark")
+	}
+
+	@Test
+	fun smartHideNothingFound() {
+		show(editor(covers = false, detection = completed().copy(findings = emptyList())))
+		capture("SmartHideNothingDark")
+	}
+
+	@Test
+	fun settingsLight() {
+		show(appearance = Appearance.LIGHT, settings = true)
+		capture("SettingsLight")
+	}
+
+	@Test
+	fun settingsDark() {
+		show(settings = true)
+		capture("SettingsDark")
+	}
+
+	@Test
+	fun identityWithRules() {
+		val rules = listOfNotNull(PrivacyRule.create(RuleKind.EXACT_TEXT, "Zosia Przykładowa"), PrivacyRule.create(RuleKind.HANDLE, "zosia.example"))
+		show(appearance = Appearance.LIGHT, identity = IdentityState.Ready(rules))
+		capture("IdentityLight")
+	}
+
+	@Test
+	fun identityEmpty() {
+		show(identity = IdentityState.Ready(emptyList()))
+		capture("IdentityEmptyDark")
+	}
+
+	@Test
+	fun rebuildReview() {
+		val options = RebuildOptions(person = "Osoba")
+		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap)
+		show(editor().copy(rebuild = review))
+		capture("RebuildDark")
+	}
+
+	private fun export(outcome: SaveOutcome?, appearance: Appearance, name: String) {
+		val exported = Previews.burned(screenshot, history(true).current, template = true)
+		compose.setContent {
+			SnipmoodTheme(appearance) {
+				androidx.compose.material3.Surface { ExportPreviewScreen(exported, outcome, {}, {}, {}, {}) }
+			}
+		}
+		capture(name)
+	}
+
+	@Test
+	fun exportReady() = export(null, Appearance.DARK, "ExportDark")
+
+	@Test
+	fun exportSaved() = export(SaveOutcome.SAVED_TO_GALLERY, Appearance.LIGHT, "ExportSavedLight")
+}

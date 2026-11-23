@@ -2,7 +2,7 @@
 <resources>
 	<string name="app_name" translatable="false">Snipmood</string>
 	<string name="pick_screenshot">Pick a screenshot</string>
-	<string name="share_hint">Or share a screenshot to Snipmood from any app.</string>
+	<string name="share_hint">Pick a screenshot, or share one to Snipmood from any app.</string>
 	<string name="continue_editing">Continue editing</string>
 	<string name="continue_editing_thumbnail">Your last edit</string>
 	<string name="close_screenshot">Close</string>
@@ -25,8 +25,7 @@
 	<string name="first_run_cover">Cover anything you don\'t want to share. Covered areas become solid color in the saved image.</string>
 	<string name="first_run_check">Check before you post. Snipmood can miss things.</string>
 	<string name="first_run_consent">Hiding a name doesn\'t always make a chat OK to share. Ask first.</string>
-	<string name="first_run_done">Got it</string>
-	<string name="privacy_info">Privacy</string>
+	<string name="first_run_done">Get started</string>
 	<string name="undo">Undo</string>
 	<string name="redo">Redo</string>
 	<string name="delete_cover">Delete cover</string>
@@ -51,9 +50,8 @@
 		<item quantity="one">%d cover</item>
 		<item quantity="other">%d covers</item>
 	</plurals>
-	<string name="cover_draw_hint">Drag on the image to cover an area.</string>
+	<string name="cover_draw_hint">Drag a finger to cover</string>
 	<string name="panel_cover">Cover</string>
-	<string name="panel_style">Style</string>
 	<string name="preset_story">Story</string>
 	<string name="preset_square">Square</string>
 	<string name="preset_chat_card">Chat card</string>
@@ -91,13 +89,13 @@
 	<string name="smart_hide_timeout">The check timed out. No results are available.</string>
 	<string name="smart_hide_failed">The check failed. No results are available.</string>
 	<string name="smart_hide_retry">Try again</string>
-	<string name="smart_hide_coverage">Checked %1$d · Failed %2$d · Not checked %3$d</string>
+	<string name="smart_hide_coverage">Checked %1$d of %2$d kinds of details</string>
 	<string name="smart_hide_checked">Checked: %1$s</string>
 	<string name="smart_hide_failed_categories">Couldn’t check: %1$s</string>
 	<string name="smart_hide_not_checked">Not checked: %1$s</string>
 	<string name="smart_hide_none_found">No suggestions in the checked categories.</string>
 	<string name="smart_hide_reviewed">Review complete.</string>
-	<string name="smart_hide_finding">%1$d of %2$d · %3$s</string>
+	<string name="smart_hide_finding">%1$d of %2$d</string>
 	<string name="smart_hide_previous">Previous</string>
 	<string name="smart_hide_next">Next</string>
 	<string name="smart_hide_accept">Accept</string>
@@ -113,14 +111,12 @@
 	<string name="smart_hide_face">Face</string>
 	<string name="smart_hide_avatar">Avatar</string>
 	<string name="smart_hide_identity">My Identity match</string>
-	<string name="home_title">Edit a screenshot</string>
+	<string name="home_title">Share the chat. Hide the rest.</string>
 	<string name="appearance">Appearance</string>
 	<string name="appearance_light">Light</string>
 	<string name="appearance_dark">Dark</string>
 	<string name="style_format">Format</string>
 	<string name="style_background">Background</string>
-	<string name="more_style_options">More style options ↓</string>
-	<string name="style_back_to_top">Back to top ↑</string>
 	<string name="identity_title">My Identity</string>
 	<string name="identity_description">Add names or handles you want Smart Hide to suggest covering. Rules stay on this device.</string>
 	<string name="identity_exact">Exact text</string>
@@ -163,9 +159,44 @@
 	<string name="rebuild_person">Person</string>
 	<string name="settings">Settings</string>
 	<string name="language">Language</string>
-	<string name="language_system">Phone’s language</string>
+	<string name="language_system">Phone’s</string>
 	<!-- Each language is named in itself, so people can find their own whatever the current language. -->
 	<string name="language_english" translatable="false">English</string>
 	<string name="language_polish" translatable="false">Polski</string>
 	<string name="zoom_fit">Fit to screen</string>
+	<string name="intro_skip">Skip</string>
+	<string name="intro_next">Next</string>
+	<string name="intro_page">Page %1$d of %2$d</string>
+	<string name="intro_cover_title">Cover it with one move</string>
+	<string name="intro_cover_body">Drag a finger over a name, a face, or a number. Move and resize the cover like a sticker.</string>
+	<string name="intro_find_title">Smart Hide looks for you</string>
+	<string name="intro_find_body">It suggests faces, numbers, links, and codes to cover. You decide about each one.</string>
+	<string name="intro_redraw_title">Or keep only the words</string>
+	<string name="intro_redraw_body">Rebuild reads a chat or a post and draws it again in a neutral style, under made-up names.</string>
+	<string name="demo_name">Zosia from class</string>
+	<string name="demo_first">are we still on for tomorrow?</string>
+	<string name="demo_second">send me the photos:</string>
+	<string name="demo_address">zosia@example.com</string>
+	<string name="demo_third">don’t tell the others yet</string>
+	<string name="demo_answer">deal 🤝</string>
+	<string name="demo_person">Person A</string>
+	<string name="opening">Opening…</string>
+	<string name="exporting">Creating your image…</string>
+	<string name="continue_editing_detail">Your covers and style are still here.</string>
+	<string name="close_title">Leave this screenshot?</string>
+	<string name="close_body">You can come back to it from the home screen.</string>
+	<string name="close_keep">Keep for later</string>
+	<string name="close_discard">Discard</string>
+	<string name="crop_hint">Drag the corners to choose what stays.</string>
+	<string name="crop_cancel">Close crop</string>
+	<string name="panel_frame">Frame</string>
+	<string name="smart_hide_back">Back to editing</string>
+	<string name="smart_hide_details">What was checked</string>
+	<string name="identity_detail">Names and handles to always look for</string>
+	<string name="identity_empty">No rules yet. Add your name or handle, and Smart Hide will look for it.</string>
+	<string name="about">About</string>
+	<string name="how_it_works">How Snipmood works</string>
+	<string name="how_it_works_detail">The introduction and the privacy rules</string>
+	<string name="version">Snipmood %1$s</string>
+	<string name="appearance_system">System</string>
 </resources>

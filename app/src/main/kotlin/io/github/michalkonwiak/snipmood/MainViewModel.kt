@@ -263,6 +263,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		mutableState.value = HomeState.Idle(resumable = null)
 	}
 
+	/** Goes back to Home and keeps the edit, so it can be continued. */
+	fun leave() {
+		val open = mutableState.value as? HomeState.Open ?: return
+		if (open.history == null) return
+		detectionJob?.cancel()
+		val id = open.sessionId
+		mutableState.value = HomeState.Idle(resumable = id)
+		viewModelScope.launch {
+			val thumbnail = withContext(Dispatchers.IO) { resumeThumbnail(id, store, THUMBNAIL_SIDE, captionTypeface) }
+			(mutableState.value as? HomeState.Idle)?.takeIf { it.resumable == id }?.let { mutableState.value = it.copy(thumbnail = thumbnail) }
+		}
+	}
+
 	fun export() {
 		val open = mutableState.value as? HomeState.Open ?: return
 		if (open.detection != DetectionRun.NotRun) return
