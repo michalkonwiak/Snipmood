@@ -55,7 +55,7 @@ Priority uses `MUST` for MVP release blockers, `SHOULD` for MVP if time allows, 
 
 | Id | Priority | Requirement |
 |---|---|---|
-| FR-FR-1 | MUST | On first launch, one screen states the four points in [ux-flows.md](ux-flows.md#first-run) in under 60 words. |
+| FR-FR-1 | MUST | On first launch, the introduction ends with one page, also reached by Skip, that states the four points in [ux-flows.md](ux-flows.md#first-run) in under 60 words. |
 | FR-FR-2 | MUST | The first-run screen can be reopened from settings. |
 | FR-FR-3 | MUST | First run never blocks a shared image. If the app was opened by `ACTION_SEND`, the first-run screen is shown and then the shared image opens directly. |
 

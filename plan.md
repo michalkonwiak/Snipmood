@@ -1310,7 +1310,7 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - Security and privacy: The export path is unchanged. On-screen covers are drawn from the same source rects, and the export rounds outward, so it never covers less than the editor showed.
 - Done when: project DoD.
 - References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
-- Evidence: `beginGesture`, `handleAt`, `handlePoint`, and the resize with a minimum size in `core/EditorGesture.kt`. `Previews.render` leaves covers out and `Previews.burned` keeps them for the resume thumbnail. `EditorCanvas` draws covers from the document, the live rect under the finger, and eight handles. `MainViewModel` selects the region a gesture returns and skips the preview render when only covers changed. `EditorGestureTest` 18 of 18, including one drag moving an unselected cover, each of the eight handles, a handle grabbed outside the cover, and the 16 dp minimum. `ImportSourceTest`: the editor preview has no burned cover, and the resume thumbnail has one. Editor goldens `OpenScreenshot`, `OpenScreenshotLight`, and `WideEditorLight` re-recorded and reviewed: the cover is solid with eight handles. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0 on `a170c51`, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean. `connectedDebugAndroidTest` on `snip36` on `4dfcad0`: 42 tests, 0 failures. The new `aCoverMovesWithOneDragAndResizesFromItsEdge` draws a cover, deselects it, moves it with one drag, narrows it from its right edge, and widens it until it stops at the image edge, each checked in the exported PNG. Its first run failed because the test expected widening past the image edge. The cover stopped at the edge, which is correct, so the test now narrows first.
+- Evidence: `beginGesture`, `handleAt`, `handlePoint`, and the resize with a minimum size in `core/EditorGesture.kt`. `Previews.render` leaves covers out and `Previews.burned` keeps them for the resume thumbnail. `EditorCanvas` draws covers from the document, the live rect under the finger, and eight handles. `MainViewModel` selects the region a gesture returns and skips the preview render when only covers changed. `EditorGestureTest` 18 of 18, including one drag moving an unselected cover, each of the eight handles, a handle grabbed outside the cover, and the 16 dp minimum. `ImportSourceTest`: the editor preview has no burned cover, and the resume thumbnail has one. Editor goldens `OpenScreenshot`, `OpenScreenshotLight`, and `WideEditorLight` re-recorded and reviewed: the cover is solid with eight handles. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0 on `a170c51`, `check-docs` 0 problems, tools pytest 34 passed, mypy and ruff clean. `connectedDebugAndroidTest` on `snip36` on `4dfcad0`: 42 tests, 0 failures. The new `aCoverMovesWithOneDragAndResizesFromItsEdge` draws a cover, deselects it, moves it with one drag, narrows it from its right edge, and widens it until it stops at the image edge, each checked in the exported PNG. Its first run failed because the test expected widening past the image edge. The cover stopped at the edge, which is correct, so the test now narrows first. Correction (SNIP-M10-006): the claim that a cover-only edit needs no preview render was false at that commit, because the comparison included the document revision. It is true since SNIP-M10-006.
 
 ### SNIP-M10-003: Trash and zoom gestures
 
@@ -1366,6 +1366,24 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - References: [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), [docs/ux-flows.md](docs/ux-flows.md#editor-interactions)
 - Evidence: `Gesture.Scale`, `pinchedBy`, `scrolledBy`, and `target` in `core/EditorGesture.kt`, `ViewTransform.scrolledTowardEdge`, and `EditCommand.SetMethod`. Both defects failed a new `EditorGestureTest` case on the old code and pass now. The first edge scrolling loop ran for as long as a cover was held and `EditorCanvasTest` never went idle, so it now runs only while the view scrolls. `RealTouchEditorTest` 4 of 4 with touch sent through the system: scale with no zoom, recolor and Undo, and a still finger that keeps scrolling. The last case needs the Compose test clock advanced by hand. The same drag, edge scrolling, and recolor were checked on the installed app on `snip36` with `adb` and screenshots. Two fingers on a cover were checked by tests only. Local verification of `7362251` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 69 tasks and 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 47 tests, 0 failures. Not run on a physical phone.
 
+### SNIP-M10-006: Visual design and polish
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M10-005
+- Objective: Make every screen look and behave like a finished app.
+- Value: The owner asked for a top design, reviewed until two agents rate it at least 8 of 10.
+- Scope: Type, icons, colors, the app icon, introduction, home, editor dock and panels, precision controls, Smart Hide review, export preview, Rebuild review, settings, My Identity, and keep or replace dialogs. Privacy and recovery defects found by the reviews. Examples about the people Snipmood protects.
+- Out of scope: Licenses screen, hiding the preview in recent apps, release signing, tests with real users, a physical device.
+- Modules: `core`, `app`
+- Guidance: Monochrome. Decisions stay in `core`. No state is saved to the system that holds user text.
+- Acceptance criteria: GPT-6.2-sol and Claude each rate the design at least 8 of 10. Covered content never reaches Rebuild. A failed import never loses an edit.
+- Tests: `DesignGalleryTest`, `RecoveryRulesTest`, `EditorCanvasTest`, `EditorGestureTest`, `ViewTransformTest`, `ImportSourceTest`, and the instrumented flows.
+- Security and privacy: Fixes two leaks: Rebuild restored covered content, and the Home thumbnail could show an uncovered detail. My Identity text being typed stays in memory.
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md), [ADR-0007](docs/adr/0007-neutral-rebuild.md), [docs/product.md](docs/product.md)
+- Evidence: 14 review rounds by GPT-6.2-sol: 6 (baseline), 7, 7.5, 7.8, 7.9, 7.9, 7.9, 8.0, 7.5, 7.8, 7.8, 7.9, 7.9, 7.9, then 8.0 in round 14. Round 7 (8.0) does not count because its prompt asked to weigh problems in proportion. Round 14 used the original scale, with the audience the owner had changed. Claude, who also wrote the design, rates it 8.4. Four of the five findings of round 14 were then fixed without another review. The fifth, zoom controls outside the canvas, was declined, because resizing the canvas during a gesture broke pinch zoom in SNIP-M10-004. Local verification of `bee2beb` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 53 tests, 0 failures. The race of a failed import with a running export is covered on the state functions in `RecoveryRulesTest`, not on a device. Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1397,6 +1415,10 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-22 | Add M9: Rebuild recognizes the kind of screen, with a text reading as the fallback for any screenshot. | [ADR-0008](docs/adr/0008-screen-kinds.md) |
 | 2026-11-22 | Add M10: production readiness, starting with a Polish and English interface, at the owner's request. The language follows the phone unless the user picks one in Settings. | SNIP-M10-001 |
 | 2026-11-22 | Draw covers live in the editor and let one drag move any cover, at the owner's request after a test on a phone. | [ADR-0009](docs/adr/0009-live-covers-in-the-editor.md), SNIP-M10-002 |
+| 2026-11-23 | Appearance follows the phone and moves to Settings. Replaces the light or dark button of SNIP-M6-010. | SNIP-M10-006 |
+| 2026-11-23 | The first run is an introduction that ends with the four statements (FR-FR-1 changed). The interface uses Atkinson Hyperlegible Next. | SNIP-M10-006 |
+| 2026-11-23 | Rebuild reads the screenshot as edited, after a review found it restored covered content. | [ADR-0007](docs/adr/0007-neutral-rebuild.md), SNIP-M10-006 |
+| 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
 
 ## Progress summary
 
@@ -1414,6 +1436,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
-| M10 | 5 | 5 | 0 | 0 | 0 |
+| M10 | 6 | 6 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

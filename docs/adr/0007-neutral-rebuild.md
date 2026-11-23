@@ -29,6 +29,8 @@ How should Snipmood turn a chat or feed screenshot into a neutral image, on the 
 5. The rebuilt image becomes the session's new source, so styling, Smart Hide, redaction, and export work on it unchanged.
 6. Feed posts follow the same pattern later: the media region and caption are cut out and placed in a neutral card.
 
+7. (Added with SNIP-M10-006.) The reader sees the screenshot as edited. Covers and crop are applied before anything is read, because reading the untouched source brought covered text back.
+
 ## Rationale
 
 A rebuild removes everything the reader does not understand, which is the safe failure: a missed element is absent from the output, not leaked. It also avoids maintaining look-alikes of other apps, which would be fragile and could look like impersonation.
