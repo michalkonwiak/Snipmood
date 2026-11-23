@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -61,6 +62,7 @@ import io.github.michalkonwiak.snipmood.core.centeredCoverRect
 import io.github.michalkonwiak.snipmood.core.nudged
 import io.github.michalkonwiak.snipmood.core.EditorProjection
 import io.github.michalkonwiak.snipmood.core.editorFrame
+import io.github.michalkonwiak.snipmood.core.FloatRect
 import io.github.michalkonwiak.snipmood.core.Gesture
 import io.github.michalkonwiak.snipmood.core.GestureResult
 import io.github.michalkonwiak.snipmood.core.GestureRules
@@ -142,6 +144,23 @@ fun EditorCanvas(
 		}
 	}
 	val currentDocument by rememberUpdatedState(document)
+	// Reviewing a suggestion brings it up close; leaving the review shows the whole image again.
+	val focus = findings.firstOrNull { it.id == focusedFinding }
+	var wasFocused by remember { mutableStateOf(false) }
+	LaunchedEffect(focus?.id, viewport == null) {
+		val start = view() ?: return@LaunchedEffect
+		if (focus == null && !wasFocused) return@LaunchedEffect
+		wasFocused = focus != null
+		val end = if (focus == null) {
+			ViewTransform.fit(start.content, start.viewport)
+		} else {
+			val projection = projectionOf(start, currentDocument, template)
+			val a = start.toContent(projection.toViewport(ViewPoint(focus.rect.left.toFloat(), focus.rect.top.toFloat())))
+			val b = start.toContent(projection.toViewport(ViewPoint(focus.rect.right.toFloat(), focus.rect.bottom.toFloat())))
+			start.showing(FloatRect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y)), maxZoom = 2.6f)
+		}
+		animate(0f, 1f, animationSpec = tween(320)) { t, _ -> storedView = start.toward(end, t) }
+	}
 	val currentSelected by rememberUpdatedState(selected)
 	val currentFill by rememberUpdatedState(fill)
 	val currentOnGesture by rememberUpdatedState(onGesture)
@@ -180,6 +199,7 @@ fun EditorCanvas(
 	val coversLabel = pluralStringResource(R.plurals.cover_count, document.redactions.size, document.redactions.size)
 	val addLabel = stringResource(R.string.action_add_cover)
 	val nudgeLabels = Nudge.entries.associateWith { stringResource(it.label()) }
+	val selectLabels = List(document.redactions.size) { stringResource(R.string.action_select_cover, it + 1, document.redactions.size) }
 	val selectedRegion = document.redactions.firstOrNull { it.id == selected }
 	val actions = buildList {
 		if (coverActions) {
@@ -191,6 +211,16 @@ fun EditorCanvas(
 					true
 				},
 			)
+			document.redactions.forEachIndexed { index, region ->
+				if (region.id != selected) {
+					add(
+						CustomAccessibilityAction(selectLabels[index]) {
+							onGesture(GestureResult.Select(region.id))
+							true
+						},
+					)
+				}
+			}
 			if (selectedRegion != null) {
 				for ((nudge, label) in nudgeLabels) {
 					add(
@@ -274,41 +304,36 @@ fun EditorCanvas(
 		) {
 			val t = view() ?: return@Canvas
 			val projection = projectionOf(t, document, template)
-			withTransform({
-				translate(t.offsetX, t.offsetY)
-				scale(t.scale * content.width / rendered.width, t.scale * content.height / rendered.height, pivot = Offset.Zero)
-			}) {
-				drawImage(image, filterQuality = if (t.zoom > 2f) FilterQuality.None else FilterQuality.Low)
-			}
-			if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, it.rect, t) }
-			// A spotlight on the suggestion under review: the rest of the image steps back.
-		findings.firstOrNull { it.id == focusedFinding }?.rect?.intersect(projection.mapping.crop)?.let { dimOutside(projection, it, t) }
-		for (finding in findings) {
-				val visible = finding.rect.intersect(projection.mapping.crop) ?: continue
-				val (offset, size) = viewportRect(projection, visible)
-				val grow = if (finding.id == focusedFinding) 5.dp.toPx() else 2.dp.toPx()
-			val width = if (finding.id == focusedFinding) 3.dp.toPx() else 1.5.dp.toPx()
-			val at = Offset(offset.x - grow, offset.y - grow)
-			val frame = Size(size.width + 2 * grow, size.height + 2 * grow)
-			val corner = CornerRadius(6.dp.toPx())
-			drawRoundRect(Color.Black, at, frame, corner, style = Stroke(width * 2))
-			drawRoundRect(Color.White, at, frame, corner, style = Stroke(width))
-		}
 			val g = gesture
 			val moving = g?.target?.id
 			val live = g?.currentRect(projection, rules)
 			val visible = projection.mapping.crop
 			val dropping = g?.isOverTrash(trash, rules) == true
-			// Covers are solid on screen as in the export. The one under the finger is drawn at its live place, and is
-			// hidden while it is over the trash, which lights up instead.
-			for (cover in covers) {
-				if (cover.id == moving && dropping) continue
-				val rect = if (cover.id == moving && live != null) live else cover.rect
-				rect.intersect(visible)?.let { drawCover(projection, it, Color(cover.fill().argb)) }
+			fun DrawScope.scene() {
+				withTransform({
+					translate(t.offsetX, t.offsetY)
+					scale(t.scale * content.width / rendered.width, t.scale * content.height / rendered.height, pivot = Offset.Zero)
+				}) {
+					drawImage(image, filterQuality = if (t.zoom > 2f) FilterQuality.None else FilterQuality.Low)
+				}
+				// Covers are solid on screen as in the export. The one under the finger is drawn at its live place, and is
+				// hidden while it is over the trash, which lights up instead.
+				for (cover in covers) {
+					if (cover.id == moving && dropping) continue
+					val rect = if (cover.id == moving && live != null) live else cover.rect
+					rect.intersect(visible)?.let { drawCover(projection, it, Color(cover.fill().argb)) }
+				}
+				if (g is Gesture.Draw && live != null) live.intersect(visible)?.let { drawCover(projection, it, Color(currentFill.argb)) }
 			}
-			if (g is Gesture.Draw && live != null) live.intersect(visible)?.let { drawCover(projection, it, Color(currentFill.argb)) }
+			scene()
+			if (dimOutsideSelection) document.redactions.firstOrNull { it.id == selected }?.let { dimOutside(projection, live ?: it.rect, t) }
+			// A spotlight on the suggestion under review: the rest of the image steps back.
+			focus?.rect?.intersect(visible)?.let { dimOutside(projection, it, t) }
+			for (finding in findings) finding.rect.intersect(visible)?.let { drawFinding(projection, it, finding.id == focusedFinding) }
 			val outlined = if (moving != null && live != null) live else document.redactions.firstOrNull { it.id == selected }?.rect
 			if (outlined != null && !dropping) drawSelection(projection, outlined)
+			// The finger hides the edge it is placing, so a magnifier shows it above the finger.
+			if ((g is Gesture.Draw || g is Gesture.Resize) && !g.isTap(rules)) drawMagnifier(Offset(g.currentView.x, g.currentView.y)) { scene() }
 			if (g is Gesture.Move && trash != null && !g.isTap(rules)) drawTrash(trash, dropping)
 		}
 		val zoomed = (view()?.zoom ?: 1f) > 1.05f
@@ -357,6 +382,45 @@ private fun DrawScope.dimOutside(projection: EditorProjection, rect: PixelRect, 
 		addRect(Rect(offset, size))
 	}
 	drawPath(shade, Color.Black.copy(alpha = 0.6f))
+}
+
+private fun DrawScope.drawFinding(projection: EditorProjection, rect: PixelRect, focused: Boolean) {
+	val (offset, size) = viewportRect(projection, rect)
+	val grow = if (focused) 5.dp.toPx() else 2.dp.toPx()
+	val width = if (focused) 3.dp.toPx() else 1.5.dp.toPx()
+	val at = Offset(offset.x - grow, offset.y - grow)
+	val frame = Size(size.width + 2 * grow, size.height + 2 * grow)
+	val corner = CornerRadius(6.dp.toPx())
+	drawRoundRect(Color.Black, at, frame, corner, style = Stroke(width * 2))
+	drawRoundRect(Color.White, at, frame, corner, style = Stroke(width))
+}
+
+/** A round lens that shows [scene] at twice its size around [finger], above the finger or beside it near the top. */
+private fun DrawScope.drawMagnifier(finger: Offset, scene: DrawScope.() -> Unit) {
+	val radius = 56.dp.toPx()
+	val gap = 104.dp.toPx()
+	val above = finger.y - gap - radius >= 0f
+	val x = when {
+		above -> finger.x
+		finger.x > size.width / 2 -> finger.x - gap
+		else -> finger.x + gap
+	}
+	val center = Offset(x.coerceIn(radius, (size.width - radius).coerceAtLeast(radius)), (if (above) finger.y - gap else finger.y).coerceAtLeast(radius))
+	val lens = Path().apply { addOval(Rect(center, radius)) }
+	drawCircle(Color.Black.copy(alpha = 0.3f), radius + 4.dp.toPx(), center)
+	clipPath(lens) {
+		drawCircle(Color(0xFF808080), radius, center)
+		withTransform({
+			translate(center.x - finger.x, center.y - finger.y)
+			scale(2f, 2f, pivot = finger)
+		}) { scene() }
+		val arm = 7.dp.toPx()
+		for ((color, width) in listOf(Color.White to 3.dp.toPx(), Color.Black to 1.dp.toPx())) {
+			drawLine(color, center - Offset(arm, 0f), center + Offset(arm, 0f), width)
+			drawLine(color, center - Offset(0f, arm), center + Offset(0f, arm), width)
+		}
+	}
+	drawCircle(Color.White, radius, center, style = Stroke(2.5.dp.toPx()))
 }
 
 /** A round trash target with a drawn bin. It grows and turns light when a cover is over it. */

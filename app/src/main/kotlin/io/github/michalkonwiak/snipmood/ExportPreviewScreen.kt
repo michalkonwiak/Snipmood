@@ -2,10 +2,8 @@ package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -33,6 +29,7 @@ import io.github.michalkonwiak.snipmood.ui.PrimaryButton
 import io.github.michalkonwiak.snipmood.ui.ScreenBar
 import io.github.michalkonwiak.snipmood.ui.TonalButton
 import io.github.michalkonwiak.snipmood.ui.Workspace
+import io.github.michalkonwiak.snipmood.ui.ZoomableImage
 
 /** The exported file itself, and where it can go. One message at a time: what to check, then how saving went. */
 @Composable
@@ -51,14 +48,11 @@ fun ExportPreviewScreen(
 		Workspace(
 			modifier = Modifier.weight(1f).fillMaxWidth(),
 			preview = { viewport ->
-				Box(viewport.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp), contentAlignment = Alignment.Center) {
-					Image(
-						bitmap = image,
-						contentDescription = stringResource(R.string.export_preview_image),
-						contentScale = ContentScale.Fit,
-						modifier = Modifier.fillMaxSize(),
-					)
-				}
+				ZoomableImage(
+					image,
+					stringResource(R.string.export_preview_image),
+					viewport.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow),
+				)
 			},
 			controls = { panel ->
 				Column(panel.verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

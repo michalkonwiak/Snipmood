@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -241,7 +242,7 @@ private fun Resume(thumbnail: Bitmap?, onResume: () -> Unit) {
 				Image(
 					thumbnail.asImageBitmap(),
 					stringResource(R.string.continue_editing_thumbnail),
-					Modifier.weight(1f, fill = false).heightIn(min = 120.dp, max = 340.dp).fillMaxHeight().align(Alignment.CenterHorizontally).clip(MaterialTheme.shapes.small),
+					Modifier.weight(1f, fill = false).heightIn(min = 120.dp, max = 360.dp).aspectRatio(thumbnail.width.toFloat() / thumbnail.height, matchHeightConstraintsFirst = true).align(Alignment.CenterHorizontally).clip(MaterialTheme.shapes.small),
 					contentScale = ContentScale.Fit,
 				)
 			}
@@ -270,6 +271,8 @@ private fun EditorScreen(
 	val pending = (state.detection as? DetectionRun.Completed)?.findings.orEmpty().filter { it.decision == UserDecision.Pending }
 	var findingIndex by rememberSaveable { mutableIntStateOf(0) }
 	var confirmClose by rememberSaveable { mutableStateOf(false) }
+	var confirmLeaveReview by rememberSaveable { mutableStateOf(false) }
+	val leaveReview = { if (pending.isEmpty()) editor.onCloseDetection() else confirmLeaveReview = true }
 	val focusedIndex = findingIndex.coerceAtMost((pending.size - 1).coerceAtLeast(0))
 	val scan = {
 		findingIndex = 0
@@ -281,7 +284,7 @@ private fun EditorScreen(
 	val close = { if (history != null && history.current.revision > 0) confirmClose = true else onClose() }
 	BackHandler(enabled = !reviewing && !exporting, onBack = close)
 	BackHandler(enabled = state.cropping) { editor.onCropping(false) }
-	BackHandler(enabled = reviewing, onBack = editor.onCloseDetection)
+	BackHandler(enabled = reviewing, onBack = leaveReview)
 	BackHandler(enabled = exporting, onBack = editor.onCancelExport)
 	BackHandler(enabled = state.rebuild != RebuildState.Closed, onBack = editor.onCloseRebuild)
 	if (state.rebuild != RebuildState.Closed) {
@@ -299,16 +302,34 @@ private fun EditorScreen(
 		return
 	}
 	if (confirmClose) {
-		CloseDialog(
-			onKeep = {
+		ChoiceDialog(
+			title = stringResource(R.string.close_title),
+			body = stringResource(R.string.close_body),
+			primary = stringResource(R.string.close_keep),
+			secondary = stringResource(R.string.close_discard),
+			onPrimary = {
 				confirmClose = false
 				onLeave()
 			},
-			onDiscard = {
+			onSecondary = {
 				confirmClose = false
 				onClose()
 			},
 			onDismiss = { confirmClose = false },
+		)
+	}
+	if (confirmLeaveReview && pending.isNotEmpty()) {
+		ChoiceDialog(
+			title = pluralStringResource(R.plurals.leave_review_title, pending.size, pending.size),
+			body = stringResource(R.string.leave_review_body),
+			primary = stringResource(R.string.leave_review_stay),
+			secondary = stringResource(R.string.leave_review_leave),
+			onPrimary = { confirmLeaveReview = false },
+			onSecondary = {
+				confirmLeaveReview = false
+				editor.onCloseDetection()
+			},
+			onDismiss = { confirmLeaveReview = false },
 		)
 	}
 	Column(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 8.dp)) {
@@ -317,7 +338,7 @@ private fun EditorScreen(
 				stringResource(R.string.smart_hide),
 				Icons.Close,
 				stringResource(if (running) R.string.cancel_export else R.string.smart_hide_done),
-				editor.onCloseDetection,
+				leaveReview,
 			)
 			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), { editor.onCropping(false) })
 			else -> Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -411,17 +432,17 @@ private fun TopAction(text: String, onClick: () -> Unit) = Button(
 	contentPadding = PaddingValues(horizontal = 20.dp),
 ) { Text(text, style = MaterialTheme.typography.titleSmall) }
 
-/** Closing an edited screenshot: keep it for later, throw it away, or stay. */
+/** A question with a safe answer and one that gives something up. Tapping outside changes nothing. */
 @Composable
-private fun CloseDialog(onKeep: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+internal fun ChoiceDialog(title: String, body: String, primary: String, secondary: String, onPrimary: () -> Unit, onSecondary: () -> Unit, onDismiss: () -> Unit) {
 	AlertDialog(
 		onDismissRequest = onDismiss,
-		title = { Text(stringResource(R.string.close_title)) },
-		text = { Text(stringResource(R.string.close_body)) },
+		title = { Text(title) },
+		text = { Text(body, style = MaterialTheme.typography.bodyLarge) },
 		confirmButton = {
 			Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-				PrimaryButton(stringResource(R.string.close_keep), onKeep, Modifier.fillMaxWidth())
-				TonalButton(stringResource(R.string.close_discard), onDiscard, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
+				PrimaryButton(primary, onPrimary, Modifier.fillMaxWidth())
+				TonalButton(secondary, onSecondary, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
 			}
 		},
 		shape = MaterialTheme.shapes.extraLarge,

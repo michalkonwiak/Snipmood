@@ -20,10 +20,10 @@
 	<string name="failure_document_unreadable">Nie udało się przywrócić tej edycji.</string>
 	<string name="failure_render_failed">Nie udało się utworzyć obrazu.</string>
 	<string name="first_run_title">Zanim zaczniesz</string>
-	<string name="first_run_local">Twoje zrzuty ekranu zostają na telefonie. Snipmood nie ma dostępu do internetu.</string>
-	<string name="first_run_cover">Zakryj wszystko, czego nie chcesz pokazywać. W zapisanym obrazie zakryte miejsca są jednolitym kolorem.</string>
-	<string name="first_run_check">Sprawdź obraz, zanim go opublikujesz. Snipmood może coś przeoczyć.</string>
-	<string name="first_run_consent">Ukrycie imienia nie zawsze wystarczy, żeby można było pokazać rozmowę. Najpierw zapytaj.</string>
+	<string name="first_run_local">Snipmood nie ma dostępu do internetu.</string>
+	<string name="first_run_cover">W zapisanym obrazie zakryte miejsca są jednolitym kolorem.</string>
+	<string name="first_run_check">Snipmood może coś przeoczyć.</string>
+	<string name="first_run_consent">Ukrycie imienia nie zawsze wystarczy, żeby pokazać rozmowę.</string>
 	<string name="first_run_done">Zaczynamy</string>
 	<string name="undo">Cofnij</string>
 	<string name="redo">Ponów</string>
@@ -73,9 +73,9 @@
 	<string name="background_grape">Gradient: winogrono</string>
 	<string name="style_caption">Podpis</string>
 	<string name="style_caption_count">%1$d/%2$d</string>
-	<string name="export_preview_title">Gotowe do udostępnienia</string>
+	<string name="export_preview_title">Sprawdź i udostępnij</string>
 	<string name="export_preview_image">Wyeksportowany obraz</string>
-	<string name="export_preview_note">Zakryte miejsca są w tym obrazie jednolitym kolorem.</string>
+	<string name="export_preview_note">To dokładnie ten plik. Przybliż i sprawdź brzegi zakryć.</string>
 	<string name="back_to_editing">Wróć</string>
 	<string name="view_export">Pokaż eksport</string>
 	<string name="cancel_export">Anuluj</string>
@@ -197,4 +197,18 @@
 	<string name="how_it_works_detail">Wprowadzenie i zasady prywatności</string>
 	<string name="version">Snipmood %1$s</string>
 	<string name="appearance_system">Systemowy</string>
+	<string name="first_run_local_title">Zostaje na telefonie</string>
+	<string name="first_run_cover_title">Zakrycia są pełne</string>
+	<string name="first_run_check_title">Sprawdź przed publikacją</string>
+	<string name="first_run_consent_title">Najpierw zapytaj</string>
+	<string name="action_select_cover">Zaznacz zakrycie %1$d z %2$d</string>
+	<string name="leave_review_body">Smart Hide możesz uruchomić ponownie w każdej chwili.</string>
+	<string name="leave_review_stay">Sprawdzaj dalej</string>
+	<string name="leave_review_leave">Zostaw odkryte</string>
+	<plurals name="leave_review_title">
+		<item quantity="one">%d miejsce zostanie odkryte</item>
+		<item quantity="few">%d miejsca zostaną odkryte</item>
+		<item quantity="many">%d miejsc zostanie odkrytych</item>
+		<item quantity="other">%d miejsca zostanie odkryte</item>
+	</plurals>
 </resources>

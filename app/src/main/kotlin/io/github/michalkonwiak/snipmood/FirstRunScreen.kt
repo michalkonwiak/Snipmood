@@ -51,10 +51,10 @@ private val tour = listOf(
 
 /** The four statements everyone sees before they start (FR-FR-1). */
 private val statements = listOf(
-	Icons.Phone to R.string.first_run_local,
-	Icons.Cover to R.string.first_run_cover,
-	Icons.Look to R.string.first_run_check,
-	Icons.Ask to R.string.first_run_consent,
+	Triple(Icons.Phone, R.string.first_run_local_title, R.string.first_run_local),
+	Triple(Icons.Cover, R.string.first_run_cover_title, R.string.first_run_cover),
+	Triple(Icons.Look, R.string.first_run_check_title, R.string.first_run_check),
+	Triple(Icons.Ask, R.string.first_run_consent_title, R.string.first_run_consent),
 )
 
 /**
@@ -110,16 +110,19 @@ private fun Statements() {
 		verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
 	) {
 		Text(stringResource(R.string.first_run_title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
-		for ((icon, text) in statements) Statement(icon, stringResource(text))
+		for ((icon, title, text) in statements) Statement(icon, stringResource(title), stringResource(text))
 	}
 }
 
 @Composable
-private fun Statement(icon: ImageVector, text: String) {
+private fun Statement(icon: ImageVector, title: String, text: String) {
 	Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
 		Box(Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape), contentAlignment = Alignment.Center) {
 			Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
 		}
-		Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+		Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+			Text(title, style = MaterialTheme.typography.titleLarge)
+			Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+		}
 	}
 }

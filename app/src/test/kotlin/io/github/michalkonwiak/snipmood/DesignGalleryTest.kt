@@ -4,10 +4,10 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.res.ResourcesCompat
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -55,6 +55,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "pl-w411dp-h891dp-xxhdpi")
+@OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
 class DesignGalleryTest {
 	@get:Rule
 	val compose = createComposeRule()
@@ -178,6 +179,30 @@ class DesignGalleryTest {
 	fun editorBeforeTheFirstCover() {
 		show(editor(covers = false), Appearance.LIGHT)
 		capture("EditorEmptyLight")
+	}
+
+	@Test
+	fun editorMagnifierWhileDrawing() {
+		show(editor(covers = false), Appearance.LIGHT)
+		val canvas = compose.onNodeWithContentDescription("Zaimportowany zrzut ekranu")
+		canvas.performTouchInput {
+			down(percentOffset(0.3f, 0.56f))
+			moveTo(percentOffset(0.5f, 0.58f))
+			moveTo(percentOffset(0.68f, 0.6f))
+		}
+		capture("EditorMagnifierLight")
+		canvas.performTouchInput { up() }
+	}
+
+	private fun dialog(name: String, appearance: Appearance, content: @androidx.compose.runtime.Composable () -> Unit) {
+		compose.setContent { SnipmoodTheme(appearance) { content() } }
+		compose.waitForIdle()
+		com.github.takahirom.roborazzi.captureScreenRoboImage("src/test/snapshots/design/$name.png")
+	}
+
+	@Test
+	fun closeDialog() = dialog("DialogCloseLight", Appearance.LIGHT) {
+		ChoiceDialog("Zostawić ten zrzut?", "Możesz do niego wrócić ze strony głównej.", "Zachowaj na później", "Odrzuć", {}, {}, {})
 	}
 
 	@Test

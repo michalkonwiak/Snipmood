@@ -21,10 +21,10 @@
 	<string name="failure_document_unreadable">This edit couldn\'t be restored.</string>
 	<string name="failure_render_failed">The image couldn\'t be created.</string>
 	<string name="first_run_title">Before you start</string>
-	<string name="first_run_local">Your screenshots stay on your phone. Snipmood has no internet access.</string>
-	<string name="first_run_cover">Cover anything you don\'t want to share. Covered areas become solid color in the saved image.</string>
-	<string name="first_run_check">Check before you post. Snipmood can miss things.</string>
-	<string name="first_run_consent">Hiding a name doesn\'t always make a chat OK to share. Ask first.</string>
+	<string name="first_run_local">Snipmood has no internet access.</string>
+	<string name="first_run_cover">Covered areas become solid color in the saved image.</string>
+	<string name="first_run_check">Snipmood can miss things.</string>
+	<string name="first_run_consent">Hiding a name doesn\'t always make a chat OK to share.</string>
 	<string name="first_run_done">Get started</string>
 	<string name="undo">Undo</string>
 	<string name="redo">Redo</string>
@@ -72,9 +72,9 @@
 	<string name="background_grape">Grape gradient</string>
 	<string name="style_caption">Caption</string>
 	<string name="style_caption_count">%1$d/%2$d</string>
-	<string name="export_preview_title">Ready to share</string>
+	<string name="export_preview_title">Check and share</string>
 	<string name="export_preview_image">Exported image</string>
-	<string name="export_preview_note">Covered areas are solid color in this image.</string>
+	<string name="export_preview_note">This is the exact file. Zoom in to check the edges of your covers.</string>
 	<string name="back_to_editing">Back</string>
 	<string name="view_export">View export</string>
 	<string name="cancel_export">Cancel</string>
@@ -199,4 +199,16 @@
 	<string name="how_it_works_detail">The introduction and the privacy rules</string>
 	<string name="version">Snipmood %1$s</string>
 	<string name="appearance_system">System</string>
+	<string name="first_run_local_title">It stays on your phone</string>
+	<string name="first_run_cover_title">Covers are solid</string>
+	<string name="first_run_check_title">Check before you post</string>
+	<string name="first_run_consent_title">Ask first</string>
+	<string name="action_select_cover">Select cover %1$d of %2$d</string>
+	<string name="leave_review_body">You can run Smart Hide again at any time.</string>
+	<string name="leave_review_stay">Keep reviewing</string>
+	<string name="leave_review_leave">Leave uncovered</string>
+	<plurals name="leave_review_title">
+		<item quantity="one">%d suggestion stays uncovered</item>
+		<item quantity="other">%d suggestions stay uncovered</item>
+	</plurals>
 </resources>

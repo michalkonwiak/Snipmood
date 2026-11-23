@@ -45,7 +45,7 @@ class FirstRunTest {
 	fun shownOnFirstLaunchOnly() {
 		ActivityScenario.launch(MainActivity::class.java).use {
 			skipToStatements()
-			compose.onNodeWithText("Your screenshots stay on your phone. Snipmood has no internet access.").assertIsDisplayed()
+			compose.onNodeWithText("Snipmood has no internet access.").assertIsDisplayed()
 			compose.onNodeWithText("Get started").assertIsDisplayed().performClick()
 			compose.onNodeWithText("Pick a screenshot").assertIsDisplayed()
 		}
@@ -92,7 +92,7 @@ class FirstRunTest {
 			compose.onNodeWithContentDescription("Settings").performClick()
 			compose.onNodeWithText("How Snipmood works").performScrollTo().performClick()
 			skipToStatements()
-			compose.onNodeWithText("Check before you post. Snipmood can miss things.").performScrollTo().assertIsDisplayed()
+			compose.onNodeWithText("Snipmood can miss things.").performScrollTo().assertIsDisplayed()
 		}
 	}
 
@@ -106,7 +106,7 @@ class FirstRunTest {
 			waitForText("Or keep only the words")
 			compose.onNodeWithText("Next").performClick()
 			waitForText("Get started")
-			for (statement in listOf("Your screenshots stay on your phone.", "Cover anything you don't want to share.", "Snipmood can miss things.", "Ask first.")) {
+			for (statement in listOf("Snipmood has no internet access.", "Covered areas become solid color in the saved image.", "Snipmood can miss things.", "Ask first")) {
 				compose.onNodeWithText(statement, substring = true).performScrollTo().assertIsDisplayed()
 			}
 			compose.onNodeWithText("Get started").performClick()

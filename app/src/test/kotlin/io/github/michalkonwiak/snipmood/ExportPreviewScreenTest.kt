@@ -43,7 +43,7 @@ class ExportPreviewScreenTest {
 			}
 		}
 		compose.onNodeWithContentDescription("Exported image").assertExists()
-		compose.onNodeWithText("Covered areas are solid color in this image.").assertExists()
+		compose.onNodeWithText("This is the exact file. Zoom in to check the edges of your covers.").assertExists()
 		compose.onRoot().captureRoboImage("src/test/snapshots/ExportPreview.png")
 		compose.onNodeWithText("Share").performClick()
 		compose.onNodeWithText("Save").performClick()

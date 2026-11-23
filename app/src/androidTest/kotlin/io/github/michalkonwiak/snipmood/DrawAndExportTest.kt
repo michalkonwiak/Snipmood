@@ -238,7 +238,7 @@ class DrawAndExportTest {
 	fun exportOpensThePreviewAndAnEditMakesItStale() {
 		openWhiteScreenshot {
 			export()
-			compose.onNodeWithText("Covered areas are solid color in this image.").assertExists()
+			compose.onNodeWithText("This is the exact file. Zoom in to check the edges of your covers.").assertExists()
 			compose.onNodeWithContentDescription("Exported image").assertExists()
 			compose.onNodeWithContentDescription("Back").performClick()
 			compose.onNodeWithText("View export").assertExists()

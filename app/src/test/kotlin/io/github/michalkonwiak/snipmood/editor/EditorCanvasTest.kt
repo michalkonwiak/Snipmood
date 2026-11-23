@@ -260,7 +260,7 @@ class EditorCanvasTest {
 	fun moveActionsAppearOnlyWithASelection() {
 		show(selected = null)
 		val labels = node().fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
-		assertEquals(listOf("Add cover"), labels)
+		assertEquals(listOf("Add cover", "Select cover 1 of 1"), labels)
 	}
 }
 
