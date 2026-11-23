@@ -26,6 +26,7 @@ import io.github.michalkonwiak.snipmood.ui.ScreenBar
 import io.github.michalkonwiak.snipmood.ui.Segmented
 import io.github.michalkonwiak.snipmood.ui.TonalButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +46,7 @@ import io.github.michalkonwiak.snipmood.core.RuleKind
 sealed interface IdentityState {
 	data object Closed : IdentityState
 	data object Loading : IdentityState
-	data class Ready(val rules: List<PrivacyRule>) : IdentityState
+	data class Ready(val rules: List<PrivacyRule>, val saveFailed: Boolean = false) : IdentityState
 	data class Updating(val rules: List<PrivacyRule>) : IdentityState
 	data object Failed : IdentityState
 }
@@ -69,18 +70,32 @@ internal fun IdentityScreen(state: IdentityState, actions: IdentityActions) {
 				Text(stringResource(R.string.identity_unavailable), Modifier.padding(top = 16.dp))
 				TextButton(onClick = actions.open) { Text(stringResource(R.string.smart_hide_retry)) }
 			}
-			is IdentityState.Ready -> RuleEditor(state.rules, enabled = true, actions)
-			is IdentityState.Updating -> RuleEditor(state.rules, enabled = false, actions)
+			// One call, so what is being typed survives the save.
+			is IdentityState.Ready, is IdentityState.Updating -> RuleEditor(state, actions)
 		}
 	}
 }
 
 @Composable
-private fun RuleEditor(rules: List<PrivacyRule>, enabled: Boolean, actions: IdentityActions) {
+private fun RuleEditor(state: IdentityState, actions: IdentityActions) {
+	val ready = state as? IdentityState.Ready
+	val enabled = ready != null
+	val rules = ready?.rules ?: (state as? IdentityState.Updating)?.rules.orEmpty()
 	var kind by remember { mutableStateOf(RuleKind.EXACT_TEXT) }
 	var draft by remember { mutableStateOf("") }
 	var editing by remember { mutableStateOf<RuleId?>(null) }
 	var invalid by remember { mutableStateOf(false) }
+	var submitted by remember { mutableStateOf(false) }
+	// The form is cleared when the rule is stored, not when the button is tapped.
+	LaunchedEffect(state) {
+		if (submitted && ready != null) {
+			submitted = false
+			if (!ready.saveFailed) {
+				draft = ""
+				editing = null
+			}
+		}
+	}
 	val list = rememberLazyListState()
 	val scope = rememberCoroutineScope()
 	LazyColumn(state = list, modifier = Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -104,14 +119,13 @@ private fun RuleEditor(rules: List<PrivacyRule>, enabled: Boolean, actions: Iden
 					isError = invalid,
 					enabled = enabled,
 				)
+				if (ready?.saveFailed == true) Notice(Icons.Info, stringResource(R.string.identity_unavailable), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.error)
 				PrimaryButton(
-					stringResource(if (editing == null) R.string.identity_add else R.string.identity_save),
+					stringResource(if (!enabled) R.string.saving else if (editing == null) R.string.identity_add else R.string.identity_save),
 					onClick = {
+						submitted = true
 						invalid = !actions.save(editing, kind, draft)
-						if (!invalid) {
-							draft = ""
-							editing = null
-						}
+						if (invalid) submitted = false
 					},
 					enabled = enabled && draft.isNotBlank(),
 					modifier = Modifier.fillMaxWidth(),

@@ -95,6 +95,7 @@ import io.github.michalkonwiak.snipmood.core.contentMapping
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.RenderTarget
 import java.time.Duration
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import java.time.Instant
 import kotlin.math.ceil
@@ -327,7 +328,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			val now = mutableState.value
 			if ((now !is HomeState.Idle && now !is HomeState.Failed) || resumable(now) != id) return@launch
 			deleteInBackground(id)
-			mutableState.value = HomeState.Idle(resumable = null)
+			// What else Home has to say, such as a failed import, stays.
+			mutableState.value = if (now is HomeState.Failed) now.copy(resumable = null, thumbnail = null) else HomeState.Idle(resumable = null)
 		}
 	}
 
@@ -351,11 +353,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		val document = open.history?.current ?: return
 		detectionJob?.cancel()
 		val id = open.sessionId
-		mutableState.value = HomeState.Idle(resumable = id)
-		dropExpired()
 		viewModelScope.launch {
-			// From the edit in memory, not from the file: the last cover may still be on its way to disk, and what it hides
-			// must not show on Home.
+			// Home offers the edit only once its last change is stored. After the changes already on their way, in order.
+			val stored = !open.worthKeeping || SessionWrites.scope.async {
+				try {
+					store.writeDocument(id, DocumentCodec.encode(document))
+					true
+				} catch (_: IOException) {
+					false
+				}
+			}.await()
+			val current = mutableState.value as? HomeState.Open ?: return@launch
+			if (current.sessionId != id || current.history?.current != document) return@launch
+			if (!stored) {
+				mutableState.value = current.copy(exportFailure = FailureReason.StorageFull)
+				return@launch
+			}
+			mutableState.value = HomeState.Idle(resumable = id)
+			dropExpired()
+			// From the edit in memory, so the thumbnail never waits for or differs from the last cover.
 			val thumbnail = withContext(Dispatchers.Default) {
 				val full = open.previews.base
 				val scale = (THUMBNAIL_SIDE.toFloat() / maxOf(full.width, full.height)).coerceAtMost(1f)
@@ -494,6 +510,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun closeIdentity() {
+		// A change is always seen through, so a new check is known to use it.
+		if (mutableIdentity.value is IdentityState.Updating) return
 		identityJob?.cancel()
 		mutableIdentity.value = IdentityState.Closed
 	}
@@ -513,11 +531,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private fun loadIdentity(busy: IdentityState, operation: () -> List<PrivacyRule>) {
 		identityJob?.cancel()
 		mutableIdentity.value = busy
-		// Said as soon as the change starts, so leaving before it is written cannot hide it.
-		if (busy is IdentityState.Updating) updateOpen { it.copy(rulesChanged = it.detection is DetectionRun.Completed) }
 		identityJob = viewModelScope.launch {
 			val rules = readIdentity(operation)
-			mutableIdentity.value = if (rules == null) IdentityState.Failed else IdentityState.Ready(rules)
+			mutableIdentity.value = when {
+				rules != null -> IdentityState.Ready(rules)
+				// A change that failed leaves the rules and what was typed as they were.
+				busy is IdentityState.Updating -> IdentityState.Ready(busy.rules, saveFailed = true)
+				else -> IdentityState.Failed
+			}
+			if (rules != null && busy is IdentityState.Updating) updateOpen { it.copy(rulesChanged = it.detection is DetectionRun.Completed) }
 		}
 	}
 
@@ -941,7 +963,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 					when {
 						before is HomeState.Open -> before.copy(exportFailure = result.reason)
 						!replaces -> HomeState.Failed(result.reason)
-						else -> HomeState.Failed(result.reason, resumable(before), (before as? HomeState.Idle)?.thumbnail ?: (before as? HomeState.Failed)?.thumbnail)
+						else -> {
+							// An edit that expired while the import ran never comes back, not even for a moment.
+							val kept = resumable(before)?.takeIf { store.keptUntil(it).isAfter(Instant.now()) }
+							val thumbnail = (before as? HomeState.Idle)?.thumbnail ?: (before as? HomeState.Failed)?.thumbnail
+							HomeState.Failed(result.reason, kept, thumbnail.takeIf { kept != null })
+						}
 					}
 				}
 			}

@@ -6,9 +6,8 @@ fun QuarterTurn.sourceEdge(side: Handle): Handle {
 	return edges[(edges.indexOf(side) - ordinal + edges.size) % edges.size]
 }
 
-/** [rect] with one visible edge moved in or out by a step, or null when it cannot move further. */
-fun EditDocument.withEdgeMoved(rect: PixelRect, side: Handle, inward: Boolean): PixelRect? {
-	val step = (minOf(sourceSize.width, sourceSize.height) / 40).coerceAtLeast(1) * if (inward) 1 else -1
+/** [rect] with one visible edge moved [step] source pixels inward (outward when negative), or null when it cannot. */
+fun EditDocument.withEdgeMoved(rect: PixelRect, side: Handle, step: Int, minSide: Int): PixelRect? {
 	val edge = rotation.sourceEdge(side)
 	val moved = PixelRect.within(
 		sourceSize,
@@ -17,7 +16,7 @@ fun EditDocument.withEdgeMoved(rect: PixelRect, side: Handle, inward: Boolean): 
 		rect.right - if (edge == Handle.RIGHT) step else 0,
 		rect.bottom - if (edge == Handle.BOTTOM) step else 0,
 	) ?: return null
-	return moved.takeIf { it != rect && it.width >= EditDocument.MIN_CROP_SIDE && it.height >= EditDocument.MIN_CROP_SIDE }
+	return moved.takeIf { it != rect && it.width >= minSide && it.height >= minSide }
 }
 
 /** Where something is in the picture as the user sees it, in thirds: -1, 0, or 1 across and down. */

@@ -231,8 +231,8 @@
 	<string name="edge_bottom">Dół</string>
 	<string name="edge_left">Lewa</string>
 	<string name="edge_right">Prawa</string>
-	<string name="edge_in">Przytnij: %1$s</string>
-	<string name="edge_out">Poszerz: %1$s</string>
+	<string name="edge_in">%1$s: %2$d pikseli do środka</string>
+	<string name="edge_out">%1$s: %2$d pikseli na zewnątrz</string>
 	<string name="pan_left">Pokaż lewą stronę</string>
 	<string name="pan_right">Pokaż prawą stronę</string>
 	<string name="pan_up">Pokaż wyżej</string>
@@ -270,4 +270,7 @@
 	<string name="rebuild_change_speaker">Zmień, kto to napisał</string>
 	<string name="rebuild_type_here">Wiadomość</string>
 	<string name="rebuild_more">Opcje wiadomości</string>
+	<string name="edges_adjust">Dopasuj krawędzie</string>
+	<string name="edge_hint">W pikselach: plus przesuwa krawędź do środka, minus na zewnątrz.</string>
+	<string name="rebuild_removed">Wiadomość usunięta</string>
 </resources>

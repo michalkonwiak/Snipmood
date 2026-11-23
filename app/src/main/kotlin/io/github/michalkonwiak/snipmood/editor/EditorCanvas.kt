@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import io.github.michalkonwiak.snipmood.core.placeOf
 import io.github.michalkonwiak.snipmood.core.visibleHandles
-import io.github.michalkonwiak.snipmood.core.withEdgeMoved
 import io.github.michalkonwiak.snipmood.ui.IconAction
 import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.TonalButton
@@ -145,6 +144,7 @@ fun EditorCanvas(
 	marked: Set<FindingId> = emptySet(),
 	menu: Boolean = false,
 	onMenuClose: () -> Unit = {},
+	onEdges: () -> Unit = {},
 	covers: List<RedactionRegion> = if (dimOutsideSelection) emptyList() else document.redactions,
 ) {
 	val frame = editorFrame(document, template)
@@ -395,9 +395,6 @@ fun EditorCanvas(
 				CanvasChip(Icons.Fit, stringResource(R.string.zoom_fit)) { view()?.let { animateZoom(1f, it.middle()) } }
 			}
 		}
-		if (menu && dimOutsideSelection) {
-			document.redactions.firstOrNull()?.let { region -> CropMenu(document, region, onGesture, onMenuClose) }
-		}
 		if (menu && coverActions) {
 			CanvasMenu(
 				document = document,
@@ -408,6 +405,10 @@ fun EditorCanvas(
 				onPan = { x, y -> storedView = view()?.let { it.pannedBy(-x * it.viewport.width / 3f, -y * it.viewport.height / 3f) } },
 				fill = fill,
 				onGesture = onGesture,
+				onEdges = {
+					onMenuClose()
+					onEdges()
+				},
 				onDismiss = onMenuClose,
 			)
 		}
@@ -454,6 +455,7 @@ private fun CanvasMenu(
 	onPan: (Int, Int) -> Unit,
 	fill: OpaqueColor,
 	onGesture: (GestureResult) -> Unit,
+	onEdges: () -> Unit,
 	onDismiss: () -> Unit,
 ) {
 	ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, scrimColor = Color.Black.copy(alpha = 0.2f)) {
@@ -489,7 +491,7 @@ private fun CanvasMenu(
 						IconAction(icon, stringResource(nudge.label()), { document.nudged(region.rect, nudge)?.let { onGesture(GestureResult.Command(EditCommand.UpdateRegion(region.id, it))) } })
 					}
 				}
-				Column { EdgeRows(document, region, onGesture) }
+				TonalButton(stringResource(R.string.edges_adjust), onEdges, Modifier.fillMaxWidth(), icon = Icons.Frame)
 				TonalButton(
 					stringResource(R.string.delete_cover),
 					{ onGesture(GestureResult.Command(EditCommand.RemoveRegion(region.id))) },
@@ -507,33 +509,6 @@ private fun CanvasMenu(
 				Modifier.fillMaxWidth(),
 				icon = Icons.Plus,
 			)
-		}
-	}
-}
-
-/** The crop's four edges as buttons, named by the side of the screen they are on. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CropMenu(document: EditDocument, region: RedactionRegion, onGesture: (GestureResult) -> Unit, onDismiss: () -> Unit) {
-	ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, scrimColor = Color.Black.copy(alpha = 0.2f)) {
-		Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-			Text(stringResource(R.string.crop_edges), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
-			EdgeRows(document, region, onGesture)
-		}
-	}
-}
-
-/** One row per edge the user sees, to move it in or out. */
-@Composable
-private fun EdgeRows(document: EditDocument, region: RedactionRegion, onGesture: (GestureResult) -> Unit) {
-	for ((side, label) in listOf(Handle.TOP to R.string.edge_top, Handle.BOTTOM to R.string.edge_bottom, Handle.LEFT to R.string.edge_left, Handle.RIGHT to R.string.edge_right)) {
-		val name = stringResource(label)
-		Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-			Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-			for ((inward, icon, action) in listOf(Triple(true, Icons.Minus, R.string.edge_in), Triple(false, Icons.Plus, R.string.edge_out))) {
-				val moved = document.withEdgeMoved(region.rect, side, inward)
-				IconAction(icon, stringResource(action, name), { moved?.let { onGesture(GestureResult.Command(EditCommand.UpdateRegion(region.id, it))) } }, enabled = moved != null)
-			}
 		}
 	}
 }

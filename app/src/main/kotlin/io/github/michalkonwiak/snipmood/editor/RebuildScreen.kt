@@ -61,6 +61,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -320,6 +321,26 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 		onChange(Transcript(transcript.items.toMutableList().apply { add(index, message) }))
 		wanted = index
 	}
+	// The last removed message, offered back where it was.
+	var removed by remember { mutableStateOf<Pair<Int, TranscriptItem>?>(null) }
+	val undo: @Composable (Int) -> Unit = { place ->
+		removed?.takeIf { it.first == place }?.let { (_, item) ->
+			Row(
+				Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = 16.dp, end = 4.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				Text(stringResource(R.string.rebuild_removed), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+				TextButton(
+					onClick = {
+						removed = null
+						onChange(Transcript(transcript.items.toMutableList().apply { add(place.coerceAtMost(size), item) }))
+					},
+					modifier = Modifier.heightIn(min = 48.dp),
+				) { Text(stringResource(R.string.undo)) }
+			}
+		}
+	}
+	undo(0)
 	if (transcript.items.isEmpty()) {
 		Text(stringResource(R.string.rebuild_empty))
 		TonalButton(stringResource(R.string.rebuild_add_message), { add(0, null) }, Modifier.fillMaxWidth(), icon = Icons.Plus)
@@ -354,9 +375,18 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 					is TranscriptItem.Separator -> Text(stringResource(R.string.rebuild_separator), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 				}
 				BubbleMenu(
-					onAddAbove = { add(index, item) },
-					onAddBelow = { add(index + 1, item) },
-					onRemove = { replace(index, null) },
+					onAddAbove = {
+						removed = null
+						add(index, item)
+					},
+					onAddBelow = {
+						removed = null
+						add(index + 1, item)
+					},
+					onRemove = {
+						removed = index to item
+						replace(index, null)
+					},
 				)
 			}
 			val focus = remember { FocusRequester() }
@@ -385,6 +415,7 @@ private fun TranscriptItems(transcript: Transcript, options: RebuildOptions, spe
 				modifier = Modifier.focusRequester(focus),
 			)
 		}
+		undo(index + 1)
 	}
 }
 

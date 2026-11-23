@@ -212,6 +212,15 @@ class DesignGalleryTest {
 	}
 
 	@Test
+	fun editorAdjustingEdges() {
+		show(editor())
+		compose.onNodeWithContentDescription("Zakrycia i powiększenie").performSemanticsAction(SemanticsActions.OnClick)
+		compose.waitForIdle()
+		tap("Dopasuj krawędzie")
+		capture("EditorEdgesDark")
+	}
+
+	@Test
 	fun canvasMenu() {
 		show(editor(), Appearance.LIGHT)
 		compose.onNodeWithContentDescription("Zakrycia i powiększenie").performSemanticsAction(SemanticsActions.OnClick)

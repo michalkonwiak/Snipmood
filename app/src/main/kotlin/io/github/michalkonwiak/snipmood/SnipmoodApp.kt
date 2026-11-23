@@ -69,6 +69,8 @@ import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.pendingIn
 import io.github.michalkonwiak.snipmood.core.asCropEditing
+import io.github.michalkonwiak.snipmood.core.EditDocument
+import io.github.michalkonwiak.snipmood.editor.EdgePanel
 import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
@@ -308,6 +310,9 @@ private fun EditorScreen(
 	LaunchedEffect(reviewing) { if (!reviewing) batch = false }
 	var confirmClose by rememberSaveable { mutableStateOf(false) }
 	var canvasMenu by rememberSaveable { mutableStateOf(false) }
+	// The panel below shows edge buttons instead of the tools.
+	var edges by rememberSaveable { mutableStateOf(false) }
+	LaunchedEffect(state.selected, state.cropping) { if (state.selected == null && !state.cropping) edges = false }
 	val likely = pending.filter { it.confidence == DetectionConfidence.HIGH }
 	val batching = batch && reviewing && likely.isNotEmpty()
 	var confirmLeaveReview by rememberSaveable { mutableStateOf(false) }
@@ -324,6 +329,7 @@ private fun EditorScreen(
 	val close = { if (state.worthKeeping) confirmClose = true else onClose() }
 	BackHandler(enabled = !reviewing && !exporting, onBack = close)
 	BackHandler(enabled = state.cropping, onBack = editor.onCancelCrop)
+	BackHandler(enabled = edges && (state.cropping || state.selected != null)) { edges = false }
 	BackHandler(enabled = reviewing, onBack = leaveReview)
 	BackHandler(enabled = batching) { batch = false }
 	BackHandler(enabled = exporting, onBack = editor.onCancelExport)
@@ -388,7 +394,7 @@ private fun EditorScreen(
 				leaveReview,
 			)
 			state.cropping -> ScreenBar(stringResource(R.string.crop), Icons.Close, stringResource(R.string.crop_cancel), editor.onCancelCrop) {
-				IconAction(Icons.Adjust, stringResource(R.string.crop_edges), { canvasMenu = true })
+				IconAction(Icons.Adjust, stringResource(R.string.crop_edges), { edges = !edges })
 			}
 			else -> {
 				val tools: @Composable () -> Unit = {
@@ -475,6 +481,7 @@ private fun EditorScreen(
 						covers = document.redactions,
 						menu = canvasMenu,
 						onMenuClose = { canvasMenu = false },
+						onEdges = { edges = true },
 						focusedFinding = if (batching) null else pending.getOrNull(focusedIndex)?.id,
 						marked = if (batching) likely.map { it.id }.toSet() else emptySet(),
 					)
@@ -514,6 +521,18 @@ private fun EditorScreen(
 						{ batch = it },
 						state.rulesChanged,
 					)
+				} else if (edges && (state.cropping || state.selected != null)) {
+					val editing = if (state.cropping) document.asCropEditing() else document
+					editing.redactions.firstOrNull { state.cropping || it.id == state.selected }?.let { region ->
+						EdgePanel(
+							stringResource(if (state.cropping) R.string.crop_edges else R.string.edges_adjust),
+							editing,
+							region,
+							if (state.cropping) EditDocument.MIN_CROP_SIDE else 1,
+							editor.onGesture,
+							panel,
+						) { PrimaryButton(stringResource(R.string.crop_done), { edges = false }, Modifier.fillMaxWidth()) }
+					}
 				} else {
 					EditorToolbar(state, history, editor.copy(onScan = scan), panel)
 				}

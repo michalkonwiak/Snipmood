@@ -231,8 +231,8 @@
 	<string name="edge_bottom">Bottom</string>
 	<string name="edge_left">Left</string>
 	<string name="edge_right">Right</string>
-	<string name="edge_in">Move in: %1$s</string>
-	<string name="edge_out">Move out: %1$s</string>
+	<string name="edge_in">%1$s: %2$d pixels inward</string>
+	<string name="edge_out">%1$s: %2$d pixels outward</string>
 	<string name="pan_left">Show left</string>
 	<string name="pan_right">Show right</string>
 	<string name="pan_up">Show up</string>
@@ -268,4 +268,7 @@
 	<string name="rebuild_change_speaker">Change who said it</string>
 	<string name="rebuild_type_here">Message</string>
 	<string name="rebuild_more">Message options</string>
+	<string name="edges_adjust">Adjust edges</string>
+	<string name="edge_hint">Pixels: plus moves the edge inward, minus outward.</string>
+	<string name="rebuild_removed">Message removed</string>
 </resources>
