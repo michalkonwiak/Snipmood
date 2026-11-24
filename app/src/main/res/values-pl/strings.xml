@@ -296,4 +296,7 @@
 	<string name="smart_hide_last_skipped">Pominięto</string>
 	<string name="smart_hide_last_covered">Zakryto</string>
 	<string name="demo_rule">Z Twojej listy</string>
+	<string name="privacy">Prywatność</string>
+	<string name="hide_in_recents">Ukryj w ostatnich aplikacjach</string>
+	<string name="hide_in_recents_detail">Blokuje też zrzuty i udostępnianie ekranu w Snipmood.</string>
 </resources>

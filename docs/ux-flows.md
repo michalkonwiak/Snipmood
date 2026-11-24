@@ -11,7 +11,7 @@ This document describes the screens, flows, and states. A sketch in this file is
 | Editor | Image canvas with redaction tool, template bar, style panel, export button. |
 | Export preview | Full-size render of the output, with Save and Share. |
 | Failure | Message, diagnostic code, one recovery action. |
-| Settings | Language (the phone's language, English, or Polski), appearance (the phone's setting, light, or dark), My Identity, "Hide in recent apps", licenses, version. Opened from the icon at the top of Home. "Hide in recent apps" and the licenses screen are not built yet. |
+| Settings | Language (the phone's language, English, or Polski), appearance (the phone's setting, light, or dark), My Identity, "Hide in recent apps", licenses, version. Opened from the icon at the top of Home. The licenses screen is not built yet. |
 
 ## Primary flow
 

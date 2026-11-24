@@ -31,9 +31,16 @@ class AppSettings(context: Context) {
 		preferences.edit().putString(KEY_APPEARANCE, appearance.name).apply()
 	}
 
+	fun isHiddenInRecents(): Boolean = preferences.getBoolean(KEY_HIDE_IN_RECENTS, true)
+
+	fun setHiddenInRecents(hidden: Boolean) {
+		preferences.edit().putBoolean(KEY_HIDE_IN_RECENTS, hidden).apply()
+	}
+
 	private companion object {
 		const val KEY_FIRST_RUN_SEEN = "first_run_seen"
 		const val KEY_LAST_PRESET = "last_preset"
 		const val KEY_APPEARANCE = "appearance"
+		const val KEY_HIDE_IN_RECENTS = "hide_in_recents"
 	}
 }

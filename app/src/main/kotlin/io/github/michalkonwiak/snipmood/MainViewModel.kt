@@ -287,6 +287,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		mutableAppearance.value = appearance
 	}
 
+	private val mutableHiddenInRecents = MutableStateFlow(settings.isHiddenInRecents())
+	val hiddenInRecents: StateFlow<Boolean> = mutableHiddenInRecents.asStateFlow()
+
+	fun setHiddenInRecents(hidden: Boolean) {
+		settings.setHiddenInRecents(hidden)
+		mutableHiddenInRecents.value = hidden
+	}
+
 	private var exportJob: Job? = null
 	private var detectionJob: Job? = null
 	private val phoneRegions = listOf(Locale.getDefault().country, "PL").filter { it.isNotEmpty() }.distinct()

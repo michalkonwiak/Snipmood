@@ -292,4 +292,7 @@
 	<string name="smart_hide_last_skipped">Skipped</string>
 	<string name="smart_hide_last_covered">Covered</string>
 	<string name="demo_rule">From your list</string>
+	<string name="privacy">Privacy</string>
+	<string name="hide_in_recents">Hide in recent apps</string>
+	<string name="hide_in_recents_detail">Also blocks screenshots and screen sharing of Snipmood.</string>
 </resources>
