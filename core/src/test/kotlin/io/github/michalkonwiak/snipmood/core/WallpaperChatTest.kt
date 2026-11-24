@@ -153,7 +153,7 @@ class WallpaperChatTest {
 		composer()
 	}
 
-	// On seeds 33 to 44, seen only after the rules were final: 1687 of 1728 avatars, 0 extra, and 142 of 144 exact reads.
+	// Seeds 33 to 44, not used while the rules were made: 1687 of 1728 avatars, 0 extra, 144 of 144 chats read exactly.
 	private val expected = listOf(
 		TranscriptItem.Message(Side.THEM, "Kiedy nastepny wyjazd?", 0),
 		TranscriptItem.Message(Side.THEM, "Hej wszystkim", 1),

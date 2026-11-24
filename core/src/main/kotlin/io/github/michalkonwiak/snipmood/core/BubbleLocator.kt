@@ -23,7 +23,7 @@ object BubbleLocator {
 	private const val NEAR = 20
 
 	private const val SAME = 16
-	private const val EVEN = 0.55f
+	private const val EVEN = 0.4f
 	private const val ROWS = 7
 	private const val AGREE = 5
 	private const val EDGE_SPREAD = 0.015f

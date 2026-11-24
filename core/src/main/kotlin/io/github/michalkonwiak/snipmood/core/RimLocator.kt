@@ -24,6 +24,9 @@ object RimLocator {
 	private const val RADIAL = 0.85f
 	/** The rim of a photo beats circles inside the photo, which score about the same. */
 	private const val OUTER = 6f
+	/** Every second place is tried first. A circle next to one keeps most of its score. */
+	private const val COARSE = 2
+	private const val COARSE_LOSS = 0.25f
 	private const val RADIUS_STEP = 0.75f
 	private const val TOP = 0.11f
 	private const val BOTTOM = 0.91f
@@ -104,9 +107,15 @@ object RimLocator {
 		fun peaks(zone: Zone, radii: List<Float>, least: Float): List<Circle> {
 			val found = mutableListOf<Circle>()
 			for (r in radii) {
-				for (y in zone.top.toInt()..min(height - 1, zone.bottom.toInt())) for (x in max(0, zone.left.toInt())..min(width - 1, zone.right.toInt())) {
-					val score = score(x, y, r, least)
-					if (score >= least) found += Circle(x.toFloat(), y.toFloat(), r, score)
+				val rim = Rim(r, width)
+				val xs = max(rim.reach, zone.left.toInt())..min(width - 1 - rim.reach, zone.right.toInt())
+				val ys = max(rim.reach, zone.top.toInt())..min(height - 1 - rim.reach, zone.bottom.toInt())
+				for (y in ys step COARSE) for (x in xs step COARSE) {
+					if (score(y * width + x, rim, least - COARSE_LOSS) == 0f) continue
+					for (ny in max(ys.first, y - 1)..min(ys.last, y + 1)) for (nx in max(xs.first, x - 1)..min(xs.last, x + 1)) {
+						val score = score(ny * width + nx, rim, least)
+						if (score > 0f) found += Circle(nx.toFloat(), ny.toFloat(), r, score)
+					}
 				}
 			}
 			val kept = mutableListOf<Circle>()
@@ -116,25 +125,34 @@ object RimLocator {
 			return kept
 		}
 
-		/** The share of the rim with a strong edge across it, from 0 to 1. Stops early once [least] is out of reach. */
-		private fun score(x: Int, y: Int, r: Float, least: Float): Float {
+		/** The share of the rim with a strong edge across it, or 0 when it is under [least]. */
+		private fun score(center: Int, rim: Rim, least: Float): Float {
 			var sum = 0f
+			val needed = least * RAYS
 			for (k in 0 until RAYS) {
-				// Opposite sides first, so a place with no circle is given up quickly.
-				val ray = k * 19 % RAYS
+				val ray = rim.order[k]
 				var best = 0f
-				for (d in -1..1) {
-					val px = (x + (r + d) * COS[ray]).roundToInt()
-					val py = (y + (r + d) * SIN[ray]).roundToInt()
-					if (px < 1 || py < 1 || px >= width - 1 || py >= height - 1) continue
-					val i = py * width + px
+				for (d in 0..2) {
+					val i = center + rim.offsets[k * 3 + d]
 					val across = abs(gx[i] * COS[ray] + gy[i] * SIN[ray])
 					if (across > best && across > magnitude[i] * RADIAL) best = across
 				}
-				sum += min(best, STRONG_EDGE) / STRONG_EDGE
-				if (sum + (RAYS - 1 - k) < least * RAYS) return 0f
+				sum += if (best > STRONG_EDGE) 1f else best / STRONG_EDGE
+				if (sum + (RAYS - 1 - k) < needed) return 0f
 			}
 			return sum / RAYS
+		}
+
+		/** Where the rim of a circle lies in the pixel array, relative to its center, so a score is lookups only. */
+		private class Rim(r: Float, width: Int) {
+			/** Far apart rays first, so a place with no circle is given up quickly. */
+			val order = IntArray(RAYS) { it * 19 % RAYS }
+			val offsets = IntArray(RAYS * 3) { i ->
+				val ray = order[i / 3]
+				val d = i % 3 - 1
+				((r + d) * SIN[ray]).roundToInt() * width + ((r + d) * COS[ray]).roundToInt()
+			}
+			val reach = r.toInt() + 3
 		}
 
 		companion object {
