@@ -13,7 +13,7 @@ Stack: Kotlin and Jetpack Compose, modules `core`, `render`, and `app` ([ADR-000
 Every task must keep these true. A task that cannot must stop and be marked `BLOCKED` with the reason.
 
 1. No `INTERNET` or other network permission in any build ([ADR-0002](docs/adr/0002-offline-first-architecture.md)).
-2. No screenshot content, edit document, caption, or detection text leaves the device, appears in logs, or reaches the clipboard (INV-9).
+2. No screenshot content, edit document, caption, or detection text leaves the device, appears in logs, or reaches the clipboard (INV-9). The only exception is a flattened `ExportArtifact` that the user shares or saves themselves ([ADR-0010](docs/adr/0010-asking-for-help.md)).
 3. Share and save accept only a current `ExportArtifact` (INV-1, INV-5).
 4. Redactions are stored in source space and burned in before any scaling (INV-2, INV-3, [ADR-0003](docs/adr/0003-image-processing-pipeline.md)).
 5. Source files and exports follow the lifecycle in [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md) (INV-6).
@@ -1384,6 +1384,118 @@ The owner asked for a release-quality app before the M6 gates. These tasks close
 - References: [docs/ux-flows.md](docs/ux-flows.md), [ADR-0007](docs/adr/0007-neutral-rebuild.md), [docs/product.md](docs/product.md)
 - Evidence: 14 review rounds by GPT-6.2-sol: 6 (baseline), 7, 7.5, 7.8, 7.9, 7.9, 7.9, 8.0, 7.5, 7.8, 7.8, 7.9, 7.9, 7.9, then 8.0 in round 14. Round 7 (8.0) does not count because its prompt asked to weigh problems in proportion. Round 14 used the original scale, with the audience the owner had changed. Claude, who also wrote the design, rates it 8.4. Four of the five findings of round 14 were then fixed without another review. The fifth, zoom controls outside the canvas, was declined, because resizing the canvas during a gesture broke pinch zoom in SNIP-M10-004. Local verification of `bee2beb` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 53 tests, 0 failures. The race of a failed import with a running export is covered on the state functions in `RecoveryRulesTest`, not on a device. Not run on a physical phone.
 
+## M11: Pause and ask
+
+Help people who are pushed into a scam to pause and ask someone they trust, as decided in [ADR-0010](docs/adr/0010-asking-for-help.md). The steps run in order.
+
+### SNIP-M11-001: Direction and plan
+
+- Status: DONE
+- Priority: P0
+- Depends on: none
+- Objective: Record the accepted direction, its limits, and its tasks.
+- Value: Keeps the new goal from weakening the privacy rules.
+- Scope: ADR-0010, this milestone, and non-negotiable 2.
+- Out of scope: App code.
+- Modules: documentation
+- Guidance: The two analyses disagree on saved contacts in the pilot. The ADR keeps them, with calls and plain SMS only.
+- Acceptance criteria: The decision, the rejected options, and the stop conditions are written down.
+- Tests: `check-docs`.
+- Security and privacy: Names the user-directed export as the only exception to non-negotiable 2.
+- Done when: project DoD.
+- References: [ADR-0010](docs/adr/0010-asking-for-help.md)
+- Evidence: Documentation only. `uv run --project tools check-docs`: 0 problems. The emulator probe of an image handoff (`ACTION_SEND` with an `address` extra) opened Google Messages 20250311 with the number, text, and image filled in. It ran from `adb`, on one device, and nothing was sent.
+
+### SNIP-M11-002: Hide in recent apps
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M11-001
+- Objective: Keep the app's screens out of the recent apps list and screen capture unless the user allows them.
+- Value: An uncovered screenshot must not stay visible after the person switches apps.
+- Scope: `FLAG_SECURE` on the activity, on by default, with a switch in Settings.
+- Out of scope: A separate rule per screen.
+- Modules: `app`
+- Guidance: Set the flag before the first frame and whenever the setting changes.
+- Acceptance criteria: The flag is set on a clean install. The switch removes it at once, survives a restart, and sets it again.
+- Tests: Instrumented flow test, settings goldens, and a manual look at the recent apps list on `snip36`.
+- Security and privacy: Closes the open part of threat 10.
+- Done when: project DoD.
+- References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), [docs/privacy-security.md](docs/privacy-security.md)
+- Evidence: pending
+
+### SNIP-M11-003: One-time codes and account numbers in Smart Hide
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M11-001
+- Objective: Propose covers for one-time codes, account numbers, and card numbers.
+- Value: These are what an older person must not send on, and Smart Hide misses them.
+- Scope: `ONE_TIME_CODE`, `ACCOUNT_NUMBER`, and `CARD_NUMBER`, also when a message wraps them onto two lines.
+- Out of scope: Home addresses, names, PESEL, and passwords with letters.
+- Modules: `core`, `detect`, `app`
+- Guidance: Deterministic rules in `core`. A code needs a cue word next to it. Account and card numbers use their checksums.
+- Acceptance criteria: Polish and English examples match. Dates, times, amounts, postal codes, and order numbers do not. Nothing is covered without an answer from the user.
+- Tests: `TextMatchersTest` and `TextDetectorTest`.
+- Security and privacy: Synthetic numbers only. Matched text stays in memory.
+- Done when: project DoD.
+- References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: pending
+
+### SNIP-M11-004: A close person to call or ask
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M11-002
+- Objective: Let the person call someone they trust, or ask them to call, with one tap.
+- Value: Works during a phone scam and when no sign is found.
+- Scope: One encrypted contact, `ACTION_DIAL`, and `ACTION_SENDTO` with fixed text.
+- Out of scope: Images, the contacts permission, sending by itself, several people.
+- Modules: `core`, `app`
+- Guidance: Show the name and number before each handoff. Handle a device with no dialer or no messaging app.
+- Acceptance criteria: No new permission. The contact can be added, changed, and removed, and never from a check result.
+- Tests: Store, intent, and instrumented flow tests.
+- Security and privacy: No user text in logs. Excluded from backup.
+- Done when: project DoD.
+- References: [ADR-0010](docs/adr/0010-asking-for-help.md), [ADR-0006](docs/adr/0006-my-identity-storage.md)
+- Evidence: pending
+
+### SNIP-M11-005: Check a message
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M11-003, SNIP-M11-004
+- Objective: Explain known warning signs in a screenshot and offer help.
+- Value: Gives a reason to pause.
+- Scope: Four signs in Polish and English and the three results of ADR-0010.
+- Out of scope: Scores, language models, links to services, sending an image.
+- Modules: `core`, `detect`, `app`
+- Guidance: An empty result says that the check can miss scams.
+- Acceptance criteria: Every result offers help. No result looks like approval. Precision and recall on held-out synthetic messages are recorded by language and sign.
+- Tests: Rule tests, held-out evaluation, goldens, and an instrumented flow.
+- Security and privacy: Runs on the device. Text stays in memory.
+- Done when: project DoD.
+- References: [ADR-0010](docs/adr/0010-asking-for-help.md)
+- Evidence: pending
+
+### SNIP-M11-006: User test and the next step
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M11-005
+- Objective: Learn whether older people would use it, and decide about image sending and a simple home screen.
+- Value: Real use is the largest unknown.
+- Scope: A moderated test with 5 to 8 people on made-up messages, compared with simply calling family.
+- Out of scope: Building what the test suggests.
+- Modules: documentation
+- Guidance: The owner runs it, with consent as in [docs/legal-compliance.md](docs/legal-compliance.md).
+- Acceptance criteria: Starts before simulated payment, time to a safe action, and the reading of an empty result are recorded, with a decision.
+- Tests: Moderated test.
+- Security and privacy: No real messages.
+- Done when: project DoD.
+- References: [ADR-0010](docs/adr/0010-asking-for-help.md)
+- Evidence: pending
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1419,6 +1531,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-23 | The first run is an introduction that ends with the four statements (FR-FR-1 changed). The interface uses Atkinson Hyperlegible Next. | SNIP-M10-006 |
 | 2026-11-23 | Rebuild reads the screenshot as edited, after a review found it restored covered content. | [ADR-0007](docs/adr/0007-neutral-rebuild.md), SNIP-M10-006 |
 | 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
+| 2026-11-24 | Add M11: help people pause and ask someone they trust. Warning signs come after covering and calling, without a Senior mode at first. Non-negotiable 2 names the user-directed export as its only exception. | [ADR-0010](docs/adr/0010-asking-for-help.md) |
 
 ## Progress summary
 
@@ -1437,5 +1550,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
+| M11 | 6 | 1 | 0 | 0 | 5 |
 
-Next executable task: SNIP-M9-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M11-002, ahead of SNIP-M9-002 and SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
