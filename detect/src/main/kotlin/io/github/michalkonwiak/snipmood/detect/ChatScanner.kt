@@ -29,7 +29,7 @@ public class ChatScanner(context: Context) {
 			ChatLine(line.text, box, backgroundAround(source, box))
 		}
 		val pixels = IntArray(size.width * size.height).also { source.getPixels(it, 0, size.width, 0, 0, size.width, size.height) }
-		if (!BubbleLocator.hasWallpaper(pixels)) return read
+		if (!BubbleLocator.hasWallpaper(pixels, size.width, size.height)) return read
 		return read.zip(BubbleLocator.grounds(pixels, size.width, size.height, read)) { line, ground -> line.copy(ground = ground) }
 	}
 

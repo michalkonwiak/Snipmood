@@ -396,7 +396,8 @@ sealed interface TranscriptItem {
 
 data class Transcript(val items: List<TranscriptItem>)
 
-data class ChatLine(val text: String, val box: PixelRect, val background: OpaqueColor)
+data class ChatLine(val text: String, val box: PixelRect, val background: OpaqueColor, val ground: LineGround = LineGround.Unknown)
+sealed interface LineGround { Unknown; Page; Bubble(rect) } // known only over a wallpaper
 ```
 
 `ChatReader.read(lines, size)` turns OCR lines into a `Transcript`:
@@ -409,7 +410,7 @@ data class ChatLine(val text: String, val box: PixelRect, val background: Opaque
 
 Rebuild reads the screenshot with its crop, rotation, and covers applied, so covered content never reaches a reading. Layout is judged with covers filled in the page color.
 
-Before any reading is chosen, `ScreenClassifier.scores(lines, size, page, media)` scores the screenshot as `CHAT`, `POST`, `HOME`, or `TEXT` ([ADR-0008](docs/adr/0008-screen-kinds.md)). Any screenshot also reads as text: `DocumentReader.read(lines, size)` returns `TextBlock(text, heading)` values in reading order, with the status and navigation bands left out, lines of one size reflowed into paragraphs, and a change of size kept on its own line.
+Before any reading is chosen, `ScreenClassifier.scores(lines, size, page, media, avatars)` scores the screenshot as `CHAT`, `POST`, `HOME`, or `TEXT` ([ADR-0008](docs/adr/0008-screen-kinds.md)). Any screenshot also reads as text: `DocumentReader.read(lines, size)` returns `TextBlock(text, heading)` values in reading order, with the status and navigation bands left out, lines of one size reflowed into paragraphs, and a change of size kept on its own line.
 
 A feed post screenshot reads into a `FeedPost(media: PixelRect, caption: String)`. `MediaLocator.find(pixels, width, height)` finds the media region from pixels alone: the tallest band of rows that nearly all differ from the page color. `FeedReader.read(lines, media, size)` keeps the lines below the media that are not counters, comment links, times, or icon noise, joins them, and removes a leading word that also appears in the post header, which is the author's name.
 

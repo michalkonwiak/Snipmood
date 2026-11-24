@@ -19,6 +19,8 @@ import kotlin.math.sin
  */
 object RimLocator {
 	private const val ANALYSIS_WIDTH = 540
+	/** Taller than any phone. A taller image is several screens. */
+	private const val MAX_ASPECT = 2.6f
 	private const val RAYS = 48
 	private const val STRONG_EDGE = 16f
 	private const val RADIAL = 0.85f
@@ -39,27 +41,52 @@ object RimLocator {
 
 	internal data class Circle(val x: Float, val y: Float, val r: Float, val score: Float)
 
-	/** [argb] holds [width] by [height] pixels, row by row. */
+	/**
+	 * [argb] holds [width] by [height] pixels, row by row. A long scrolling capture is searched screen by screen, which
+	 * bounds the memory. An interrupted thread stops with [InterruptedException].
+	 */
 	fun find(argb: IntArray, width: Int, height: Int): List<PixelRect> {
 		require(argb.size == width * height) { "pixel count does not match the size" }
+		val part = (width * MAX_ASPECT).toInt().coerceAtLeast(1)
+		if (height <= part) return search(argb, width, 0, height, height)
+		val step = (part - width / 5).coerceAtLeast(1)
+		val found = mutableListOf<PixelRect>()
+		var top = 0
+		while (top < height) {
+			val bottom = minOf(height, top + part)
+			search(argb, width, top, bottom, height).forEach { rect ->
+				if (found.none { it.left < rect.right && rect.left < it.right && it.top < rect.bottom && rect.top < it.bottom }) found += rect
+			}
+			if (bottom == height) break
+			top += step
+		}
+		return found
+	}
+
+	private fun search(argb: IntArray, width: Int, top: Int, bottom: Int, height: Int): List<PixelRect> {
 		val factor = (width + ANALYSIS_WIDTH - 1) / ANALYSIS_WIDTH
-		val edges = Edges.of(argb, width, height, factor)
+		val edges = Edges.of(argb, width, top, bottom, factor)
 		if (edges.width < 100 || edges.height < 100) return emptyList()
+		// The header and the input field are left out where the screen has them: at its very top and bottom.
+		val screen = minOf(height, (width * MAX_ASPECT).toInt()) / factor
+		val from = if (top == 0) TOP * screen else 0f
+		val to = if (bottom == height) edges.height - (1 - BOTTOM) * screen else edges.height.toFloat()
 		val bounds = ImageSize(width, height)
-		return (gutter(edges) + receipts(edges) + header(edges)).mapNotNull { c ->
+		val circles = gutter(edges, from, to) + receipts(edges, from, to) + if (top == 0) header(edges, screen) else emptyList()
+		return circles.mapNotNull { c ->
 			fun at(value: Float) = (value * factor).roundToInt()
 			PixelRect.within(
 				bounds,
-				at(c.x - c.r).coerceAtLeast(0), at(c.y - c.r).coerceAtLeast(0),
-				at(c.x + c.r + 1).coerceAtMost(width), at(c.y + c.r + 1).coerceAtMost(height),
+				at(c.x - c.r).coerceAtLeast(0), (top + at(c.y - c.r)).coerceAtLeast(0),
+				at(c.x + c.r + 1).coerceAtMost(width), (top + at(c.y + c.r + 1)).coerceAtMost(height),
 			)
 		}
 	}
 
 	/** The avatars beside messages: at least two share a column and a size, or one is a nearly perfect circle. */
-	private fun gutter(edges: Edges): List<Circle> {
+	private fun gutter(edges: Edges, from: Float, to: Float): List<Circle> {
 		val w = edges.width
-		val zone = Zone(0.03f * w, 0.125f * w, TOP * edges.height, BOTTOM * edges.height)
+		val zone = Zone(0.03f * w, 0.125f * w, from, to)
 		val radii = radii(0.026f * w, 0.052f * w)
 		val peaks = edges.peaks(zone, radii, LIKELY)
 		val columns = peaks.map { seed -> peaks.filter { it.sharesColumn(seed, w) } }
@@ -75,9 +102,9 @@ object RimLocator {
 	private fun Circle.sharesColumn(other: Circle, w: Int) = abs(x - other.x) <= 0.012f * w && abs(r - other.r) <= 0.006f * w
 
 	/** Small avatars at the right edge. Others in the same row stand to the left, each close to the next. */
-	private fun receipts(edges: Edges): List<Circle> {
+	private fun receipts(edges: Edges, from: Float, to: Float): List<Circle> {
 		val w = edges.width
-		val peaks = edges.peaks(Zone(0.6f * w, 0.975f * w, TOP * edges.height, BOTTOM * edges.height), radii(0.015f * w, 0.026f * w), RECEIPT_IN_ROW)
+		val peaks = edges.peaks(Zone(0.6f * w, 0.975f * w, from, to), radii(0.015f * w, 0.026f * w), RECEIPT_IN_ROW)
 		val found = mutableListOf<Circle>()
 		for (anchor in peaks.filter { it.x >= 0.9f * w && it.score >= RECEIPT }) {
 			found += anchor
@@ -91,9 +118,9 @@ object RimLocator {
 		return found.distinct()
 	}
 
-	private fun header(edges: Edges): List<Circle> {
+	private fun header(edges: Edges, screen: Int): List<Circle> {
 		val w = edges.width
-		return edges.peaks(Zone(0.08f * w, 0.3f * w, 0.04f * edges.height, TOP * edges.height), radii(0.03f * w, 0.065f * w), LIKELY).take(1)
+		return edges.peaks(Zone(0.08f * w, 0.3f * w, 0.04f * screen, TOP * screen), radii(0.03f * w, 0.065f * w), LIKELY).take(1)
 	}
 
 	private fun radii(from: Float, to: Float): List<Float> = generateSequence(from) { it + RADIUS_STEP }.takeWhile { it <= to }.toList()
@@ -110,11 +137,14 @@ object RimLocator {
 				val rim = Rim(r, width)
 				val xs = max(rim.reach, zone.left.toInt())..min(width - 1 - rim.reach, zone.right.toInt())
 				val ys = max(rim.reach, zone.top.toInt())..min(height - 1 - rim.reach, zone.bottom.toInt())
-				for (y in ys step COARSE) for (x in xs step COARSE) {
-					if (score(y * width + x, rim, least - COARSE_LOSS) == 0f) continue
-					for (ny in max(ys.first, y - 1)..min(ys.last, y + 1)) for (nx in max(xs.first, x - 1)..min(xs.last, x + 1)) {
-						val score = score(ny * width + nx, rim, least)
-						if (score > 0f) found += Circle(nx.toFloat(), ny.toFloat(), r, score)
+				for (y in ys step COARSE) {
+					if (Thread.currentThread().isInterrupted) throw InterruptedException()
+					for (x in xs step COARSE) {
+						if (score(y * width + x, rim, least - COARSE_LOSS) == 0f) continue
+						for (ny in max(ys.first, y - 1)..min(ys.last, y + 1)) for (nx in max(xs.first, x - 1)..min(xs.last, x + 1)) {
+							val score = score(ny * width + nx, rim, least)
+							if (score > 0f) found += Circle(nx.toFloat(), ny.toFloat(), r, score)
+						}
 					}
 				}
 			}
@@ -156,16 +186,16 @@ object RimLocator {
 		}
 
 		companion object {
-			fun of(argb: IntArray, width: Int, height: Int, factor: Int): Edges {
+			fun of(argb: IntArray, width: Int, top: Int, bottom: Int, factor: Int): Edges {
 				val w = width / factor
-				val h = height / factor
+				val h = (bottom - top) / factor
 				val channels = Array(3) { FloatArray(w * h) }
 				for (y in 0 until h) for (x in 0 until w) {
 					var r = 0
 					var g = 0
 					var b = 0
 					for (dy in 0 until factor) for (dx in 0 until factor) {
-						val p = argb[(y * factor + dy) * width + x * factor + dx]
+						val p = argb[(top + y * factor + dy) * width + x * factor + dx]
 						r += p shr 16 and 0xFF
 						g += p shr 8 and 0xFF
 						b += p and 0xFF

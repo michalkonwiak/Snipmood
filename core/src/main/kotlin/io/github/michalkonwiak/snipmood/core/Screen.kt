@@ -66,8 +66,14 @@ object ScreenClassifier {
 		val left = bubbles.filterNot { BubbleLocator.isOutgoing(it, size.width) }
 		val right = bubbles - left.toSet()
 		if (bubbles.size < MIN_BUBBLES) return false
-		if (left.isNotEmpty() && right.isNotEmpty()) return true
-		if (right.isNotEmpty()) return false
+		// Badges on a picture or a map are few among the screen's lines and sit close together.
+		val spread = bubbles.maxOf { it.bottom } - bubbles.minOf { it.top }
+		val most = content.count { it.ground is LineGround.Bubble } >= content.size * MOST && spread >= size.height * SPREAD
+		if (left.isNotEmpty() && right.isNotEmpty()) return most
+		if (right.isNotEmpty()) {
+			val edge = right.maxOf { a -> right.count { abs(it.right - a.right) <= size.width * LANE } }
+			return most && edge >= MIN_BUBBLES && right.maxOf { it.width } - right.minOf { it.width } >= size.width * VARIED
+		}
 		val lane = left.maxOf { a -> left.count { abs(it.left - a.left) <= size.width * LANE } }
 		val varied = left.maxOf { it.width } - left.minOf { it.width } >= size.width * VARIED
 		if (lane < MIN_BUBBLES || !varied) return false
@@ -83,6 +89,8 @@ object ScreenClassifier {
 	private const val WALLPAPER_CHAT = 0.95f
 	private const val CARD = 0.85f
 	private const val MIN_BUBBLES = 3
+	private const val MOST = 0.4f
+	private const val SPREAD = 0.15f
 	private const val LANE = 0.025f
 	private const val VARIED = 0.12f
 

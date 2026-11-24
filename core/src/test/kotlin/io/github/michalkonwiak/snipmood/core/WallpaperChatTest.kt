@@ -12,6 +12,7 @@ import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -110,14 +111,14 @@ class WallpaperChatTest {
 				val s = colors.values.maxBy { it[0] }
 				ChatLine(value, box, OpaqueColor((255 shl 24) or (s[1] / s[0] shl 16) or (s[2] / s[0] shl 8) or s[3] / s[0]))
 			}
-			if (!BubbleLocator.hasWallpaper(px)) return read
+			if (!BubbleLocator.hasWallpaper(px, width, height)) return read
 			return read.zip(BubbleLocator.grounds(px, width, height, read)) { line, ground -> line.copy(ground = ground) }
 		}
 
 		fun kind(): ScreenKind {
 			val px = pixels()
 			val size = ImageSize(width, height)
-			val avatars = if (BubbleLocator.hasWallpaper(px)) RimLocator.find(px, width, height) else emptyList()
+			val avatars = if (BubbleLocator.hasWallpaper(px, width, height)) RimLocator.find(px, width, height) else emptyList()
 			return ScreenClassifier.classify(lines(), size, OpaqueColor(Pixels.pageColor(px)), MediaLocator.find(px, width, height), avatars = avatars)
 		}
 	}
@@ -153,7 +154,7 @@ class WallpaperChatTest {
 		composer()
 	}
 
-	// Seeds 33 to 44, not used while the rules were made: 1687 of 1728 avatars, 0 extra, 144 of 144 chats read exactly.
+	// Seeds 45 to 54, not used while the rules were made: 1416 of 1440 avatars, 0 extra, 120 of 120 chats read exactly.
 	private val expected = listOf(
 		TranscriptItem.Message(Side.THEM, "Kiedy nastepny wyjazd?", 0),
 		TranscriptItem.Message(Side.THEM, "Hej wszystkim", 1),
@@ -264,6 +265,58 @@ class WallpaperChatTest {
 			bubble(listOf("ok"), u(0.7f))
 		}
 		assertEquals(3, ChatReader.read(screen.lines(), ImageSize(1080, 2400)).items.size)
+	}
+
+	@Test
+	fun `a flat chat with a large picture has no wallpaper`() {
+		val screen = Screen(1080, 2400, 4, true).apply {
+			g.color = Color.BLACK
+			g.fillRect(0, 0, width, height)
+			g.paint = GradientPaint(0f, 0f, Color.RED, 0f, height.toFloat(), Color.CYAN)
+			g.fillRect(u(0.13f), u(0.3f), u(0.8f), u(1.4f))
+			bubble(listOf("Czesc"), u(1.75f))
+		}
+		assertTrue(screen.lines().all { it.ground == LineGround.Unknown })
+	}
+
+	@Test
+	fun `three messages in a row lose nothing to the words of a reply`() {
+		val screen = Screen(1080, 2400, 2, true).apply {
+			wallpaper(true)
+			bubble(listOf("Ola replied to me"), u(0.5f))
+			bubble(listOf("I sent the payment"), u(0.64f), color = Color(30, 32, 38))
+			bubble(listOf("It was returned"), u(0.755f))
+		}
+		assertEquals(3, ChatReader.read(screen.lines(), ImageSize(1080, 2400)).items.size)
+	}
+
+	@Test
+	fun `a single incoming bubble among outgoing ones is kept`() {
+		for (seed in 1..6) {
+			val screen = Screen(1080, 2400, seed, true).apply {
+				wallpaper(true)
+				bubble(listOf("Gdzie jestes"), u(0.5f))
+				bubble(listOf("Juz jade"), u(0.7f), mine = true, color = Color(0, 90, 200))
+				bubble(listOf("Bede za chwile"), u(0.9f), mine = true, color = Color(0, 90, 200))
+			}
+			val items = ChatReader.read(screen.lines(), ImageSize(1080, 2400)).items.map { (it as TranscriptItem.Message).side to it.text }
+			assertEquals(listOf(Side.THEM to "Gdzie jestes", Side.ME to "Juz jade", Side.ME to "Bede za chwile"), items, "$seed")
+		}
+	}
+
+	@Test
+	fun `a long capture is searched to its end and an interrupted search stops`() {
+		val screen = Screen(540, 4000, 1, true).apply {
+			wallpaper(true)
+			for (y in 300..3700 step 170) avatar(u(0.066f), y, u(0.036f))
+		}
+		val px = screen.pixels()
+		val found = RimLocator.find(px, 540, 4000)
+		val missed = screen.avatars.filter { avatar -> found.none { covers(it, avatar) } }
+		assertTrue(missed.size <= 1, "$missed")
+		Thread.currentThread().interrupt()
+		assertThrows(InterruptedException::class.java) { RimLocator.find(px, 540, 4000) }
+		Thread.interrupted()
 	}
 
 	@Test

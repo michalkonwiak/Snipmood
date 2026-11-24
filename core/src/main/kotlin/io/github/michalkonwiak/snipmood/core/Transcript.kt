@@ -129,6 +129,8 @@ object ChatReader {
 					}
 					nameAbove(content, index, end, size) -> speak(text)
 					placementOf(line, size) == null -> items += TranscriptItem.Separator(text)
+					// Better a stray line the user can remove than a message lost without a trace.
+					else -> placementOf(line, size)?.let { items += TranscriptItem.Message(it, text, if (it == Side.THEM) speaker else 0) }
 				}
 				index = end
 				continue
@@ -148,10 +150,13 @@ object ChatReader {
 
 	/** A reply note that wallpaper shapes enclose like a bubble: its words, and a quote with its answer right below. */
 	private fun isNote(content: List<ChatLine>, index: Int, size: ImageSize): Boolean {
-		if (!reply.matches(content[index].text)) return false
+		val ground = content[index].ground as? LineGround.Bubble ?: return false
+		// Wallpaper shapes were never taken for a bubble in the incoming lane, so words alone never drop one from it.
+		if (sideOf(ground.rect, size) == Side.THEM || !reply.matches(content[index].text)) return false
 		var next = index + 1
 		if (next < content.size && content[next].ground !is LineGround.Bubble && wraps(content[index], content[next], size)) next++
-		return quoteLength(content, next, size) > 0
+		val quote = content.getOrNull(next)?.ground as? LineGround.Bubble ?: return false
+		return sideOf(quote.rect, size) == Side.THEM && quoteLength(content, next, size) > 0
 	}
 
 	private fun sideOf(bubble: PixelRect, size: ImageSize): Side = if (BubbleLocator.isOutgoing(bubble, size.width)) Side.ME else Side.THEM

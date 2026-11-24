@@ -18,7 +18,7 @@ sealed interface LineGround {
  * sides. Text on a wallpaper has neither, whether the wallpaper is busy or a smooth gradient.
  */
 object BubbleLocator {
-	/** A screen where less than this share of pixels is near the page color has a wallpaper or a photo. */
+	/** With less than this share of the sides near one color, the screen has a wallpaper. */
 	private const val FLAT = 0.5f
 	private const val NEAR = 20
 
@@ -34,15 +34,19 @@ object BubbleLocator {
 	private const val TWIN = 10
 	private const val MAX_PADDING = 0.09f
 
-	fun hasWallpaper(argb: IntArray): Boolean {
-		val page = Pixels.pageColor(argb)
-		var near = 0
-		var count = 0
-		for (i in argb.indices step 3) {
-			count++
-			if (distance(argb[i], page) <= NEAR) near++
+	/**
+	 * A page shows its color along both sides of the screen, whatever the pictures and bubbles between them. A wallpaper
+	 * reaches the sides. Covers rarely do, so they hardly change the answer.
+	 */
+	fun hasWallpaper(argb: IntArray, width: Int, height: Int): Boolean {
+		require(argb.size == width * height) { "pixel count does not match the size" }
+		val side = width / 100
+		val sides = IntArray((height - height / 5).coerceAtLeast(1) * 2) { i ->
+			val y = (height / 10 + i / 2).coerceAtMost(height - 1)
+			argb[y * width + if (i % 2 == 0) side else width - 1 - side]
 		}
-		return near < count * FLAT
+		val page = Pixels.pageColor(sides)
+		return sides.count { distance(it, page) <= NEAR } < sides.size * FLAT
 	}
 
 	/** The ground of each line, in the order of [lines]. */
@@ -55,14 +59,14 @@ object BubbleLocator {
 		fun lane(seed: Int): List<Int> = incoming.filter { i ->
 			abs(rects[i]!!.left - rects[seed]!!.left) <= width * LANE && abs(lines[i].box.left - lines[seed].box.left) <= width * SAME_TEXT
 		}
-		val lane = incoming.map(::lane).maxByOrNull { it.size }?.takeIf { it.size >= 2 }.orEmpty().toSet()
+		val lane = incoming.map(::lane).maxByOrNull { it.size }.orEmpty().toSet().takeIf { it.size >= 2 }.orEmpty()
 		// Apps pad the text alike on both sides of the conversation. An emoji at the end hides the right padding.
 		val padding = lane.map { lines[it].box.left - rects[it]!!.left }.sorted().let { it.getOrNull(it.size / 2) }
 		fun padded(i: Int, rect: PixelRect): Boolean {
 			val left = lines[i].box.left - rect.left
 			return abs(left - (rect.right - lines[i].box.right)) <= width * LANE || padding != null && abs(left - padding) <= width * LANE
 		}
-		val kept = rects.mapIndexed { i, rect -> rect?.takeIf { i in lane || isOutgoing(it, width) && padded(i, it) } }
+		val kept = rects.mapIndexed { i, rect -> rect?.takeIf { i in lane || (isOutgoing(it, width) || lane.isEmpty()) && padded(i, it) } }
 		return lines.mapIndexed { index, line ->
 			val rect = kept[index] ?: merged(argb, width, height, line, lines, kept)
 			if (rect != null) LineGround.Bubble(rect) else LineGround.Page
