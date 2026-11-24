@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import com.github.takahirom.roborazzi.captureRoboImage
-import io.github.michalkonwiak.snipmood.render.RebuildOptions
 import io.github.michalkonwiak.snipmood.settings.AppLanguage
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.settings.Languages
@@ -45,14 +44,6 @@ class LanguageTest {
 		assertEquals("Cover it before you send it.", context.getString(R.string.home_title))
 		assertEquals("Zakryj, zanim wyślesz.", Languages.localized(context, "pl").getString(R.string.home_title))
 		assertEquals("Cover it before you send it.", Languages.localized(context, "en").getString(R.string.home_title))
-	}
-
-	@Test
-	fun anonymousNamesUseTheInterfaceLanguage() {
-		val options = RebuildOptions(person = "Osoba")
-		assertEquals("Osoba A", options.nameOf(0))
-		assertEquals("Osoba C", options.nameOf(2))
-		assertEquals("Person B", RebuildOptions().nameOf(1))
 	}
 
 	@Test

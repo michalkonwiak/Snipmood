@@ -1,6 +1,6 @@
 # ADR-0007: Rebuild screenshots as neutral layouts
 
-- Status: Accepted
+- Status: Superseded by [ADR-0011](0011-no-drawn-conversations.md)
 - Date: 2026-11-22
 
 ## Context
@@ -43,7 +43,7 @@ A rebuild removes everything the reader does not understand, which is the safe f
 
 ## Consequences
 
-- New `core` types `Transcript`, `TranscriptItem`, and `Side`, and a pure `ChatReader` that turns lines into a transcript. See [domain.md](../../domain.md#neutral-rebuild).
+- New `core` types `Transcript`, `TranscriptItem`, and `Side`, and a pure `ChatReader` that turns lines into a transcript. See domain.md at the time.
 - `render` gains a transcript renderer. `detect` gains a scanner that returns lines with their background colors.
 - `snipmood-synth` records the true messages of each synthetic chat, so the reader is measured against ground truth.
 

@@ -71,38 +71,14 @@ import io.github.michalkonwiak.snipmood.session.SessionStore
 import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import io.github.michalkonwiak.snipmood.settings.Appearance
-import io.github.michalkonwiak.snipmood.core.ChatReader
-import io.github.michalkonwiak.snipmood.core.LineGround
-import io.github.michalkonwiak.snipmood.core.RimLocator
-import io.github.michalkonwiak.snipmood.core.Transcript
-import io.github.michalkonwiak.snipmood.core.TranscriptItem
-import io.github.michalkonwiak.snipmood.detect.ChatScanner
-import io.github.michalkonwiak.snipmood.render.RebuildOptions
-import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
-import io.github.michalkonwiak.snipmood.importing.openGeneratedSession
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import io.github.michalkonwiak.snipmood.core.FeedReader
-import io.github.michalkonwiak.snipmood.core.MediaLocator
-import io.github.michalkonwiak.snipmood.render.PostCardRenderer
-import io.github.michalkonwiak.snipmood.core.DocumentReader
-import io.github.michalkonwiak.snipmood.core.Pixels
-import io.github.michalkonwiak.snipmood.core.ScreenClassifier
-import io.github.michalkonwiak.snipmood.core.ScreenKind
-import io.github.michalkonwiak.snipmood.core.TextBlock
-import io.github.michalkonwiak.snipmood.render.TextCardRenderer
 import io.github.michalkonwiak.snipmood.export.exportRegion
-import io.github.michalkonwiak.snipmood.render.RenderExecutor
 import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.core.shows
-import io.github.michalkonwiak.snipmood.core.contentMapping
-import io.github.michalkonwiak.snipmood.core.planRender
-import io.github.michalkonwiak.snipmood.core.RenderTarget
 import java.time.Duration
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import java.time.Instant
-import kotlin.math.ceil
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlinx.coroutines.runInterruptible
@@ -116,74 +92,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class SaveOutcome { SAVED_TO_GALLERY, SAVED_TO_FILE, FAILED }
-
-enum class RebuildMode { CHAT, POST, TEXT }
-
-/** A feed post being rebuilt: the media cut from the source and the caption the user can edit. */
-data class PostDraft(val media: Bitmap, val caption: String)
-
-/**
- * Where removed things go back to after something is inserted at [at]. Each place counts in the list as it was when the
- * thing was removed, so the insertion is carried from the latest removal back to the earliest.
- */
-internal fun shifted(places: List<Int>, at: Int): List<Int> {
-	var insertion = at
-	return places.asReversed().map { place ->
-		if (insertion <= place) {
-			place + 1
-		} else {
-			insertion += 1
-			place
-		}
-	}.asReversed()
-}
-
-/** Something removed while correcting a rebuild, and where it was. */
-sealed interface Removed {
-	data class FromChat(val index: Int, val item: TranscriptItem) : Removed
-
-	data class FromText(val index: Int, val block: TextBlock) : Removed
-}
-
-/** Rebuild mode (ADR-0007): read the chat, let the user review the transcript, then draw it as a neutral image. */
-sealed interface RebuildState {
-	data object Closed : RebuildState
-
-	data object Scanning : RebuildState
-
-	/**
-	 * Both readings are kept, so the user can switch between them: a chat with a large shared photo can look like a
-	 * post. [post] is null when the screenshot has no media region.
-	 */
-	data class Review(
-		val transcript: Transcript,
-		val post: PostDraft?,
-		val blocks: List<TextBlock>,
-		val mode: RebuildMode,
-		val options: RebuildOptions,
-		val preview: Bitmap? = null,
-		/** The user corrected something, so leaving would lose it. */
-		val edited: Boolean = false,
-		/** [preview] shows this very draft, not the one before the last change. */
-		val previewReady: Boolean = false,
-		/** Everything removed, the latest last, to bring back in any mode. */
-		val removed: List<Removed> = emptyList(),
-		/** What was read, before any correction. */
-		val read: Reading = Reading(transcript, blocks, post?.caption),
-	) : RebuildState {
-		/** The modes whose content differs from what was read. */
-		val corrected: List<RebuildMode>
-			get() = listOfNotNull(
-				RebuildMode.CHAT.takeIf { transcript != read.transcript },
-				RebuildMode.POST.takeIf { post?.caption != read.caption },
-				RebuildMode.TEXT.takeIf { blocks != read.blocks },
-			)
-	}
-
-	data class Reading(val transcript: Transcript, val blocks: List<TextBlock>, val caption: String?)
-
-	data object Failed : RebuildState
-}
 
 sealed interface HomeState {
 	data object Starting : HomeState
@@ -204,13 +112,10 @@ sealed interface HomeState {
 		val showingExport: Boolean = false,
 		val saveOutcome: SaveOutcome? = null,
 		val detection: DetectionRun = DetectionRun.NotRun,
-		val rebuild: RebuildState = RebuildState.Closed,
 		/** The history when cropping began, to go back to when the user leaves without finishing. */
 		val cropStart: EditHistory? = null,
 		/** A style being dragged or typed, shown but not yet part of the history. */
 		val styleDraft: Style? = null,
-		/** True for an image Rebuild drew: work worth keeping even before the first edit. */
-		val rebuilt: Boolean = false,
 		val keptUntil: Instant? = null,
 		val saving: Boolean = false,
 		/** "Keep for later" is storing the edit; nothing else changes it meanwhile. */
@@ -230,7 +135,7 @@ sealed interface HomeState {
 		}
 
 		/** Closing or replacing this would lose something. */
-		val worthKeeping: Boolean get() = rebuilt || styleDraft != null || (rebuild as? RebuildState.Review)?.edited == true || (underlying?.current?.revision ?: 0) > 0
+		val worthKeeping: Boolean get() = styleDraft != null || (underlying?.current?.revision ?: 0) > 0
 
 		/** The edit itself, also while it is being exported and cannot be changed. */
 		private val underlying: EditHistory? get() = history ?: (session as? SessionState.Exporting)?.editing?.history
@@ -666,168 +571,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
-	private var rebuildJob: Job? = null
-	private var rebuildPreviewJob: Job? = null
-
-	/** [person] is the word for an anonymous speaker in the interface language, such as "Person" or "Osoba". */
-	fun startRebuild(person: String = "Person") {
-		commitDraft()
-		val open = mutableState.value as? HomeState.Open ?: return
-		if (open.rebuild != RebuildState.Closed || open.detection != DetectionRun.NotRun) return
-		val source = store.sourceFile(open.sessionId)
-		val document = open.history?.current ?: return
-		mutableState.value = open.copy(rebuild = RebuildState.Scanning, selected = null, exportFailure = null)
-		rebuildJob = viewModelScope.launch {
-			val review = runInterruptible(Dispatchers.Default) {
-				when (val decoded = SourceDecoder.decode(source)) {
-					is DecodeResult.Decoded -> try {
-						read(asEdited(decoded.bitmap, document), document, person)
-					} catch (failure: InterruptedException) {
-						throw failure
-					} catch (_: Exception) {
-						null
-					}
-					is DecodeResult.Failed -> null
-				}
-			}
-			SafeLog.info(LogEvent.REBUILD_READ, review?.transcript?.items?.size?.toLong() ?: -1, if (review?.post != null) 1 else 0)
-			updateOpen { current ->
-				if (current.sessionId != open.sessionId || current.rebuild != RebuildState.Scanning) return@updateOpen current
-				current.copy(rebuild = review ?: RebuildState.Failed)
-			}
-			if (review != null) editRebuild { it }
-		}
-	}
-
-	/**
-	 * The pixels layout is judged by. A cover says nothing about the app behind it, so it is neither background nor photo:
-	 * the page color comes from the rest, and the covers are filled with it.
-	 */
-	private fun layoutPixels(bitmap: Bitmap, document: EditDocument): IntArray {
-		val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
-		val mapping = contentMapping(document.sourceSize, document.crop, document.rotation)
-		val covered = BooleanArray(pixels.size)
-		for (region in document.redactions) {
-			val r = mapping.toOutput(region.rect)
-			for (y in r.top.toInt().coerceAtLeast(0) until ceil(r.bottom).toInt().coerceAtMost(bitmap.height)) {
-				val from = r.left.toInt().coerceIn(0, bitmap.width)
-				val to = ceil(r.right).toInt().coerceIn(from, bitmap.width)
-				covered.fill(true, y * bitmap.width + from, y * bitmap.width + to)
-			}
-		}
-		var count = 0
-		val open = IntArray(pixels.size)
-		for (i in pixels.indices) if (!covered[i]) open[count++] = pixels[i]
-		if (count == 0 || count == pixels.size) return pixels
-		val page = Pixels.pageColor(open.copyOf(count))
-		for (i in pixels.indices) if (covered[i]) pixels[i] = page
-		return pixels
-	}
-
-	/** The screenshot as the user left it. Covered and cropped parts are gone before Rebuild reads a single pixel. */
-	private fun asEdited(source: Bitmap, document: EditDocument): Bitmap =
-		RenderExecutor.execute(planRender(document, RenderTarget.Preview(ImageSize(source.width, source.height), template = false)), source, captionTypeface)
-
-	/** Reads the screenshot both as a chat and, when it has a media region, as a feed post. */
-	private fun read(bitmap: Bitmap, document: EditDocument, person: String): RebuildState.Review {
-		val size = ImageSize(bitmap.width, bitmap.height)
-		val lines = ChatScanner(getApplication()).scan(bitmap)
-		val pixels = layoutPixels(bitmap, document)
-		val media = MediaLocator.find(pixels, bitmap.width, bitmap.height)
-			?.takeIf { it.width.toLong() * it.height >= size.width.toLong() * size.height * MIN_MEDIA_SHARE }
-		val post = media?.let { rect ->
-			PostDraft(Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height), FeedReader.read(lines, rect, size).caption)
-		}
-		val page = OpaqueColor(Pixels.pageColor(pixels))
-		val onWallpaper = lines.any { it.ground != LineGround.Unknown }
-		val avatars = if (onWallpaper) RimLocator.find(pixels, bitmap.width, bitmap.height) else emptyList()
-		val mode = when (ScreenClassifier.classify(lines, size, page, media, avatars = avatars)) {
-			ScreenKind.CHAT -> RebuildMode.CHAT
-			ScreenKind.POST -> if (post != null) RebuildMode.POST else RebuildMode.TEXT
-			ScreenKind.HOME, ScreenKind.TEXT -> RebuildMode.TEXT
-		}
-		return RebuildState.Review(ChatReader.read(lines, size), post, DocumentReader.read(lines, size), mode, RebuildOptions(person = person))
-	}
-
-	/** Applies a change to the review and redraws the preview in the background. */
-	fun editRebuild(change: (RebuildState.Review) -> RebuildState.Review) {
-		var changed: RebuildState.Review? = null
-		updateOpen { current ->
-			val review = current.rebuild as? RebuildState.Review ?: return@updateOpen current
-			val result = change(review).copy(preview = review.preview)
-			val next = (if (result == review) review else result.copy(edited = true)).copy(previewReady = false)
-			changed = next
-			current.copy(rebuild = next)
-		}
-		val review = changed ?: return
-		rebuildPreviewJob?.cancel()
-		rebuildPreviewJob = viewModelScope.launch {
-			val preview = withContext(Dispatchers.Default) { draw(review) }
-			updateOpen { current ->
-				val now = current.rebuild as? RebuildState.Review ?: return@updateOpen current
-				if (now.copy(preview = null) != review.copy(preview = null)) current else current.copy(rebuild = now.copy(preview = preview, previewReady = true))
-			}
-		}
-	}
-
-	private fun draw(review: RebuildState.Review): Bitmap {
-		val post = review.post
-		return when {
-			review.mode == RebuildMode.POST && post != null -> PostCardRenderer.render(post.media, post.caption, review.options, captionTypeface).bitmap
-			review.mode == RebuildMode.TEXT -> TextCardRenderer.render(review.blocks, review.options, captionTypeface).bitmap
-			else -> TranscriptRenderer.render(review.transcript, review.options, captionTypeface).bitmap
-		}
-	}
-
-	fun closeRebuild() {
-		rebuildJob?.cancel()
-		rebuildPreviewJob?.cancel()
-		updateOpen { it.copy(rebuild = RebuildState.Closed) }
-	}
-
-	/** Puts the last removed message or block back where it was and shows the reading it belongs to. */
-	fun undoRemoval() = editRebuild { review ->
-		val last = review.removed.lastOrNull() ?: return@editRebuild review
-		val rest = review.copy(removed = review.removed.dropLast(1))
-		when (last) {
-			is Removed.FromChat -> {
-				val items = review.transcript.items.toMutableList().apply { add(last.index.coerceAtMost(size), last.item) }
-				rest.copy(transcript = Transcript(items), mode = RebuildMode.CHAT)
-			}
-			is Removed.FromText -> rest.copy(blocks = review.blocks.toMutableList().apply { add(last.index.coerceAtMost(size), last.block) }, mode = RebuildMode.TEXT)
-		}
-	}
-
-	/** Adds a message at [index] and keeps removed ones able to go back to their own places. */
-	fun insertMessage(index: Int, message: TranscriptItem.Message) = editRebuild { review ->
-		val chat = review.removed.filterIsInstance<Removed.FromChat>()
-		val places = shifted(chat.map { it.index }, index).iterator()
-		review.copy(
-			transcript = Transcript(review.transcript.items.toMutableList().apply { add(index, message) }),
-			removed = review.removed.map { if (it is Removed.FromChat) it.copy(index = places.next()) else it },
-		)
-	}
-
-	/** Draws the reviewed transcript and opens it as a new session. The original session is deleted, as on import. */
-	fun applyRebuild() {
-		val open = mutableState.value as? HomeState.Open ?: return
-		val review = open.rebuild as? RebuildState.Review ?: return
-		val drawn = review.preview?.takeIf { review.previewReady } ?: return
-		if (review.mode == RebuildMode.CHAT && review.transcript.items.isEmpty()) return
-		if (review.mode == RebuildMode.TEXT && review.blocks.none { it.text.isNotBlank() }) return
-		rebuildJob?.cancel()
-		rebuildPreviewJob?.cancel()
-		detectionJob?.cancel()
-		SafeLog.info(LogEvent.REBUILD_APPLIED, review.transcript.items.size.toLong(), review.mode.ordinal.toLong())
-		open(rebuilt = true) { maxSide ->
-			val png = ByteArrayOutputStream().use { out ->
-				drawn.compress(Bitmap.CompressFormat.PNG, 100, out)
-				out.toByteArray()
-			}
-			openGeneratedSession(png, store, maxSide, settings.lastPreset(), captionTypeface)
-		}
-	}
-
 	fun closeDetection() {
 		detectionJob?.cancel()
 		updateOpen { it.copy(detection = DetectionRun.NotRun, answers = emptyList()) }
@@ -1060,32 +803,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	/**
 	 * Opens an image. The edit it replaces is deleted only once the new one is open, and comes back when it cannot be.
 	 */
-	private fun open(replaces: Boolean = true, rebuilt: Boolean = false, block: (Int) -> OpenResult) {
+	private fun open(replaces: Boolean = true, block: (Int) -> OpenResult) {
 		val before = mutableState.value
 		mutableState.value = HomeState.Importing(before as? HomeState.Open)
 		val metrics = getApplication<Application>().resources.displayMetrics
 		val previewMaxSide = maxOf(metrics.widthPixels, metrics.heightPixels)
 		viewModelScope.launch {
-			val (result, storedRebuild) = withContext(Dispatchers.IO) {
+			val result = withContext(Dispatchers.IO) {
 				// A full disk or a memory limit is a failure like any other: the edit before it comes back.
-				val opened = try {
+				try {
 					block(previewMaxSide)
 				} catch (_: IOException) {
 					OpenResult.Failed(FailureReason.StorageFull)
 				} catch (_: OutOfMemoryError) {
 					OpenResult.Failed(FailureReason.OutOfMemory)
 				}
-				val document = (opened as? OpenResult.Opened)?.editing?.history?.current
-				// Only a rebuilt image is stored before its first edit.
-				opened to (!replaces && document?.revision == 0L && store.readDocument(opened.editing.source.sessionId) != null)
 			}
 			mutableState.value = when (result) {
 				is OpenResult.Opened -> {
 					val size = result.editing.source.size
 					SafeLog.info(LogEvent.IMPORT_OPENED, size.width.toLong(), size.height.toLong(), result.editing.source.byteLength)
-					for (job in listOf(exportJob, detectionJob, rebuildJob, rebuildPreviewJob)) job?.cancel()
+					for (job in listOf(exportJob, detectionJob)) job?.cancel()
 					if (replaces) resumable(before)?.let(::deleteInBackground)
-					HomeState.Open(result.editing, result.previews, rebuilt = rebuilt || storedRebuild, keptUntil = store.keptUntil(result.editing.source.sessionId))
+					HomeState.Open(result.editing, result.previews, keptUntil = store.keptUntil(result.editing.source.sessionId))
 				}
 				is OpenResult.Failed -> {
 					SafeLog.warn(LogEvent.IMPORT_FAILED, result.reason.ordinal.toLong())
@@ -1112,6 +852,3 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 private const val THUMBNAIL_SIDE = 480
-
-/** A media region must cover this share of the screenshot before the screenshot is read as a post. */
-private const val MIN_MEDIA_SHARE = 0.2

@@ -39,7 +39,7 @@ Steps 1 and 2 are optional. A user who only wants a styled post does 3 and 4.
 
 Shown once, before the first editor. If the app opened from a share, the shared image opens right after.
 
-Three scenes show what Snipmood does, on made-up chats about the people it protects: a grandmother with a bank code (Cover), a child's parent (Smart Hide), and somebody in a hurry with a clinic visit (Rebuild). Examples never show anyone asking for photos or secrets. A scene plays once and stays on its last frame. Screen readers skip it, and large text or a short window leaves it out. Skip goes to the last page, so everyone sees the four statements:
+Two scenes show what Snipmood does, on made-up chats about the people it protects: a grandmother with a bank code (Cover) and a child's parent (Smart Hide). Examples never show anyone asking for photos or secrets. A scene plays once and stays on its last frame. Screen readers skip it, and large text or a short window leaves it out. Skip goes to the last page, so everyone sees the four statements:
 
 1. It stays on your phone. Snipmood has no internet access.
 2. Covers are solid. Covered areas become solid color in the saved image.
@@ -108,18 +108,6 @@ Each `FailureReason` from [domain.md](../domain.md#session-lifecycle) has one me
 Choose **Smart Hide** in the editor to check the screenshot on the device. The review moves to one finding at a time, names its kind and place, and dims the rest. What is cropped away or already covered is not suggested. **Accept** adds a solid cover in the selected color, **Reject** skips it. The last answer is named next to the buttons with **Undo**, also after the last finding. The batch button shows which likelier suggestions it covers and what is left before anything happens, and its covers are one undo step.
 
 A category that failed is named next to the decision. One line counts the checked kinds and opens to their names. If My Identity changed, the review offers a new check. If the whole check fails or times out, it offers a retry. **Finish review** with suggestions left says how many stay uncovered. Only accepted covers affect the export. The UI never describes the screenshot as safe or clean.
-
-## Rebuild
-
-The editor's tools row offers Rebuild next to Smart Hide ([ADR-0007](adr/0007-neutral-rebuild.md)).
-
-1. Snipmood reads the chat on the device and shows "Reading the chat…".
-2. Rebuild reads the screenshot as edited: covered and cropped parts are gone before anything is read. The review screen shows a live preview of the rebuilt image and the transcript: each message as a bubble to type in, with a menu to swap its side, add one above or below, or remove it. Dates are listed but hidden in the image unless "Show dates and times" is on. The other person is "Person A" unless the user types another name. Names from the screenshot are never filled in.
-3. Use this image draws the transcript and opens it as a new screenshot in the editor. The original screenshot's session is deleted, as when another screenshot is imported. Cancel or Back returns to the original unchanged.
-4. If no chat can be read, the screen says so and offers Retry.
-5. Rebuild picks the kind of screen on its own ([ADR-0008](adr/0008-screen-kinds.md)) and offers Chat, Post (when there is media), and Text as buttons, so a wrong guess is one tap to fix. Text shows each block with a Heading or Paragraph button, its text, and Remove, for home screens, settings, articles, notifications, and anything else.
-6. Corrections apply to one reading. When another reading was corrected, a warning next to "Use this image" says that this one may still show it. A removal can be undone and names its reading. Leaving with corrections, or replacing an edit, asks first.
-7. A screenshot with a large media region opens as a Post: a preview of the neutral card, the caption to edit, an optional name with its switch, and a dark option. Chat and Post buttons switch between the two readings, because a chat with a large shared photo can look like a post.
 
 ## My Identity
 

@@ -2,7 +2,6 @@ package io.github.michalkonwiak.snipmood.detect
 
 import android.graphics.Bitmap
 import io.github.michalkonwiak.snipmood.core.AvatarLocator
-import io.github.michalkonwiak.snipmood.core.BubbleLocator
 import io.github.michalkonwiak.snipmood.core.DetectionConfidence
 import io.github.michalkonwiak.snipmood.core.DetectionFinding
 import io.github.michalkonwiak.snipmood.core.DetectorRef
@@ -11,6 +10,7 @@ import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.PixelRect
 import io.github.michalkonwiak.snipmood.core.RimLocator
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory
+import io.github.michalkonwiak.snipmood.core.Wallpaper
 
 /**
  * Proposes covers for round profile pictures, found by shape with [AvatarLocator]. It finds avatars that hold no face,
@@ -26,7 +26,7 @@ public class AvatarDetector : Detector {
 		val height = source.height
 		val pixels = IntArray(width * height).also { source.getPixels(it, 0, width, 0, 0, width, height) }
 		val bounds = ImageSize(width, height)
-		val byRim = if (BubbleLocator.hasWallpaper(pixels, width, height)) RimLocator.find(pixels, width, height) else emptyList()
+		val byRim = if (Wallpaper.isPresent(pixels, width, height)) RimLocator.find(pixels, width, height) else emptyList()
 		val byShape = AvatarLocator.find(pixels, width, height).toMutableList()
 		// One avatar found both ways gets one cover that holds both, so it is never the smaller of the two.
 		val joined = byRim.map { rim ->

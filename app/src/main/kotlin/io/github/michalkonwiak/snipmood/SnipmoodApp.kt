@@ -78,7 +78,6 @@ import io.github.michalkonwiak.snipmood.editor.EdgePanel
 import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
-import io.github.michalkonwiak.snipmood.editor.RebuildScreen
 import io.github.michalkonwiak.snipmood.editor.SmartHideReview
 import io.github.michalkonwiak.snipmood.identity.IdentityActions
 import io.github.michalkonwiak.snipmood.identity.IdentityScreen
@@ -365,25 +364,6 @@ private fun EditorScreen(
 	BackHandler(enabled = reviewing, onBack = leaveReview)
 	BackHandler(enabled = batching) { batch = false }
 	BackHandler(enabled = exporting, onBack = editor.onCancelExport)
-	BackHandler(enabled = state.rebuild != RebuildState.Closed, onBack = editor.onCloseRebuild)
-	if (state.rebuild != RebuildState.Closed) {
-		RebuildScreen(
-			state = state.rebuild,
-			onEdit = editor.onEditRebuild,
-			onApply = editor.onApplyRebuild,
-			replacesEdit = state.worthKeeping && (state.rebuilt || (history?.current?.revision ?: 0) > 0),
-			failure = state.exportFailure,
-			onUndoRemoval = editor.onUndoRemoval,
-			onInsertMessage = editor.onInsertMessage,
-			onClose = editor.onCloseRebuild,
-			onRetry = {
-				editor.onCloseRebuild()
-				editor.onRebuild()
-			},
-			modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 8.dp),
-		)
-		return
-	}
 	if (closing) {
 		ChoiceDialog(
 			title = stringResource(R.string.close_title),

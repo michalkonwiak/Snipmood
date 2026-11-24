@@ -13,8 +13,6 @@ enum class LogEvent {
 	EXPORT_SAVED,
 	EDIT_APPLIED,
 	PREVIEW_RENDERED,
-	REBUILD_READ,
-	REBUILD_APPLIED,
 }
 
 object SafeLog {

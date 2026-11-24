@@ -7,24 +7,13 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import io.github.michalkonwiak.snipmood.core.ChatReader
-import io.github.michalkonwiak.snipmood.core.ImageSize
-import io.github.michalkonwiak.snipmood.core.MediaLocator
-import io.github.michalkonwiak.snipmood.core.OpaqueColor
-import io.github.michalkonwiak.snipmood.core.Pixels
-import io.github.michalkonwiak.snipmood.core.RimLocator
-import io.github.michalkonwiak.snipmood.core.ScreenClassifier
-import io.github.michalkonwiak.snipmood.core.ScreenKind
-import io.github.michalkonwiak.snipmood.core.Side
-import io.github.michalkonwiak.snipmood.core.TranscriptItem.Message
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A synthetic group chat over a wallpaper, read by the real OCR and the real detectors. */
+/** A synthetic group chat over a wallpaper, searched by the real detector. */
 @RunWith(AndroidJUnit4::class)
 class WallpaperChatTest {
 	private val w = 1080
@@ -79,20 +68,8 @@ class WallpaperChatTest {
 	}
 
 	@Test
-	fun aThemedChatIsReadAndItsAvatarsAreFound() {
-		val context = InstrumentationRegistry.getInstrumentation().targetContext
+	fun theAvatarsOfAThemedChatAreFound() {
 		val bitmap = screenshot()
-		val size = ImageSize(w, h)
-		val lines = ChatScanner(context).scan(bitmap)
-		val pixels = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
-		val kind = ScreenClassifier.classify(
-			lines, size, OpaqueColor(Pixels.pageColor(pixels)), MediaLocator.find(pixels, w, h), avatars = RimLocator.find(pixels, w, h),
-		)
-		assertEquals("$lines", ScreenKind.CHAT, kind)
-		assertEquals(
-			listOf("Kiedy nowy wyjazd" to 0, "Gdzie jest film" to 1, "Giewont" to 1, "Pasuje wszystkim" to 1),
-			ChatReader.read(lines, size).items.map { (it as Message).also { m -> assertEquals(Side.THEM, m.side) }.let { m -> m.text to m.speaker } },
-		)
 		val found = AvatarDetector().detect(bitmap).map { it.rect }
 		for ((x, y) in centers) {
 			assertTrue("$x,$y in $found", found.any { it.left <= x - 38 && it.right >= x + 38 && it.top <= y - 38 && it.bottom >= y + 38 })

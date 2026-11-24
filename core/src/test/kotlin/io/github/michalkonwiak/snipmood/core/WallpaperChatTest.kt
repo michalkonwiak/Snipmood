@@ -11,19 +11,18 @@ import java.awt.geom.Rectangle2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import kotlin.random.Random
-import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Synthetic chats over wallpapers. Text is drawn as glyph-like blocks and its boxes stand in for OCR. */
+/** Synthetic chats over wallpapers. Text is drawn as glyph-like blocks. */
 class WallpaperChatTest {
 	private class Screen(val width: Int, val height: Int, seed: Int, val dark: Boolean) {
 		val random = Random(seed)
 		val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
 		val g: Graphics2D = image.createGraphics().apply { setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON) }
 		val avatars = mutableListOf<PixelRect>()
-		private val texts = mutableListOf<Triple<String, PixelRect, Int>>()
 		val ink = if (dark) Color(240, 240, 240) else Color(20, 20, 20)
 		fun u(value: Float) = (value * width).toInt()
 
@@ -46,7 +45,6 @@ class WallpaperChatTest {
 			g.color = color
 			value.forEachIndexed { i, c -> if (c != ' ') g.fillRect(x + i * step, y + h / 4, (step * 2) / 5, h / 2) }
 			val box = PixelRect.within(ImageSize(width, height), x, y, minOf(width, x + value.length * step), y + h)!!
-			texts += Triple(value, box, 0)
 			return box
 		}
 
@@ -98,29 +96,6 @@ class WallpaperChatTest {
 		}
 
 		fun pixels(): IntArray = image.getRGB(0, 0, width, height, null, 0, width)
-
-		fun lines(): List<ChatLine> {
-			val px = pixels()
-			val read = texts.map { (value, box, _) ->
-				val colors = HashMap<Int, IntArray>()
-				for (y in box.top until box.bottom step 2) for (x in box.left until box.right step 2) {
-					val p = px[y * width + x]
-					val sum = colors.getOrPut((p shr 20 and 15 shl 8) or (p shr 12 and 15 shl 4) or (p shr 4 and 15)) { IntArray(4) }
-					sum[0]++; sum[1] += p shr 16 and 255; sum[2] += p shr 8 and 255; sum[3] += p and 255
-				}
-				val s = colors.values.maxBy { it[0] }
-				ChatLine(value, box, OpaqueColor((255 shl 24) or (s[1] / s[0] shl 16) or (s[2] / s[0] shl 8) or s[3] / s[0]))
-			}
-			if (!BubbleLocator.hasWallpaper(px, width, height)) return read
-			return read.zip(BubbleLocator.grounds(px, width, height, read)) { line, ground -> line.copy(ground = ground) }
-		}
-
-		fun kind(): ScreenKind {
-			val px = pixels()
-			val size = ImageSize(width, height)
-			val avatars = if (BubbleLocator.hasWallpaper(px, width, height)) RimLocator.find(px, width, height) else emptyList()
-			return ScreenClassifier.classify(lines(), size, OpaqueColor(Pixels.pageColor(px)), MediaLocator.find(px, width, height), avatars = avatars)
-		}
 	}
 
 	/** Incoming only: two people with long nicknames, a standalone emoji, replies with quotes, receipts, and a composer. */
@@ -154,15 +129,7 @@ class WallpaperChatTest {
 		composer()
 	}
 
-	// Seeds 45 to 54, not used while the rules were made: 1416 of 1440 avatars, 0 extra, 120 of 120 chats read exactly.
-	private val expected = listOf(
-		TranscriptItem.Message(Side.THEM, "Kiedy nastepny wyjazd?", 0),
-		TranscriptItem.Message(Side.THEM, "Hej wszystkim", 1),
-		TranscriptItem.Message(Side.THEM, "Gdzie jest film", 1),
-		TranscriptItem.Message(Side.THEM, "Giewont", 1),
-		TranscriptItem.Message(Side.THEM, "Obojetnie ale nie kazdy ma buty", 0),
-	)
-
+	// Seeds 45 to 54, not used while the rules were made: 1416 of 1440 avatars, 0 extra.
 	private fun all(action: (String, Screen) -> Unit) {
 		for ((width, height) in listOf(465 to 1006, 1080 to 2400, 1440 to 3120)) for (seed in 1..4) for (dark in listOf(true, false)) for (textured in listOf(true, false)) {
 			action("$width seed $seed dark $dark textured $textured", group(width, height, seed, dark, textured))
@@ -197,39 +164,7 @@ class WallpaperChatTest {
 	}
 
 	@Test
-	fun `a themed group chat is a chat and reads to its messages`() {
-		val wrong = mutableListOf<String>()
-		var screens = 0
-		all { name, screen ->
-			screens++
-			val kind = screen.kind()
-			val read = ChatReader.read(screen.lines(), ImageSize(screen.width, screen.height)).items
-			assertEquals(ScreenKind.CHAT, kind, name)
-			if (read != expected) wrong += "$name $kind ${(read - expected.toSet()).joinToString()} lacks ${(expected - read.toSet()).joinToString()}"
-		}
-		assertTrue(wrong.size <= screens * 0.03, "${wrong.size} of $screens\n${wrong.joinToString("\n")}")
-	}
-
-	@Test
-	fun `a themed chat with two sides and no names is a chat`() {
-		for (dark in listOf(true, false)) for (textured in listOf(true, false)) {
-			val screen = Screen(1080, 2400, 3, dark).apply {
-				wallpaper(textured)
-				bubble(listOf("Czesc"), u(0.4f))
-				bubble(listOf("Hej co tam"), u(0.55f), mine = true, color = Color(0, 90, 200))
-				bubble(listOf("Idziemy dzis", "na spacer"), u(0.7f))
-				composer()
-			}
-			assertEquals(ScreenKind.CHAT, screen.kind(), "$dark $textured" + screen.lines().joinToString { "\n" + it.text + " " + it.box + " " + it.ground })
-			assertEquals(
-				listOf(Side.THEM to "Czesc", Side.ME to "Hej co tam", Side.THEM to "Idziemy dzis na spacer"),
-				ChatReader.read(screen.lines(), ImageSize(1080, 2400)).items.map { (it as TranscriptItem.Message).side to it.text },
-			)
-		}
-	}
-
-	@Test
-	fun `notifications, lists, and plain photos over a wallpaper are not chats and hold few circles`() {
+	fun `notifications, lists, and plain photos over a wallpaper hold few circles`() {
 		val screens = listOf(465 to 1006, 1080 to 2400).flatMap { (w, h) -> (1..5).flatMap { seed -> listOf(true, false).flatMap { dark ->
 			val notifications = Screen(w, h, seed, dark).apply {
 				wallpaper(true)
@@ -251,20 +186,8 @@ class WallpaperChatTest {
 			val photo = Screen(w, h, seed, dark).apply { wallpaper(true) }
 			listOf("notifications" to notifications, "contacts" to contacts, "photo" to photo).map { (n, s) -> "$n $w $seed $dark" to s }
 		} } }
-		for ((name, screen) in screens) assertTrue(screen.kind() != ScreenKind.CHAT, name)
 		val circles = screens.map { (name, screen) -> name to RimLocator.find(screen.pixels(), screen.width, screen.height) }.filter { it.second.isNotEmpty() }
 		assertTrue(circles.sumOf { it.second.size } <= screens.size / 10, "$circles")
-	}
-
-	@Test
-	fun `an ordinary message that mentions a reply stays a message`() {
-		val screen = Screen(1080, 2400, 2, true).apply {
-			wallpaper(true)
-			bubble(listOf("Ola replied to me"), u(0.4f))
-			bubble(listOf("nie odpowiedziala"), u(0.55f), mine = true)
-			bubble(listOf("ok"), u(0.7f))
-		}
-		assertEquals(3, ChatReader.read(screen.lines(), ImageSize(1080, 2400)).items.size)
 	}
 
 	@Test
@@ -276,32 +199,7 @@ class WallpaperChatTest {
 			g.fillRect(u(0.13f), u(0.3f), u(0.8f), u(1.4f))
 			bubble(listOf("Czesc"), u(1.75f))
 		}
-		assertTrue(screen.lines().all { it.ground == LineGround.Unknown })
-	}
-
-	@Test
-	fun `three messages in a row lose nothing to the words of a reply`() {
-		val screen = Screen(1080, 2400, 2, true).apply {
-			wallpaper(true)
-			bubble(listOf("Ola replied to me"), u(0.5f))
-			bubble(listOf("I sent the payment"), u(0.64f), color = Color(30, 32, 38))
-			bubble(listOf("It was returned"), u(0.755f))
-		}
-		assertEquals(3, ChatReader.read(screen.lines(), ImageSize(1080, 2400)).items.size)
-	}
-
-	@Test
-	fun `a single incoming bubble among outgoing ones is kept`() {
-		for (seed in 1..6) {
-			val screen = Screen(1080, 2400, seed, true).apply {
-				wallpaper(true)
-				bubble(listOf("Gdzie jestes"), u(0.5f))
-				bubble(listOf("Juz jade"), u(0.7f), mine = true, color = Color(0, 90, 200))
-				bubble(listOf("Bede za chwile"), u(0.9f), mine = true, color = Color(0, 90, 200))
-			}
-			val items = ChatReader.read(screen.lines(), ImageSize(1080, 2400)).items.map { (it as TranscriptItem.Message).side to it.text }
-			assertEquals(listOf(Side.THEM to "Gdzie jestes", Side.ME to "Juz jade", Side.ME to "Bede za chwile"), items, "$seed")
-		}
+		assertFalse(Wallpaper.isPresent(screen.pixels(), screen.width, screen.height))
 	}
 
 	@Test
@@ -326,7 +224,7 @@ class WallpaperChatTest {
 			g.fillRect(0, 0, width, height)
 			bubble(listOf("Czesc"), u(0.4f))
 		}
-		assertTrue(screen.lines().all { it.ground == LineGround.Unknown })
+		assertFalse(Wallpaper.isPresent(screen.pixels(), screen.width, screen.height))
 	}
 
 	private fun covers(found: PixelRect, avatar: PixelRect): Boolean = overlap(avatar, found) >= 0.9f && found.width <= avatar.width * 1.3f
