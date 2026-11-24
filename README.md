@@ -198,6 +198,7 @@ When the project opens for contributions, it will follow these rules:
 | [plan.md](plan.md) | Milestones, tasks, status, evidence, and the decision log |
 | [domain.md](domain.md) | Domain model and invariants |
 | [docs/product.md](docs/product.md) | Users, positioning, success criteria, non-goals |
+| [docs/kit/](docs/kit/README.md) | Workshop test kit, in Polish |
 | [docs/requirements.md](docs/requirements.md) | Functional and non-functional requirements |
 | [docs/ux-flows.md](docs/ux-flows.md) | Screens, flows, states, accessibility |
 | [docs/architecture.md](docs/architecture.md) | Modules, dependency rules, runtime flow |

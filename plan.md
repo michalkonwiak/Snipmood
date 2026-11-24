@@ -1538,7 +1538,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 
 ### SNIP-M12-002: Workshop test kit
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: none
 - Objective: Write the materials to test a practice session for older people without any code.
@@ -1552,7 +1552,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - Security and privacy: No names, recordings, or health data are collected.
 - Done when: project DoD.
 - References: [ADR-0011](docs/adr/0011-no-drawn-conversations.md)
-- Evidence: pending
+- Evidence: [docs/kit](docs/kit/README.md): a conversation guide, a 75-minute session, six made-up situations and one that is no scam, a page to take home, and a result sheet with rules set before the test. Random groups, two raters, and a check after a week. The advice comes from the linked public pages, read as search summaries, so the kit says that an expert must confirm each one before a session. `uv run --project tools check-docs`: 0 problems. Not read yet by the owner or an expert, and not run with anyone.
 
 ### SNIP-M12-003: Plain export
 
@@ -1574,7 +1574,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 
 ## Risks and blockers
 
-The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M11-004 to SNIP-M11-006 wait for the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
+The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M11-004 to SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
 
 ## Decision log
 
@@ -1628,6 +1628,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 3 | 0 | 3 | 0 |
-| M12 | 3 | 1 | 0 | 0 | 2 |
+| M12 | 3 | 2 | 0 | 0 | 1 |
 
-Next executable task: SNIP-M12-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M12-003, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
