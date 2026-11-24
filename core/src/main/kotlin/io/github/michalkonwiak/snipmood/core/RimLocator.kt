@@ -1,0 +1,180 @@
+package io.github.michalkonwiak.snipmood.core
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Finds round profile pictures over a wallpaper, where [AvatarLocator] has no page color to tell them from. It looks
+ * for circles of edges whose gradient points along the radius, only where chats put avatars: the left gutter, the
+ * read receipts at the right edge, and the header.
+ *
+ * A textured wallpaper draws weak circles of its own, so one circle is not enough unless it is nearly perfect.
+ * Avatars beside messages share a column and a size, and receipts share a row, and that is what is required.
+ */
+object RimLocator {
+	private const val ANALYSIS_WIDTH = 540
+	private const val RAYS = 48
+	private const val STRONG_EDGE = 16f
+	private const val RADIAL = 0.85f
+	/** The rim of a photo beats circles inside the photo, which score about the same. */
+	private const val OUTER = 6f
+	private const val RADIUS_STEP = 0.75f
+	private const val TOP = 0.11f
+	private const val BOTTOM = 0.91f
+
+	private const val SURE = 0.95f
+	private const val LIKELY = 0.86f
+	private const val IN_COLUMN = 0.82f
+	private const val RECEIPT = 0.92f
+	private const val RECEIPT_IN_ROW = 0.85f
+
+	internal data class Circle(val x: Float, val y: Float, val r: Float, val score: Float)
+
+	/** [argb] holds [width] by [height] pixels, row by row. */
+	fun find(argb: IntArray, width: Int, height: Int): List<PixelRect> {
+		require(argb.size == width * height) { "pixel count does not match the size" }
+		val factor = (width + ANALYSIS_WIDTH - 1) / ANALYSIS_WIDTH
+		val edges = Edges.of(argb, width, height, factor)
+		if (edges.width < 100 || edges.height < 100) return emptyList()
+		val bounds = ImageSize(width, height)
+		return (gutter(edges) + receipts(edges) + header(edges)).mapNotNull { c ->
+			fun at(value: Float) = (value * factor).roundToInt()
+			PixelRect.within(
+				bounds,
+				at(c.x - c.r).coerceAtLeast(0), at(c.y - c.r).coerceAtLeast(0),
+				at(c.x + c.r + 1).coerceAtMost(width), at(c.y + c.r + 1).coerceAtMost(height),
+			)
+		}
+	}
+
+	/** The avatars beside messages: at least two share a column and a size, or one is a nearly perfect circle. */
+	private fun gutter(edges: Edges): List<Circle> {
+		val w = edges.width
+		val zone = Zone(0.03f * w, 0.125f * w, TOP * edges.height, BOTTOM * edges.height)
+		val radii = radii(0.026f * w, 0.052f * w)
+		val peaks = edges.peaks(zone, radii, LIKELY)
+		val columns = peaks.map { seed -> peaks.filter { it.sharesColumn(seed, w) } }
+		val column = columns.maxWithOrNull(compareBy({ it.size }, { group -> group.sumOf { it.score.toDouble() } })) ?: return emptyList()
+		if (column.size < 2) return peaks.filter { it.score >= SURE }.take(1)
+		val x = column.map { it.x }.sorted()[column.size / 2]
+		val r = column.map { it.r }.sorted()[column.size / 2]
+		// The column and the size are known now, so a dark photo with a faint rim is accepted with less.
+		val lane = Zone(x - 0.008f * w, x + 0.008f * w + 1, zone.top, zone.bottom)
+		return edges.peaks(lane, radii(r - 0.004f * w, r + 0.004f * w), IN_COLUMN)
+	}
+
+	private fun Circle.sharesColumn(other: Circle, w: Int) = abs(x - other.x) <= 0.012f * w && abs(r - other.r) <= 0.006f * w
+
+	/** Small avatars at the right edge. Others in the same row stand to the left, each close to the next. */
+	private fun receipts(edges: Edges): List<Circle> {
+		val w = edges.width
+		val peaks = edges.peaks(Zone(0.6f * w, 0.975f * w, TOP * edges.height, BOTTOM * edges.height), radii(0.015f * w, 0.026f * w), RECEIPT_IN_ROW)
+		val found = mutableListOf<Circle>()
+		for (anchor in peaks.filter { it.x >= 0.9f * w && it.score >= RECEIPT }) {
+			found += anchor
+			var last = anchor
+			while (true) {
+				last = peaks.filter { it !in found && abs(it.y - anchor.y) <= 0.008f * w && last.x - it.x in anchor.r * 1.4f..anchor.r * 3.6f }
+					.maxByOrNull { it.x } ?: break
+				found += last
+			}
+		}
+		return found.distinct()
+	}
+
+	private fun header(edges: Edges): List<Circle> {
+		val w = edges.width
+		return edges.peaks(Zone(0.08f * w, 0.3f * w, 0.04f * edges.height, TOP * edges.height), radii(0.03f * w, 0.065f * w), LIKELY).take(1)
+	}
+
+	private fun radii(from: Float, to: Float): List<Float> = generateSequence(from) { it + RADIUS_STEP }.takeWhile { it <= to }.toList()
+
+	private data class Zone(val left: Float, val right: Float, val top: Float, val bottom: Float)
+
+	private class Edges(val width: Int, val height: Int, private val gx: FloatArray, private val gy: FloatArray) {
+		private val magnitude = FloatArray(gx.size) { hypot(gx[it], gy[it]) }
+
+		/** The best circles in [zone], at most one per place, best first. */
+		fun peaks(zone: Zone, radii: List<Float>, least: Float): List<Circle> {
+			val found = mutableListOf<Circle>()
+			for (r in radii) {
+				for (y in zone.top.toInt()..min(height - 1, zone.bottom.toInt())) for (x in max(0, zone.left.toInt())..min(width - 1, zone.right.toInt())) {
+					val score = score(x, y, r, least)
+					if (score >= least) found += Circle(x.toFloat(), y.toFloat(), r, score)
+				}
+			}
+			val kept = mutableListOf<Circle>()
+			for (c in found.sortedByDescending { it.score + OUTER * it.r / width }) {
+				if (kept.none { hypot(it.x - c.x, it.y - c.y) < max(it.r, c.r) }) kept += c
+			}
+			return kept
+		}
+
+		/** The share of the rim with a strong edge across it, from 0 to 1. Stops early once [least] is out of reach. */
+		private fun score(x: Int, y: Int, r: Float, least: Float): Float {
+			var sum = 0f
+			for (k in 0 until RAYS) {
+				// Opposite sides first, so a place with no circle is given up quickly.
+				val ray = k * 19 % RAYS
+				var best = 0f
+				for (d in -1..1) {
+					val px = (x + (r + d) * COS[ray]).roundToInt()
+					val py = (y + (r + d) * SIN[ray]).roundToInt()
+					if (px < 1 || py < 1 || px >= width - 1 || py >= height - 1) continue
+					val i = py * width + px
+					val across = abs(gx[i] * COS[ray] + gy[i] * SIN[ray])
+					if (across > best && across > magnitude[i] * RADIAL) best = across
+				}
+				sum += min(best, STRONG_EDGE) / STRONG_EDGE
+				if (sum + (RAYS - 1 - k) < least * RAYS) return 0f
+			}
+			return sum / RAYS
+		}
+
+		companion object {
+			fun of(argb: IntArray, width: Int, height: Int, factor: Int): Edges {
+				val w = width / factor
+				val h = height / factor
+				val channels = Array(3) { FloatArray(w * h) }
+				for (y in 0 until h) for (x in 0 until w) {
+					var r = 0
+					var g = 0
+					var b = 0
+					for (dy in 0 until factor) for (dx in 0 until factor) {
+						val p = argb[(y * factor + dy) * width + x * factor + dx]
+						r += p shr 16 and 0xFF
+						g += p shr 8 and 0xFF
+						b += p and 0xFF
+					}
+					val n = (factor * factor).toFloat()
+					channels[0][y * w + x] = r / n
+					channels[1][y * w + x] = g / n
+					channels[2][y * w + x] = b / n
+				}
+				val gx = FloatArray(w * h)
+				val gy = FloatArray(w * h)
+				for (y in 1 until h - 1) for (x in 1 until w - 1) {
+					val i = y * w + x
+					for (c in channels) {
+						val dx = (c[i + 1] - c[i - 1]) / 2
+						val dy = (c[i + w] - c[i - w]) / 2
+						if (abs(dx) + abs(dy) > abs(gx[i]) + abs(gy[i])) {
+							gx[i] = dx
+							gy[i] = dy
+						}
+					}
+				}
+				return Edges(w, h, gx, gy)
+			}
+		}
+	}
+
+	private val COS = FloatArray(RAYS) { cos((it + 0.5) * 2 * PI / RAYS).toFloat() }
+	private val SIN = FloatArray(RAYS) { sin((it + 0.5) * 2 * PI / RAYS).toFloat() }
+}

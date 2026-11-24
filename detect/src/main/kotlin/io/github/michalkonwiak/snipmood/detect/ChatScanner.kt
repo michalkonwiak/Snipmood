@@ -2,6 +2,7 @@ package io.github.michalkonwiak.snipmood.detect
 
 import android.content.Context
 import android.graphics.Bitmap
+import io.github.michalkonwiak.snipmood.core.BubbleLocator
 import io.github.michalkonwiak.snipmood.core.ChatLine
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
@@ -21,12 +22,15 @@ public class ChatScanner(context: Context) {
 		val dictionary = PaddleTextRecognizer.dictionaryFromYaml(asset("rec-latin.yml").decodeToString())
 		val lines = PaddleTextRecognizer.open(asset("det.onnx"), asset("rec-latin.onnx"), dictionary).use { it.recognize(source) }
 		val size = ImageSize(source.width, source.height)
-		return lines.mapNotNull { line ->
+		val read = lines.mapNotNull { line ->
 			val words = line.words
 			val box = PixelRect.within(size, words.minOf { it.box.left }, words.minOf { it.box.top }, words.maxOf { it.box.right }, words.maxOf { it.box.bottom })
 				?: return@mapNotNull null
 			ChatLine(line.text, box, backgroundAround(source, box))
 		}
+		val pixels = IntArray(size.width * size.height).also { source.getPixels(it, 0, size.width, 0, 0, size.width, size.height) }
+		if (!BubbleLocator.hasWallpaper(pixels)) return read
+		return read.zip(BubbleLocator.grounds(pixels, size.width, size.height, read)) { line, ground -> line.copy(ground = ground) }
 	}
 
 	/**
