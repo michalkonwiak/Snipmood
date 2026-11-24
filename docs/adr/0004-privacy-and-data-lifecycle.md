@@ -33,7 +33,7 @@ Rules that apply to all of them:
 - `android:allowBackup="false"`. `android:dataExtractionRules` excludes all domains for both `cloud-backup` and `device-transfer`. On Android 12 and later, `allowBackup="false"` alone does not stop device-to-device transfer, so the explicit `device-transfer` exclusion is required (checked 2026-11-21). `android:fullBackupContent` excludes everything for Android 11 and earlier.
 - No file name contains user content, source file names, or timestamps.
 - No source data in `SharedPreferences`, `DataStore`, the clipboard, or notifications.
-- Recent-apps thumbnails. The editor and export screens set `FLAG_SECURE` only if the user turns on the "Hide in recent apps" setting, which defaults to on. `FLAG_SECURE` also blocks the user's own screenshots of the editor, so it is a setting, not a fixed rule. Revisit after user testing.
+- Recent-apps thumbnails. The whole activity sets `FLAG_SECURE` while the "Hide in recent apps" setting is on, which is the default. It covers Home too, because Home shows the last edit, and setting it once before the first frame leaves no moment without it. `FLAG_SECURE` also blocks the user's own screenshots of the app and screen sharing, so it is a setting, not a fixed rule. Revisit after user testing.
 - A session sweep runs at every app start before any UI is shown. It is idempotent. Running it twice, or after a crash in the middle of a previous sweep, ends in the same state.
 
 ## Rationale

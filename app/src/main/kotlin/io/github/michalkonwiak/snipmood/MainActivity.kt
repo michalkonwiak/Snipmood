@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -39,6 +40,8 @@ class MainActivity : ComponentActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		applySystemBars(viewModel.appearance.value)
+		// Before the first frame, so the recent apps list never holds an unprotected one.
+		hideInRecents(viewModel.hiddenInRecents.value)
 		SafeLog.info(LogEvent.APP_STARTED)
 		if (savedInstanceState == null) sharedImage(intent)?.let(viewModel::import)
 		// A language change recreates the activity, so reading it once here keeps it current.
@@ -71,6 +74,11 @@ class MainActivity : ComponentActivity() {
 					open = viewModel::showSettings,
 					close = viewModel::closeSettings,
 					setLanguage = { Languages.set(this, it) },
+					hiddenInRecents = viewModel.hiddenInRecents.collectAsStateWithLifecycle().value,
+					setHiddenInRecents = { hidden ->
+						viewModel.setHiddenInRecents(hidden)
+						hideInRecents(hidden)
+					},
 				),
 				onFirstRunDone = viewModel::dismissFirstRun,
 				onShowFirstRun = viewModel::showFirstRun,
@@ -119,6 +127,10 @@ class MainActivity : ComponentActivity() {
 				),
 			)
 		}
+	}
+
+	private fun hideInRecents(hidden: Boolean) {
+		if (hidden) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
 	}
 
 	private fun applySystemBars(appearance: Appearance) {

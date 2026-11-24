@@ -1408,7 +1408,7 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 
 ### SNIP-M11-002: Hide in recent apps
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M11-001
 - Objective: Keep the app's screens out of the recent apps list and screen capture unless the user allows them.
@@ -1422,7 +1422,7 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 - Security and privacy: Closes the open part of threat 10.
 - Done when: project DoD.
 - References: [ADR-0004](docs/adr/0004-privacy-and-data-lifecycle.md), [docs/privacy-security.md](docs/privacy-security.md)
-- Evidence: pending
+- Evidence: `MainActivity` sets `FLAG_SECURE` before the first frame from `AppSettings.isHiddenInRecents`, on by default, and Settings has the switch. `HideInRecentsTest` covers the default, the switch, a restart, and a recreated activity. Looked at on `snip36` with `adb`: with the setting on, the screen capture and the recent apps card are black. With it off, both show Home. Goldens `Settings`, `SettingsDark`, and `SettingsLight` changed by the new row and were reviewed in light. Local verification of this change (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 54 tests, 0 failures. Not run on a physical phone.
 
 ### SNIP-M11-003: One-time codes and account numbers in Smart Hide
 
@@ -1550,6 +1550,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
-| M11 | 6 | 1 | 0 | 0 | 5 |
+| M11 | 6 | 2 | 0 | 0 | 4 |
 
-Next executable task: SNIP-M11-002, ahead of SNIP-M9-002 and SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M11-003, ahead of SNIP-M9-002 and SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

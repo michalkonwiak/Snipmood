@@ -4,20 +4,26 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.R
 import io.github.michalkonwiak.snipmood.ui.Icons
@@ -31,6 +37,8 @@ data class SettingsActions(
 	val open: () -> Unit = {},
 	val close: () -> Unit = {},
 	val setLanguage: (AppLanguage) -> Unit = {},
+	val hiddenInRecents: Boolean = true,
+	val setHiddenInRecents: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -54,6 +62,9 @@ internal fun SettingsScreen(
 			Section(stringResource(R.string.language)) {
 				Segmented(AppLanguage.entries, settings.language, { stringResource(it.label()) }, settings.setLanguage)
 			}
+			Section(stringResource(R.string.privacy)) {
+				Group { HideInRecents(settings.hiddenInRecents, settings.setHiddenInRecents) }
+			}
 			Section(stringResource(R.string.smart_hide)) {
 				Group { ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity, detail = stringResource(R.string.identity_detail)) }
 			}
@@ -67,6 +78,30 @@ internal fun SettingsScreen(
 				modifier = Modifier.align(Alignment.CenterHorizontally),
 			)
 		}
+	}
+}
+
+@Composable
+private fun HideInRecents(hidden: Boolean, onChange: (Boolean) -> Unit) {
+	Row(
+		Modifier
+			.fillMaxWidth()
+			.clip(MaterialTheme.shapes.medium)
+			.toggleable(value = hidden, role = Role.Switch, onValueChange = onChange)
+			.heightIn(min = 64.dp)
+			.padding(horizontal = 16.dp, vertical = 12.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(16.dp),
+	) {
+		Column(Modifier.weight(1f)) {
+			Text(stringResource(R.string.hide_in_recents), style = MaterialTheme.typography.titleMedium)
+			Text(
+				stringResource(R.string.hide_in_recents_detail),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
+		Switch(checked = hidden, onCheckedChange = null)
 	}
 }
 
