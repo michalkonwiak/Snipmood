@@ -1230,6 +1230,24 @@ Extends rebuild mode ([ADR-0007](docs/adr/0007-neutral-rebuild.md)) to the conve
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
 - Evidence: Diagnosed on the owner's Messenger screenshot (dark, group, 465 by 1006), run only on the local `snip36` emulator through a temporary probe that was deleted before commit. Four defects: the speaker before the first visible name label got index 0, which the first label then reused, so two people merged; read receipt avatars and the reaction count read as "0", "9", and "." and became my messages; the input field placeholder "Aa" sat at 92.6% of the height, above the 5% bottom band, and became a separator; and the side came from the line's middle, which a long incoming line can pass. Fixes in `ChatReader`: a message before any name gets its own unnamed speaker, lines need two letters or digits, the bottom band is 9% like the top band, and the side is the one with the smaller free margin. `snipmood-synth` version 4 draws an input field with a placeholder above the navigation area, so the synthetic chats exercise the bottom band; both fixtures were regenerated. `ChatReaderTest` 6 of 6, with a new case built from the four defects, and all 40 chats and 30 group chats still read exactly. On the owner's screenshot the reader now gives Person A, B, C, D in the right places, the three times as separators, and no stray item. The one remaining difference is OCR reading "w 3" as "w3". Local verification at `f1835e3` (GitHub Actions minutes used up): `./gradlew check assembleRelease verifyRoborazziDebug`, docs, and tools passed, and the instrumented suite passed 39 of 39 on `snip36`.
 
+### SNIP-M8-004: Chats over a wallpaper
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M8-003
+- Objective: Read and cover chats whose theme is a photo or a gradient.
+- Value: On the owner's themed group chat Smart Hide missed most avatars and Rebuild took the wallpaper for a post.
+- Scope: `RimLocator`, `BubbleLocator`, `LineGround`, the wallpaper paths of `ScreenClassifier`, `ChatReader`, and `AvatarDetector`.
+- Out of scope: Mirrored and tablet layouts, large emoji and pictures inside messages, square avatars, names read differently by OCR each time.
+- Modules: `core`, `detect`, `app`
+- Guidance: Flat pages keep their rules. The owner's screenshot is used only on the local emulator and never committed or sent.
+- Acceptance criteria: The owner's screenshot reads into the right speakers and messages and every avatar is covered. Synthetic themed chats do too, and notifications, lists, and photos are not chats.
+- Tests: `WallpaperChatTest` in `core` and on the device.
+- Security and privacy: No pixels or text are kept or logged. A cover holds both detections of one avatar.
+- Done when: project DoD.
+- References: [ADR-0008](docs/adr/0008-screen-kinds.md), [domain.md](domain.md)
+- Evidence: Before, on the owner's screenshot, run only on the local `snip36` emulator through a probe that was never committed: 2 faces and 4 avatars, and the wallpaper read as a post (POST 0.78 against CHAT 0.64). After, at 465 and 1080 pixels wide: 12 of 12 avatars, no false one, CHAT, and every text message with the right speaker. The large emoji is left out. Synthetic seeds 45 to 54, not used while the rules were made: 1416 of 1440 avatars covered to 90%, 0 extra, CHAT 120 of 120, and 120 exact transcripts. The layout of these chats does not vary with the seed, so they measure the wallpaper and not other apps. GPT-6.2-sol designed and reviewed the change without the screenshot and rated the reviewed commit 6 of 10. Its findings on lost messages, smaller covers, long captures, and flat chats with pictures were fixed with tests, and no second review was made. Mirrored and tablet layouts were left out. The rim search takes about 2 s on the emulator in a debug build. Local verification of this change (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 56 tests, 0 failures. Not run on a physical phone.
+
 ---
 
 ## M9: Universal rebuild
@@ -1547,7 +1565,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 11 | 11 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
-| M8 | 3 | 2 | 0 | 0 | 1 |
+| M8 | 4 | 3 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 3 | 0 | 0 | 3 |

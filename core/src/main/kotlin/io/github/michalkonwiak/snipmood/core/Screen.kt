@@ -20,7 +20,9 @@ object ScreenClassifier {
 	private const val MIN_MEDIA_SHARE = 0.2f
 	private const val OUTGOING_LEFT = 0.2f
 
-	fun scores(lines: List<ChatLine>, size: ImageSize, page: OpaqueColor, media: PixelRect?, homeIcons: Int = 0): Map<ScreenKind, Float> {
+	fun scores(
+		lines: List<ChatLine>, size: ImageSize, page: OpaqueColor, media: PixelRect?, homeIcons: Int = 0, avatars: List<PixelRect> = emptyList(),
+	): Map<ScreenKind, Float> {
 		val content = lines.filter { line ->
 			val middle = (line.box.top + line.box.bottom) / 2f
 			middle in size.height * 0.06f..size.height * 0.91f && line.text.count { it.isLetterOrDigit() } >= 2
@@ -38,6 +40,7 @@ object ScreenClassifier {
 				// A name is no taller than the message below it; a screen title above the first card is.
 				a.box.bottom - a.box.top <= b.box.bottom - b.box.top
 		}
+		val onWallpaper = isWallpaperChat(content, size, avatars)
 		val conversation = when {
 			mine > 0 && theirs > 0 -> 1f
 			labels >= 1 -> 0.9f
@@ -45,15 +48,56 @@ object ScreenClassifier {
 		}
 		val mediaShare = media?.let { it.width.toFloat() * it.height / (size.width.toFloat() * size.height) } ?: 0f
 		return mapOf(
-			ScreenKind.CHAT to bubbleShare * conversation,
+			ScreenKind.CHAT to if (onWallpaper) WALLPAPER_CHAT else bubbleShare * conversation,
 			ScreenKind.POST to if (mediaShare >= MIN_MEDIA_SHARE) 0.55f + 0.5f * minOf(mediaShare, 0.6f) else 0f,
 			ScreenKind.HOME to if (homeIcons >= 4) 0.95f else 0f,
 			ScreenKind.TEXT to TEXT_SCORE,
 		)
 	}
 
-	fun classify(lines: List<ChatLine>, size: ImageSize, page: OpaqueColor, media: PixelRect?, homeIcons: Int = 0): ScreenKind =
-		scores(lines, size, page, media, homeIcons).maxBy { it.value }.key
+	/**
+	 * A chat over a wallpaper, where the wallpaper itself looks like media. Bubbles hug their text, so their widths vary,
+	 * and they are not as wide as cards. Two sides make a conversation. With one side only, an avatar outside a bubble or a
+	 * name above one must show that the bubbles are messages.
+	 */
+	private fun isWallpaperChat(content: List<ChatLine>, size: ImageSize, avatars: List<PixelRect>): Boolean {
+		val rects = content.mapNotNull { (it.ground as? LineGround.Bubble)?.rect }.filter { it.width < size.width * CARD }
+		val bubbles = rects.fold(emptyList<PixelRect>()) { kept, rect -> if (kept.any { it.top < rect.bottom && rect.top < it.bottom && abs(it.left - rect.left) < rect.height }) kept else kept + rect }
+		val left = bubbles.filterNot { BubbleLocator.isOutgoing(it, size.width) }
+		val right = bubbles - left.toSet()
+		if (bubbles.size < MIN_BUBBLES) return false
+		// Badges on a picture or a map are few among the screen's lines and sit close together.
+		val spread = bubbles.maxOf { it.bottom } - bubbles.minOf { it.top }
+		val most = content.count { it.ground is LineGround.Bubble } >= content.size * MOST && spread >= size.height * SPREAD
+		if (left.isNotEmpty() && right.isNotEmpty()) return most
+		if (right.isNotEmpty()) {
+			val edge = right.maxOf { a -> right.count { abs(it.right - a.right) <= size.width * LANE } }
+			return most && edge >= MIN_BUBBLES && right.maxOf { it.width } - right.minOf { it.width } >= size.width * VARIED
+		}
+		val lane = left.maxOf { a -> left.count { abs(it.left - a.left) <= size.width * LANE } }
+		val varied = left.maxOf { it.width } - left.minOf { it.width } >= size.width * VARIED
+		if (lane < MIN_BUBBLES || !varied) return false
+		val beside = avatars.any { avatar -> left.any { avatar.right <= it.left + size.width * LANE / 2 && avatar.bottom > it.top && avatar.top < it.bottom } }
+		val named = content.zipWithNext().any { (a, b) ->
+			val ground = b.ground as? LineGround.Bubble
+			a.ground is LineGround.Page && ground != null && abs(a.box.left - b.box.left) <= size.width * LANE * 2 &&
+				b.box.top - a.box.bottom in 0..(3 * (b.box.bottom - b.box.top))
+		}
+		return beside || named
+	}
+
+	private const val WALLPAPER_CHAT = 0.95f
+	private const val CARD = 0.85f
+	private const val MIN_BUBBLES = 3
+	private const val MOST = 0.4f
+	private const val SPREAD = 0.15f
+	private const val LANE = 0.025f
+	private const val VARIED = 0.12f
+
+	fun classify(
+		lines: List<ChatLine>, size: ImageSize, page: OpaqueColor, media: PixelRect?, homeIcons: Int = 0, avatars: List<PixelRect> = emptyList(),
+	): ScreenKind =
+		scores(lines, size, page, media, homeIcons, avatars).maxBy { it.value }.key
 
 	internal fun distance(a: OpaqueColor, b: OpaqueColor): Int =
 		abs((a.argb shr 16 and 0xFF) - (b.argb shr 16 and 0xFF)) +

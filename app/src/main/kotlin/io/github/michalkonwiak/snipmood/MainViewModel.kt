@@ -72,6 +72,8 @@ import io.github.michalkonwiak.snipmood.session.SessionWrites
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.core.ChatReader
+import io.github.michalkonwiak.snipmood.core.LineGround
+import io.github.michalkonwiak.snipmood.core.RimLocator
 import io.github.michalkonwiak.snipmood.core.Transcript
 import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import io.github.michalkonwiak.snipmood.detect.ChatScanner
@@ -737,7 +739,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 			PostDraft(Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height), FeedReader.read(lines, rect, size).caption)
 		}
 		val page = OpaqueColor(Pixels.pageColor(pixels))
-		val mode = when (ScreenClassifier.classify(lines, size, page, media)) {
+		val onWallpaper = lines.any { it.ground != LineGround.Unknown }
+		val avatars = if (onWallpaper) RimLocator.find(pixels, bitmap.width, bitmap.height) else emptyList()
+		val mode = when (ScreenClassifier.classify(lines, size, page, media, avatars = avatars)) {
 			ScreenKind.CHAT -> RebuildMode.CHAT
 			ScreenKind.POST -> if (post != null) RebuildMode.POST else RebuildMode.TEXT
 			ScreenKind.HOME, ScreenKind.TEXT -> RebuildMode.TEXT

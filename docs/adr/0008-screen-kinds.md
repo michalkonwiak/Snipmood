@@ -27,6 +27,7 @@ How should Rebuild choose what to draw for a screenshot it has never seen, witho
 3. The review offers every kind that has a reading, so the user can correct the choice in one tap.
 4. `TEXT` reads lines into blocks in reading order: headings by size, paragraphs by alignment and spacing. The status bar and the navigation bar are left out.
 5. `HOME` reads the clock, the date, and the app labels. App icons are drawn as neutral tiles with an initial, never copied, because they are other companies' marks.
+6. A screen whose sides do not show one color has a wallpaper, and the page color says nothing about it. There each line is measured on its own: it is on a bubble when one even color around it ends at straight edges on both sides, in the lane other bubbles stand in. Avatars are found as circles of edges where chats put them. Such a screen is a chat when its bubbles vary in width and stand on two sides, or on one side with an avatar or a name. The reader takes a line straight on the wallpaper for a name, a date, or a reply note, and leaves out the quote under a reply note.
 
 ## Rationale
 
