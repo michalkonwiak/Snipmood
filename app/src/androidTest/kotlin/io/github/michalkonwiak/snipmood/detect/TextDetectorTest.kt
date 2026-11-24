@@ -22,8 +22,8 @@ class TextDetectorTest {
 	private data class Ink(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 	/** Draws each line on white and returns the ink bounds of each line, measured from the pixels. */
-	private fun screenshot(lines: List<String>): Pair<Bitmap, List<Ink>> {
-		val bitmap = Bitmap.createBitmap(1080, 200 + lines.size * 160, Bitmap.Config.ARGB_8888)
+	private fun screenshot(lines: List<String>, spacing: Int = 160): Pair<Bitmap, List<Ink>> {
+		val bitmap = Bitmap.createBitmap(1080, 200 + lines.size * spacing, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(bitmap)
 		canvas.drawColor(Color.WHITE)
 		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -32,9 +32,9 @@ class TextDetectorTest {
 			typeface = Typeface.DEFAULT_BOLD
 		}
 		val inks = lines.mapIndexed { index, text ->
-			val baseline = 150f + index * 160
+			val baseline = 150f + index * spacing
 			canvas.drawText(text, 60f, baseline, paint)
-			inkIn(bitmap, (baseline - 80).toInt(), (baseline + 40).toInt())
+			inkIn(bitmap, (baseline - spacing / 2).toInt(), (baseline + spacing / 4).toInt())
 		}
 		return bitmap to inks
 	}
@@ -70,6 +70,19 @@ class TextDetectorTest {
 			)
 		}
 		assertEquals(TextDetector.REF, run.findings.first().detector)
+	}
+
+	@Test
+	fun findsACodeUnderItsLabelAndAWrappedAccountNumber() {
+		val (bitmap, inks) = screenshot(listOf("Twój kod to 482913", "Konto 61 1090 1014 0000", "0712 1981 2874"), spacing = 76)
+		val run = SmartHide(20_000).use { it.run(bitmap, listOf(TextDetector(context, listOf("PL")))) } as DetectionRun.Completed
+		val code = run.findings.single { it.category == SensitiveCategory.ONE_TIME_CODE }.rect
+		assertTrue("$code must reach ${inks[0]}", code.right >= inks[0].right && code.top <= inks[0].top && code.bottom >= inks[0].bottom)
+		val account = run.findings.filter { it.category == SensitiveCategory.ACCOUNT_NUMBER }.map { it.rect }.sortedBy { it.top }
+		assertEquals(2, account.size)
+		for ((rect, ink) in account.zip(inks.drop(1))) {
+			assertTrue("$rect must reach $ink", rect.right >= ink.right && rect.top <= ink.top && rect.bottom >= ink.bottom)
+		}
 	}
 
 	@Test

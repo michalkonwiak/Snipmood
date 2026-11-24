@@ -263,6 +263,9 @@ private fun Categories(label: Int, categories: Set<SensitiveCategory>) {
 }
 
 private fun SensitiveCategory.label(): Int = when (this) {
+	SensitiveCategory.ONE_TIME_CODE -> R.string.smart_hide_code
+	SensitiveCategory.ACCOUNT_NUMBER -> R.string.smart_hide_account
+	SensitiveCategory.CARD_NUMBER -> R.string.smart_hide_card
 	SensitiveCategory.EMAIL -> R.string.smart_hide_email
 	SensitiveCategory.PHONE -> R.string.smart_hide_phone
 	SensitiveCategory.URL -> R.string.smart_hide_url
