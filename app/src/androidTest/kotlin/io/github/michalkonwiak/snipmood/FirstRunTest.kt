@@ -103,8 +103,6 @@ class FirstRunTest {
 			compose.onNodeWithText("Next").performClick()
 			waitForText("Smart Hide looks for you")
 			compose.onNodeWithText("Next").performClick()
-			waitForText("Or keep only the words")
-			compose.onNodeWithText("Next").performClick()
 			waitForText("Get started")
 			for (statement in listOf("Snipmood has no internet access.", "Covered areas become solid color in the saved image.", "Snipmood can miss things.", "Ask first")) {
 				compose.onNodeWithText(statement, substring = true).performScrollTo().assertIsDisplayed()

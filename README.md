@@ -17,14 +17,10 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><img src="app/src/test/snapshots/RebuildChatLight.png" alt="A chat rebuilt as a neutral image, with the other person shown as Person A" width="220"></td>
-    <td align="center" width="25%"><img src="app/src/test/snapshots/RebuildPostLight.png" alt="A feed post rebuilt as a neutral card with a photo and caption" width="220"></td>
     <td align="center" width="25%"><img src="app/src/test/snapshots/TemplateStoryCaption.png" alt="A screenshot on a Story template with a gradient, a caption, and one area covered in black" width="160"></td>
     <td align="center" width="25%"><img src="app/src/test/snapshots/SmartHideReview.png" alt="The Smart Hide review screen with suggestions to accept or reject" width="160"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Rebuild: a chat</sub></td>
-    <td align="center"><sub>Rebuild: a feed post</sub></td>
     <td align="center"><sub>Story template with a caption</sub></td>
     <td align="center"><sub>Smart Hide review</sub></td>
   </tr>
@@ -40,7 +36,6 @@ Snipmood is built for that moment, and for people who do not think of themselves
 
 - **Covers are opaque.** A covered area becomes solid color in the exported file. The original pixels under it are not in the file.
 - **Detection runs on the device.** OCR, face detection, and code readers run locally. Nothing is uploaded, because the app cannot upload anything.
-- **Rebuild removes the app's look.** Snipmood can read a chat or a post and draw only its content again in a neutral layout, so the result no longer shows which app it came from.
 - **It is simple to use.** Every action has a button and a plain name, the text is large and legible, and the result can be a clean card, square, or Story.
 
 ## Features
@@ -64,15 +59,6 @@ One tap checks the screenshot and suggests areas to cover. You go through the su
 | My Identity | Your own names and handles, stored only on the device, matched in the OCR text. |
 
 Smart Hide shows its coverage on every run: which categories it checked, which failed, and which it did not check. It can miss things, and it says so. Treat its suggestions as a starting point, not a guarantee.
-
-### Rebuild
-
-Rebuild reads a screenshot and draws its content again in Snipmood's own neutral style. No pixel of the original screenshot reaches the rebuilt image.
-
-- **Chats.** Messages are read into a transcript with sides and speakers. In group chats each speaker gets an anonymous name such as "Person A" or "Person B", avatars become initials, and timestamps are off unless you turn them on. Read receipts, reactions, and the message input field are left out.
-- **Feed posts.** The photo and caption are placed in a plain card. The app around them, the account name, and the like counters are left out.
-
-You review the transcript before anything is drawn. You can fix recognition errors, swap sides, rename the other person, or remove messages. The rebuilt image then works like any other screenshot: you can style it, run Smart Hide on it, cover parts of it, and export it.
 
 ### Style and export
 
@@ -101,7 +87,7 @@ Other rules apply to the code:
 - Every model is pinned by revision and SHA-256 in [`detect/models.lock`](detect/models.lock).
 - Test data in this repository is synthetic. It contains no real screenshots, faces, names, phone numbers, or emails.
 
-**What Snipmood cannot do.** It cannot make a screenshot anonymous. A rebuilt chat can still identify people through what they wrote. Smart Hide can miss text it cannot read, including scripts other than Latin. Your original screenshot stays in your gallery. Check the image before you post it, and ask the people in it first.
+**What Snipmood cannot do.** It cannot make a screenshot anonymous. People can still be identified through what they wrote. Smart Hide can miss text it cannot read, including scripts other than Latin. Your original screenshot stays in your gallery. Check the image before you post it, and ask the people in it first.
 
 The threat model is in [docs/privacy-security.md](docs/privacy-security.md).
 
@@ -141,23 +127,22 @@ The first build downloads the OCR and face models listed in `detect/models.lock`
 
 | Module | Contents |
 |---|---|
-| [`core`](core/) | Pure Kotlin domain: sessions, edit commands, geometry, render plans, text matchers, the chat and feed readers. No Android imports, enforced by the build. |
-| [`render`](render/) | Decoding with size limits, the render executor that burns covers into pixels, PNG export, and the Rebuild renderers. |
+| [`core`](core/) | Pure Kotlin domain: sessions, edit commands, geometry, render plans, text matchers, and avatar locators. No Android imports, enforced by the build. |
+| [`render`](render/) | Decoding with size limits, the render executor that burns covers into pixels, and PNG export. |
 | [`detect`](detect/) | Smart Hide detectors: OCR, faces, avatars, QR codes, and barcodes. |
 | [`app`](app/) | Jetpack Compose UI, view models, the session store, import, share, and save. |
 | [`ocrbench`](ocrbench/) | Benchmark for OCR candidates. No module depends on it, so its dependencies never reach the app. |
-| [`tools`](tools/) | Python tools: generators for synthetic chats, feed posts, and faces, the detector evaluation harness, and the docs checker. |
+| [`tools`](tools/) | Python tools: generators for synthetic chats and faces, the detector evaluation harness, and the docs checker. |
 
 Module rules are in [docs/architecture.md](docs/architecture.md#rules).
 
 ### Synthetic data
 
-Snipmood is tested on screenshots that never existed. The generators in [`tools/`](tools/) draw chats, group chats, feed posts, and faces from made-up names, words, and layouts, together with the ground truth for each one. The detectors are measured against these fixtures, and the measured recall and precision are recorded in [plan.md](plan.md).
+Snipmood is tested on screenshots that never existed. The generators in [`tools/`](tools/) draw chats, group chats, and faces from made-up names, words, and layouts, together with the ground truth for each one. The detectors are measured against these fixtures, and the measured recall and precision are recorded in [plan.md](plan.md).
 
 ```sh
 cd tools
 uv run snipmood-synth out/chats --count 50       # chat screenshots with ground-truth labels
-uv run snipmood-feedsynth out/posts --count 20   # feed posts with true media and caption
 uv run snipmood-eval --help                      # score detector findings against those labels
 ```
 
@@ -168,7 +153,7 @@ Share or photo picker
   └▶ import: copy into a private session folder, size limit
        └▶ decode: header check, pixel limit, preview
             └▶ edit: covers, crop, template, caption  ◀── Smart Hide suggestions
-                 │                                     ◀── Rebuild: read ▶ review ▶ draw a new source
+                 │
                  └▶ export: render plan ▶ burn covers ▶ PNG without metadata
                       └▶ share, or save to Pictures/Snipmood
 ```
@@ -183,16 +168,16 @@ Edits are stored as a list of commands in source-image coordinates. The preview 
 | [0004](docs/adr/0004-privacy-and-data-lifecycle.md) | Privacy and the data lifecycle |
 | [0005](docs/adr/0005-local-ai-strategy.md) | On-device OCR and detection |
 | [0006](docs/adr/0006-my-identity-storage.md) | Storage for My Identity rules |
-| [0007](docs/adr/0007-neutral-rebuild.md) | Rebuild screenshots as neutral layouts |
+| [0011](docs/adr/0011-no-drawn-conversations.md) | Snipmood does not draw conversations |
 
 ## Project status
 
-Snipmood is in active development before its first public release. The editor, covers, templates, export, Smart Hide, and Rebuild for chats and posts work, and they are covered by unit, screenshot, and instrumented tests.
+Snipmood is in active development before its first public release. The editor, covers, templates, export, and Smart Hide work, and they are covered by unit, screenshot, and instrumented tests.
 
 [plan.md](plan.md) is the single source of truth for status. Each task lists its scope, acceptance criteria, and the evidence that it is done. Coming next:
 
-- Rebuild recognizes the kind of screen: a chat, a post, a home screen, or a page of text. Each kind gets its own neutral layout.
-- One conversation rebuilt from several screenshots.
+- A test, with older people and the people who teach them, of whether the app is needed. New features wait for its result.
+- Plain export without decoration.
 - A device matrix run, performance benchmarks, an accessibility audit, a usability test, and a legal review before the public beta.
 
 ## Contributing
@@ -202,7 +187,7 @@ The license is not chosen yet ([SNIP-M0-001](plan.md#snip-m0-001-owner-decisions
 When the project opens for contributions, it will follow these rules:
 
 - Read [AGENTS.md](AGENTS.md). Its rules apply to people and coding agents alike: one task per change, evidence for every "done", and privacy rules that the build enforces.
-- Never attach a real screenshot to an issue. Cover or rebuild it first, or describe the layout.
+- Never attach a real screenshot to an issue. Cover it first, or describe the layout.
 - A new dependency needs the checklist in [docs/open-source.md](docs/open-source.md#dependency-rule): license, maintenance, network behavior, and size.
 
 ## Documentation

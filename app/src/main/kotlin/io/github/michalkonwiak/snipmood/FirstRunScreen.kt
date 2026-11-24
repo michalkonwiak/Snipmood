@@ -38,7 +38,6 @@ import io.github.michalkonwiak.snipmood.ui.FindScene
 import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.PageBars
 import io.github.michalkonwiak.snipmood.ui.PrimaryButton
-import io.github.michalkonwiak.snipmood.ui.RedrawScene
 import kotlinx.coroutines.launch
 
 private class Tour(@param:StringRes val title: Int, @param:StringRes val body: Int, val scene: @Composable (Boolean, Modifier) -> Unit)
@@ -46,7 +45,6 @@ private class Tour(@param:StringRes val title: Int, @param:StringRes val body: I
 private val tour = listOf(
 	Tour(R.string.intro_cover_title, R.string.intro_cover_body) { active, modifier -> CoverScene(active, modifier) },
 	Tour(R.string.intro_find_title, R.string.intro_find_body) { active, modifier -> FindScene(active, modifier) },
-	Tour(R.string.intro_redraw_title, R.string.intro_redraw_body) { active, modifier -> RedrawScene(active, modifier) },
 )
 
 /** The four statements everyone sees before they start (FR-FR-1). */

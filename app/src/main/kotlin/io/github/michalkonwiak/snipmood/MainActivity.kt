@@ -117,12 +117,6 @@ class MainActivity : ComponentActivity() {
 					onRejectFinding = viewModel::rejectFinding,
 					onUndoAnswer = viewModel::undoAnswer,
 					onAcceptAll = viewModel::acceptAll,
-					onRebuild = { viewModel.startRebuild(getString(R.string.rebuild_person)) },
-					onEditRebuild = viewModel::editRebuild,
-					onApplyRebuild = viewModel::applyRebuild,
-					onCloseRebuild = viewModel::closeRebuild,
-					onUndoRemoval = viewModel::undoRemoval,
-					onInsertMessage = viewModel::insertMessage,
 					onStay = viewModel::stay,
 				),
 			)

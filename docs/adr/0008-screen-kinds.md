@@ -1,6 +1,6 @@
 # ADR-0008: Recognize the kind of screen before rebuilding it
 
-- Status: Accepted
+- Status: Superseded by [ADR-0011](0011-no-drawn-conversations.md)
 - Date: 2026-11-22
 
 ## Context

@@ -1107,13 +1107,13 @@ The owner's request of 2026-11-22: keep only the content of a chat or feed scree
 - Scope: `Transcript`, `TranscriptItem`, `Side`, `ChatLine`, and a pure `ChatReader` in `core`. `snipmood-synth` records each chat's true messages and the background behind each line, and writes a small line fixture for tests.
 - Out of scope: OCR, rendering, UI.
 - Modules: `core`, `tools/`
-- Guidance: Follow [domain.md](domain.md#neutral-rebuild). Keep the recognized text unchanged.
+- Guidance: Follow domain.md. Keep the recognized text unchanged.
 - Acceptance criteria: On synthetic chats with true line positions, the reader recovers every message with its side and text.
 - Tests: JVM tests on the generated fixture and hand-built edge cases.
 - Security and privacy: The fixture is synthetic text only.
 - Done when: project DoD.
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
-- Evidence: `Transcript`, `TranscriptItem`, `Side`, `ChatLine`, and `ChatReader` in `core` (`Transcript.kt`), following [domain.md](domain.md#neutral-rebuild). The reader drops lines in the top 9% and bottom 5% as app chrome, treats short lines centered with free side margins as separators, assigns sides by line center, and joins consecutive lines of one side with the same background and a gap under 0.8 line heights. `snipmood-synth` now records each line's background, the chat's true messages with sides, and the clock and header as chrome. Its images, labels, and lines are byte-identical to the previous version on three seeds. `snipmood-synth OUT --chat-fixture --count 40 --seed 9000` wrote `core/src/test/resources/chat-fixture.json` (169 KB, text only). `ChatReaderTest` 4 of 4: all 40 synthetic chats read back to their true messages, multi-line bubbles join while a gap or a new color splits them, a centered date is a separator and the header and input field are dropped, and a long line from the left edge stays a message. The first run read chat 17 wrong: its last bubble sat inside a 7% bottom band, so the band became 5%. Limit: the fixture uses exact line boxes. How real OCR splits lines is checked in SNIP-M7-003.
+- Evidence: `Transcript`, `TranscriptItem`, `Side`, `ChatLine`, and `ChatReader` in `core` (`Transcript.kt`), following domain.md. The reader drops lines in the top 9% and bottom 5% as app chrome, treats short lines centered with free side margins as separators, assigns sides by line center, and joins consecutive lines of one side with the same background and a gap under 0.8 line heights. `snipmood-synth` now records each line's background, the chat's true messages with sides, and the clock and header as chrome. Its images, labels, and lines are byte-identical to the previous version on three seeds. `snipmood-synth OUT --chat-fixture --count 40 --seed 9000` wrote `core/src/test/resources/chat-fixture.json` (169 KB, text only). `ChatReaderTest` 4 of 4: all 40 synthetic chats read back to their true messages, multi-line bubbles join while a gap or a new color splits them, a centered date is a separator and the header and input field are dropped, and a long line from the left edge stays a message. The first run read chat 17 wrong: its last bubble sat inside a 7% bottom band, so the band became 5%. Limit: the fixture uses exact line boxes. How real OCR splits lines is checked in SNIP-M7-003.
 
 ### SNIP-M7-002: Neutral chat renderer
 
@@ -1196,7 +1196,7 @@ Extends rebuild mode ([ADR-0007](docs/adr/0007-neutral-rebuild.md)) to the conve
 
 ### SNIP-M8-002: One conversation from several screenshots
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P1
 - Depends on: SNIP-M8-001
 - Objective: Rebuild a conversation that spans several screenshots as one image.
@@ -1210,7 +1210,7 @@ Extends rebuild mode ([ADR-0007](docs/adr/0007-neutral-rebuild.md)) to the conve
 - Security and privacy: All screenshots are copied into the one session and deleted with it.
 - Done when: project DoD.
 - References: [ADR-0007](docs/adr/0007-neutral-rebuild.md)
-- Evidence: pending
+- Evidence: Will not be done. Rebuild was removed ([ADR-0011](docs/adr/0011-no-drawn-conversations.md)). Nothing unblocks it.
 
 ### SNIP-M8-003: Rebuild on real chat layouts
 
@@ -1274,7 +1274,7 @@ Rebuild recognizes the kind of screen and has a sensible result for every screen
 
 ### SNIP-M9-002: Home screen rebuild
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P1
 - Depends on: SNIP-M9-001
 - Objective: Recognize a phone home screen and rebuild it as a neutral screen with the clock, the date, and app tiles.
@@ -1288,7 +1288,7 @@ Rebuild recognizes the kind of screen and has a sensible result for every screen
 - Security and privacy: As above.
 - Done when: project DoD.
 - References: [ADR-0008](docs/adr/0008-screen-kinds.md)
-- Evidence: pending
+- Evidence: Will not be done. Rebuild was removed ([ADR-0011](docs/adr/0011-no-drawn-conversations.md)). Nothing unblocks it. Unfinished work stays on the local branch `snip-m9-002-home`.
 
 ## M10: Production readiness
 
@@ -1462,7 +1462,7 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 
 ### SNIP-M11-004: A close person to call or ask
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P0
 - Depends on: SNIP-M11-002
 - Objective: Let the person call someone they trust, or ask them to call, with one tap.
@@ -1476,11 +1476,11 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 - Security and privacy: No user text in logs. Excluded from backup.
 - Done when: project DoD.
 - References: [ADR-0010](docs/adr/0010-asking-for-help.md), [ADR-0006](docs/adr/0006-my-identity-storage.md)
-- Evidence: pending
+- Evidence: Paused by the owner until SNIP-M12-002 has a result ([ADR-0011](docs/adr/0011-no-drawn-conversations.md)).
 
 ### SNIP-M11-005: Check a message
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P0
 - Depends on: SNIP-M11-003, SNIP-M11-004
 - Objective: Explain known warning signs in a screenshot and offer help.
@@ -1494,11 +1494,11 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 - Security and privacy: Runs on the device. Text stays in memory.
 - Done when: project DoD.
 - References: [ADR-0010](docs/adr/0010-asking-for-help.md)
-- Evidence: pending
+- Evidence: Paused by the owner until SNIP-M12-002 has a result ([ADR-0011](docs/adr/0011-no-drawn-conversations.md)).
 
 ### SNIP-M11-006: User test and the next step
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P0
 - Depends on: SNIP-M11-005
 - Objective: Learn whether older people would use it, and decide about image sending and a simple home screen.
@@ -1512,11 +1512,69 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 - Security and privacy: No real messages.
 - Done when: project DoD.
 - References: [ADR-0010](docs/adr/0010-asking-for-help.md)
+- Evidence: Paused by the owner until SNIP-M12-002 has a result ([ADR-0011](docs/adr/0011-no-drawn-conversations.md)).
+
+## M12: Public benefit
+
+Make Snipmood harder to misuse and learn whether it is needed before building more, as decided in [ADR-0011](docs/adr/0011-no-drawn-conversations.md).
+
+### SNIP-M12-001: Remove Rebuild
+
+- Status: IN_PROGRESS
+- Priority: P0
+- Depends on: none
+- Objective: Remove every way to draw or edit a conversation.
+- Value: It is the easiest misuse of the app.
+- Scope: Rebuild screens, readers, renderers, generators, fixtures, strings, and docs. The third introduction page.
+- Out of scope: Story frames and captions (SNIP-M12-003).
+- Modules: `core`, `render`, `detect`, `app`, `tools`
+- Guidance: Delete, do not hide. Keep the avatar search.
+- Acceptance criteria: No code in the app draws text read from a screenshot. Smart Hide, covers, and export work as before.
+- Tests: Existing suites, `WallpaperChatTest`.
+- Security and privacy: Rebuild was also a second path from text to image. One path is left.
+- Done when: project DoD.
+- References: [ADR-0011](docs/adr/0011-no-drawn-conversations.md)
+- Evidence: EVIDENCE
+
+### SNIP-M12-002: Workshop test kit
+
+- Status: TODO
+- Priority: P0
+- Depends on: none
+- Objective: Write the materials to test a practice session for older people without any code.
+- Value: Nobody has yet been asked whether they need this.
+- Scope: A guide for conversations with facilitators, a session script, practice cards, and a result sheet, in Polish.
+- Out of scope: Running the test. The owner does that.
+- Modules: documentation
+- Guidance: Made-up situations only. No personal data. Compare with the NASK guide.
+- Acceptance criteria: Someone who did not write the kit can run a session from it. The go and stop rules are written before the test.
+- Tests: `check-docs`, and reading by the owner.
+- Security and privacy: No names, recordings, or health data are collected.
+- Done when: project DoD.
+- References: [ADR-0011](docs/adr/0011-no-drawn-conversations.md)
+- Evidence: pending
+
+### SNIP-M12-003: Plain export
+
+- Status: TODO
+- Priority: P0
+- Depends on: SNIP-M12-001
+- Objective: Remove captions, Story frames, and decorative backgrounds, and label the exported copy.
+- Value: A copy made to ask for advice should look like one, not like a post.
+- Scope: Presets, style panels, caption, and a burned-in label that some parts are covered.
+- Out of scope: Any claim that the image is evidence.
+- Modules: `core`, `render`, `app`
+- Guidance: Old documents still open. The label is added after the crop. It can be removed outside the app, and nothing claims otherwise.
+- Acceptance criteria: The export is the screenshot with covers, crop, rotation, and the label. INV-1 to INV-5 hold.
+- Tests: Render, golden, and end-to-end tests.
+- Security and privacy: The label holds no data about the user or the screenshot.
+- Done when: project DoD.
+- References: [ADR-0011](docs/adr/0011-no-drawn-conversations.md)
 - Evidence: pending
 
 ## Risks and blockers
 
-The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: none. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
+The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M11-004 to SNIP-M11-006 wait for the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
 
 ## Decision log
 
@@ -1550,6 +1608,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-23 | Rebuild reads the screenshot as edited, after a review found it restored covered content. | [ADR-0007](docs/adr/0007-neutral-rebuild.md), SNIP-M10-006 |
 | 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
 | 2026-11-24 | Add M11: help people pause and ask someone they trust. Warning signs come after covering and calling, without a Senior mode at first. Non-negotiable 2 names the user-directed export as its only exception. | [ADR-0010](docs/adr/0010-asking-for-help.md) |
+| 2026-11-24 | Remove Rebuild, pause SNIP-M11-004 to SNIP-M11-006, and test a workshop kit before building more, at the owner's decision. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md) |
 
 ## Progress summary
 
@@ -1565,9 +1624,10 @@ Derived from task statuses above. Update it whenever a status changes.
 | M5 | 11 | 11 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
-| M8 | 4 | 3 | 0 | 0 | 1 |
-| M9 | 2 | 1 | 0 | 0 | 1 |
+| M8 | 4 | 3 | 0 | 1 | 0 |
+| M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
-| M11 | 6 | 3 | 0 | 0 | 3 |
+| M11 | 6 | 3 | 0 | 3 | 0 |
+| M12 | 3 | 0 | 1 | 0 | 2 |
 
-Next executable task: SNIP-M11-004, ahead of SNIP-M9-002 and SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M12-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

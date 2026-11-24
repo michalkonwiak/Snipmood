@@ -26,7 +26,7 @@ Use by minors is covered in [legal-compliance.md](legal-compliance.md#use-by-min
 1. When I ask someone for help with a message, I want to cover codes and personal details, so that asking does not expose me.
 2. When I share something about a child, I want to hide names, faces, and places, so that strangers cannot find them.
 3. When I share in a hurry, I want the app to point out what is private, so that I do not miss it.
-4. When I want to show a conversation, I want it without the people in it, so that nobody is exposed.
+4. When I show a conversation to someone I trust, I want to cover the people who have nothing to do with it.
 
 ## Differentiation
 
@@ -51,7 +51,7 @@ Post-release signals (not measurable in-app, because the app has no analytics): 
 
 ## Non-goals
 
-The first release will not include cloud processing, accounts, social features, feeds, profiles, ads, tracking, analytics, push notifications, automatic posting, chatbots, video redaction, or access to other apps' data beyond Android's user-mediated APIs.
+The first release will not include cloud processing, accounts, social features, feeds, profiles, ads, tracking, analytics, push notifications, automatic posting, chatbots, drawn or edited conversations ([ADR-0011](adr/0011-no-drawn-conversations.md)), video redaction, or access to other apps' data beyond Android's user-mediated APIs.
 
 ## UX principles
 

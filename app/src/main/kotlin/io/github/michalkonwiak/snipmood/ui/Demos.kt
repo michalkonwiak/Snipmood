@@ -196,38 +196,6 @@ internal fun FindScene(active: Boolean, modifier: Modifier = Modifier) {
 	)
 }
 
-/** Rebuild: a chat in a made-up app's colors drains into Snipmood's own, and the name goes. */
-@Composable
-internal fun RedrawScene(active: Boolean, modifier: Modifier = Modifier) {
-	val scene = rememberScene(active, 2000)
-	val colors = MaterialTheme.colorScheme
-	val text = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(500))
-	val neutral = step(scene(), 0.4f, 0.8f)
-	val theirs = lerp(Color(0xFFFFD6EC), colors.surfaceContainerHigh, neutral)
-	val mine = lerp(Color(0xFFB5179E), colors.primary, neutral)
-	val shape = RoundedCornerShape(8.dp + 12.dp * neutral)
-	Column(modifier.fillMaxWidth().clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-		Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-			val person = stringResource(R.string.demo_person)
-			Box(Modifier.size(60.dp).background(lerp(Color(0xFFB5179E), colors.surfaceContainerHighest, neutral), CircleShape), contentAlignment = Alignment.Center) {
-				Text(
-					if (neutral < 0.5f) stringResource(R.string.demo_hurry_name).take(1) else person.takeLast(1),
-					style = MaterialTheme.typography.headlineMedium,
-					color = lerp(Color.White, colors.onSurface, neutral),
-				)
-			}
-			Text(if (neutral < 0.5f) stringResource(R.string.demo_hurry_name) else person, style = MaterialTheme.typography.headlineSmall)
-		}
-		val ink = lerp(Color(0xFF3A0A2A), colors.onSurface, neutral)
-		for (line in listOf(R.string.demo_hurry_first, R.string.demo_hurry_second)) {
-			Box(Modifier.background(theirs, shape).padding(horizontal = 18.dp, vertical = 13.dp)) { Text(stringResource(line), style = text, color = ink) }
-		}
-		Box(Modifier.align(Alignment.End).background(mine, shape).padding(horizontal = 18.dp, vertical = 13.dp)) {
-			Text(stringResource(R.string.demo_hurry_answer), style = text, color = lerp(Color.White, colors.onPrimary, neutral))
-		}
-	}
-}
-
 /** Smart Hide at work: a band of light that passes down the image until the check ends. */
 @Composable
 internal fun ScanSweep(modifier: Modifier = Modifier) {

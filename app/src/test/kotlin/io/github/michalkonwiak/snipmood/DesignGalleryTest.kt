@@ -32,18 +32,11 @@ import io.github.michalkonwiak.snipmood.core.RuleKind
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SessionState
-import io.github.michalkonwiak.snipmood.core.Side
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
-import io.github.michalkonwiak.snipmood.core.TextBlock
-import io.github.michalkonwiak.snipmood.core.Transcript
-import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import io.github.michalkonwiak.snipmood.core.UserDecision
 import io.github.michalkonwiak.snipmood.editor.Previews
 import io.github.michalkonwiak.snipmood.identity.IdentityState
-import io.github.michalkonwiak.snipmood.render.RebuildOptions
-import io.github.michalkonwiak.snipmood.render.TextCardRenderer
-import io.github.michalkonwiak.snipmood.render.TranscriptRenderer
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.settings.AppLanguage
 import io.github.michalkonwiak.snipmood.settings.SettingsActions
@@ -78,7 +71,7 @@ class DesignGalleryTest {
 			TranscriptItem.Message(Side.THEM, "dobrze, że pytam 😊"),
 		),
 	)
-	private val screenshot: Bitmap by lazy { TranscriptRenderer.render(chat, RebuildOptions(themName = "Babcia"), font).bitmap }
+	private val screenshot: Bitmap by lazy { TranscriptRenderer.render(chat, ChatLook(themName = "Babcia"), font).bitmap }
 	private val source by lazy { SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(screenshot.width, screenshot.height), SourceFormat.PNG, 1000) }
 
 	private fun history(covers: Boolean): EditHistory {
@@ -127,9 +120,9 @@ class DesignGalleryTest {
 
 	private fun intro(appearance: Appearance, suffix: String) {
 		show(appearance = appearance, intro = true)
-		for (page in 1..4) {
+		for (page in 1..3) {
 			capture("Intro$page$suffix")
-			if (page < 4) tap("Dalej")
+			if (page < 3) tap("Dalej")
 		}
 	}
 
@@ -333,30 +326,6 @@ class DesignGalleryTest {
 	}
 
 	@Test
-	fun rebuildReview() {
-		val options = RebuildOptions(person = "Osoba")
-		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap, previewReady = true)
-		show(editor().copy(rebuild = review))
-		capture("RebuildDark")
-	}
-
-	@Test
-	fun rebuildWarnsAboutCorrectionsInAnotherMode() {
-		val options = RebuildOptions(person = "Osoba")
-		val blocks = listOf(TextBlock("lekarz wyśle mi wyniki", heading = false))
-		val review = RebuildState.Review(chat, null, blocks, RebuildMode.CHAT, options)
-		show(
-			editor().copy(
-				rebuild = review.copy(
-					transcript = Transcript(chat.items.drop(1)), mode = RebuildMode.TEXT, edited = true, previewReady = true,
-					preview = TextCardRenderer.render(blocks, options, font).bitmap, removed = listOf(Removed.FromChat(0, chat.items.first())),
-				),
-			),
-		)
-		capture("RebuildElsewhereDark")
-	}
-
-	@Test
 	fun croppingAnEdgeAtTheBorder() {
 		val editing = editor()
 		show(editing.copy(cropping = true, selected = null, previews = Previews.render(screenshot, history(true).current, template = false)))
@@ -364,16 +333,6 @@ class DesignGalleryTest {
 		compose.waitForIdle()
 		tap("Lewa")
 		capture("EditorCropEdgesDark")
-	}
-
-	@Test
-	fun rebuildEditingAMessage() {
-		val options = RebuildOptions(person = "Osoba")
-		val review = RebuildState.Review(chat, null, emptyList(), RebuildMode.CHAT, options, TranscriptRenderer.render(chat, options, font).bitmap, previewReady = true)
-		show(editor().copy(rebuild = review), Appearance.LIGHT)
-		compose.onAllNodesWithContentDescription("Opcje wiadomości")[1].performSemanticsAction(SemanticsActions.OnClick)
-		compose.waitForIdle()
-		com.github.takahirom.roborazzi.captureScreenRoboImage("src/test/snapshots/design/RebuildEditingLight.png")
 	}
 
 	private fun export(outcome: SaveOutcome?, appearance: Appearance, name: String) {

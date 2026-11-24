@@ -382,44 +382,6 @@ Invariants.
 
 Rules are encrypted at rest in app-private, no-backup storage with an Android Keystore key. A handle is stored without its optional leading `@`. Matches are case-insensitive and use one OCR line at a time. The matcher returns source rectangles without rule text. Rules are never synced, exported, or logged. [ADR-0006](docs/adr/0006-my-identity-storage.md)
 
-## Neutral rebuild
-
-Rebuild mode turns a chat screenshot into a neutral image ([ADR-0007](docs/adr/0007-neutral-rebuild.md)). These types live in `core`.
-
-```kotlin
-enum class Side { THEM, ME }
-
-sealed interface TranscriptItem {
-	data class Message(val side: Side, val text: String, val speaker: Int = 0) : TranscriptItem
-	data class Separator(val text: String) : TranscriptItem
-}
-
-data class Transcript(val items: List<TranscriptItem>)
-
-data class ChatLine(val text: String, val box: PixelRect, val background: OpaqueColor, val ground: LineGround = LineGround.Unknown)
-sealed interface LineGround { Unknown; Page; Bubble(rect) } // known only over a wallpaper
-```
-
-`ChatReader.read(lines, size)` turns OCR lines into a `Transcript`:
-
-- Lines in the top and bottom bands of the screen are app chrome (status bar, header, input field) and are dropped.
-- A short line centered on the screen is a `Separator`, such as a date.
-- A line whose center lies left of the middle is `THEM`, right of it is `ME`.
-- Consecutive lines on the same side, with the same background color and a small vertical gap, form one `Message`. Their texts are joined with a space.
-- In a group chat, a short incoming line on another background right above an incoming bubble is a speaker's name. It is not kept: it only numbers the speakers in order of appearance, and the following incoming messages carry that `speaker` index until the next name.
-
-Rebuild reads the screenshot with its crop, rotation, and covers applied, so covered content never reaches a reading. Layout is judged with covers filled in the page color.
-
-Before any reading is chosen, `ScreenClassifier.scores(lines, size, page, media, avatars)` scores the screenshot as `CHAT`, `POST`, `HOME`, or `TEXT` ([ADR-0008](docs/adr/0008-screen-kinds.md)). Any screenshot also reads as text: `DocumentReader.read(lines, size)` returns `TextBlock(text, heading)` values in reading order, with the status and navigation bands left out, lines of one size reflowed into paragraphs, and a change of size kept on its own line.
-
-A feed post screenshot reads into a `FeedPost(media: PixelRect, caption: String)`. `MediaLocator.find(pixels, width, height)` finds the media region from pixels alone: the tallest band of rows that nearly all differ from the page color. `FeedReader.read(lines, media, size)` keeps the lines below the media that are not counters, comment links, times, or icon noise, joins them, and removes a leading word that also appears in the post header, which is the author's name.
-
-Invariants.
-
-- The reader never changes the recognized text. It only groups and orders it.
-- A rebuilt chat is drawn from a `Transcript` the user has reviewed, and no pixel of the original reaches it. A rebuilt post keeps only the media crop the user saw in the review.
-- Speakers are shown as "Me", "Person A", "Person B", and so on unless the user renames them. Names are never taken from the screenshot automatically.
-
 ## Critical invariants
 
 Each invariant names where it is enforced and which test proves it. Test ids refer to [docs/testing-strategy.md](docs/testing-strategy.md).

@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.michalkonwiak.snipmood.HomeState
 import io.github.michalkonwiak.snipmood.R
-import io.github.michalkonwiak.snipmood.RebuildState
 import io.github.michalkonwiak.snipmood.core.EditHistory
 import io.github.michalkonwiak.snipmood.core.GestureResult
 import io.github.michalkonwiak.snipmood.core.FindingId
@@ -50,7 +49,6 @@ import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.Style
-import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import io.github.michalkonwiak.snipmood.ui.IconAction
 import io.github.michalkonwiak.snipmood.ui.Icons
 import io.github.michalkonwiak.snipmood.ui.PrimaryButton
@@ -69,8 +67,6 @@ data class EditorActions(
 	val onStyle: (Style) -> Unit = {},
 	val onPreviewStyle: (Style) -> Unit = {},
 	val onCancelCrop: () -> Unit = {},
-	val onUndoRemoval: () -> Unit = {},
-	val onInsertMessage: (Int, TranscriptItem.Message) -> Unit = { _, _ -> },
 	val onStay: () -> Unit = {},
 	val onRegenerate: () -> Unit = {},
 	val onShowExport: (Boolean) -> Unit = {},
@@ -83,10 +79,6 @@ data class EditorActions(
 	val onRejectFinding: (FindingId) -> Unit = {},
 	val onUndoAnswer: () -> Unit = {},
 	val onAcceptAll: (Set<FindingId>) -> Unit = {},
-	val onRebuild: () -> Unit = {},
-	val onEditRebuild: ((RebuildState.Review) -> RebuildState.Review) -> Unit = {},
-	val onApplyRebuild: () -> Unit = {},
-	val onCloseRebuild: () -> Unit = {},
 )
 
 data class FillOption(val color: OpaqueColor, @param:StringRes val name: Int)
@@ -180,7 +172,6 @@ private fun DockItem(panel: EditorPanel, chosen: Boolean, modifier: Modifier, on
 private fun CoverPanel(state: HomeState.Open, actions: EditorActions) {
 	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 		TonalButton(stringResource(R.string.smart_hide), actions.onScan, Modifier.weight(1f), icon = Icons.Find)
-		TonalButton(stringResource(R.string.rebuild_action), actions.onRebuild, Modifier.weight(1f), icon = Icons.Redraw)
 	}
 	// The ring shows the color of the selected cover, or the color the next cover will get.
 	val shown = when (val method = state.history?.current?.redactions?.firstOrNull { it.id == state.selected }?.method) {

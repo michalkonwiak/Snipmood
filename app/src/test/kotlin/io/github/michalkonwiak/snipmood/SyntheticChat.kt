@@ -1,4 +1,4 @@
-package io.github.michalkonwiak.snipmood.render
+package io.github.michalkonwiak.snipmood
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -8,42 +8,45 @@ import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import io.github.michalkonwiak.snipmood.core.Side
-import io.github.michalkonwiak.snipmood.core.Transcript
-import io.github.michalkonwiak.snipmood.core.TranscriptItem
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-/** How a rebuilt chat looks. Names are what the user chose; the screenshot's names are never used. */
-public data class RebuildOptions(
+enum class Side { THEM, ME }
+
+sealed interface TranscriptItem {
+	data class Message(val side: Side, val text: String, val speaker: Int = 0) : TranscriptItem
+
+	data class Separator(val text: String) : TranscriptItem
+}
+
+data class Transcript(val items: List<TranscriptItem>)
+
+/** How the made-up chat of the design goldens looks. */
+data class ChatLook(
 	/** The word for an anonymous speaker in the user's language: "Person" gives "Person A", "Person B", and so on. */
-	public val person: String = "Person",
-	public val themName: String = "$person A",
+	val person: String = "Person",
+	val themName: String = "$person A",
 	/** Names for the other speakers of a group chat, by speaker index. Missing or blank entries use a default. */
-	public val speakerNames: List<String> = emptyList(),
-	public val showSeparators: Boolean = false,
-	public val showAvatars: Boolean = true,
-	public val dark: Boolean = false,
+	val speakerNames: List<String> = emptyList(),
+	val showSeparators: Boolean = false,
+	val showAvatars: Boolean = true,
+	val dark: Boolean = false,
 ) {
 	/** The name shown for a speaker: the user's choice, or "Person A", "Person B", and so on. */
-	public fun nameOf(speaker: Int): String =
+	fun nameOf(speaker: Int): String =
 		speakerNames.getOrNull(speaker)?.takeIf { it.isNotBlank() } ?: if (speaker == 0) themName else "$person ${'A' + speaker % 26}"
 }
 
 /** Where one item ended up, for tests and for the review screen. */
-public data class PlacedItem(public val item: TranscriptItem, public val bubble: RectF, public val text: RectF)
+data class PlacedItem(val item: TranscriptItem, val bubble: RectF, val text: RectF)
 
-public class RenderedTranscript(public val bitmap: Bitmap, public val placed: List<PlacedItem>)
+class RenderedTranscript(val bitmap: Bitmap, val placed: List<PlacedItem>)
 
-/**
- * Draws a [Transcript] as a neutral chat image in Snipmood's own style (ADR-0007). It reads only the transcript, so
- * nothing of the original screenshot can reach the output. The style copies no chat app: monochrome bubbles, the
- * app's font, and a plain background.
- */
-public object TranscriptRenderer {
-	public const val WIDTH: Int = 1080
-	public const val MAX_HEIGHT: Int = 20_000
+/** Draws a made-up chat for the goldens. It is test code only: the app cannot draw a conversation (ADR-0011). */
+object TranscriptRenderer {
+	const val WIDTH: Int = 1080
+	const val MAX_HEIGHT: Int = 20_000
 
 	private const val PADDING = 56f
 	private const val TEXT_SIZE = 40f
@@ -61,7 +64,7 @@ public object TranscriptRenderer {
 	private val LIGHT = Palette(0xFFF4F4F2.toInt(), 0xFFFFFFFF.toInt(), 0xFFD6D6D2.toInt(), 0xFF151515.toInt(), 0xFF1C1C1C.toInt(), 0xFFFFFFFF.toInt(), 0xFF6E6E6A.toInt())
 	private val DARK = Palette(0xFF0F0F10.toInt(), 0xFF202022.toInt(), 0xFF34343A.toInt(), 0xFFF2F2F2.toInt(), 0xFFF2F2F2.toInt(), 0xFF111111.toInt(), 0xFF9A9A9E.toInt())
 
-	public fun render(transcript: Transcript, options: RebuildOptions, typeface: Typeface): RenderedTranscript {
+	fun render(transcript: Transcript, options: ChatLook, typeface: Typeface): RenderedTranscript {
 		val palette = if (options.dark) DARK else LIGHT
 		val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { this.typeface = typeface; textSize = TEXT_SIZE }
 		val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { this.typeface = typeface; textSize = SMALL_TEXT; color = palette.muted }

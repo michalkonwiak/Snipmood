@@ -31,25 +31,6 @@ class SessionStore(
 		return id
 	}
 
-	/**
-	 * Creates a session with its source and document in one step. Both are written in a directory the recovery at startup
-	 * does not look at, and one rename publishes them, so an interruption leaves either the whole session or none of it.
-	 * [document] makes the document for the written source, or returns null to give up.
-	 */
-	fun createComplete(source: ByteArray, document: (SessionId, File) -> String?): SessionId? {
-		val id = SessionId.random()
-		val staging = File(sessionsDir, "staging-${id.value}")
-		try {
-			if (!staging.mkdirs()) throw IOException("could not create staging directory")
-			val file = File(staging, "source").apply { writeBytes(source) }
-			File(staging, "document.json").writeText(document(id, file) ?: return null)
-			if (!staging.renameTo(sessionDir(id))) throw IOException("could not publish the session")
-			return id
-		} finally {
-			staging.deleteRecursively()
-		}
-	}
-
 	fun copySource(id: SessionId, input: InputStream): CopyResult {
 		val target = sourceFile(id)
 		val partial = File(sessionDir(id), "source.partial")
