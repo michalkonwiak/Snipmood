@@ -1520,7 +1520,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 
 ### SNIP-M12-001: Remove Rebuild
 
-- Status: IN_PROGRESS
+- Status: DONE
 - Priority: P0
 - Depends on: none
 - Objective: Remove every way to draw or edit a conversation.
@@ -1534,7 +1534,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - Security and privacy: Rebuild was also a second path from text to image. One path is left.
 - Done when: project DoD.
 - References: [ADR-0011](docs/adr/0011-no-drawn-conversations.md)
-- Evidence: EVIDENCE
+- Evidence: 87 files changed, about 46,700 lines removed, most of them fixtures. The readers, renderers, screens, strings, log events, and the feed and document generators are gone. `Wallpaper` and `RimLocator` stay for avatars. The made-up chat of the design goldens is drawn by `SyntheticChat.kt` in test code. The introduction has two scenes and the statements, reviewed on the goldens. Local verification at `b93df6f` (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 33 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 51 tests, 0 failures. Five tests fewer than before, all of Rebuild. Not run on a physical phone.
 
 ### SNIP-M12-002: Workshop test kit
 
@@ -1628,6 +1628,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 3 | 0 | 3 | 0 |
-| M12 | 3 | 0 | 1 | 0 | 2 |
+| M12 | 3 | 1 | 0 | 0 | 2 |
 
 Next executable task: SNIP-M12-002, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
