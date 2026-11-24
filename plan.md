@@ -1426,7 +1426,7 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 
 ### SNIP-M11-003: One-time codes and account numbers in Smart Hide
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M11-001
 - Objective: Propose covers for one-time codes, account numbers, and card numbers.
@@ -1440,7 +1440,7 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 - Security and privacy: Synthetic numbers only. Matched text stays in memory.
 - Done when: project DoD.
 - References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
-- Evidence: pending
+- Evidence: `core/MoneyMatchers.kt` finds the three categories and `TextMatchers.findAll` reads all lines together. `TextMatchersTest` has Polish and English examples, look-alikes that must not match, a misread account number, and wrapped numbers. `TextDetectorTest` finds a code and an account number on two lines through the real OCR on `snip36`. Accuracy on real messages is unknown, and the examples were written by the author of the rules. Known from before this change: a date such as 24.11.2026 can be proposed as a phone number. The goldens of the Smart Hide review changed by the count of kinds (13 instead of 10). Local verification of this change (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 35 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36`  tests, 0 failures. Not run on a physical phone.
 
 ### SNIP-M11-004: A close person to call or ask
 
@@ -1550,6 +1550,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M8 | 3 | 2 | 0 | 0 | 1 |
 | M9 | 2 | 1 | 0 | 0 | 1 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
-| M11 | 6 | 2 | 0 | 0 | 4 |
+| M11 | 6 | 3 | 0 | 0 | 3 |
 
-Next executable task: SNIP-M11-003, ahead of SNIP-M9-002 and SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M11-004, ahead of SNIP-M9-002 and SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.

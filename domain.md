@@ -332,7 +332,7 @@ These types live in `core` once M5 starts. The MVP types above do not reference 
 | Field | Type | Notes |
 |---|---|---|
 | `id` | `FindingId` | |
-| `category` | `SensitiveCategory` | `EMAIL`, `PHONE`, `URL`, `INVITE_LINK`, `QR_CODE`, `BARCODE` (Aztec, PDF417, Data Matrix), `FACE`, `AVATAR`, `HANDLE`, `MY_IDENTITY_MATCH` |
+| `category` | `SensitiveCategory` | `ONE_TIME_CODE`, `ACCOUNT_NUMBER`, `CARD_NUMBER`, `EMAIL`, `PHONE`, `URL`, `INVITE_LINK`, `QR_CODE`, `BARCODE` (Aztec, PDF417, Data Matrix), `FACE`, `AVATAR`, `HANDLE`, `MY_IDENTITY_MATCH` |
 | `rect` | `PixelRect` | Source space. |
 | `confidence` | `DetectionConfidence` | |
 | `detector` | `DetectorRef` | Detector id and version, for regression tracking. |
@@ -342,7 +342,7 @@ Recognized text stays local to detection. Suggestions and their decisions live i
 
 ### Text matchers
 
-`TextMatchers.find(line, bounds)` in `core` finds `EMAIL`, `INVITE_LINK`, `URL`, `PHONE`, and `HANDLE` matches in one `RecognizedLine` (OCR words with boxes). The box of a match is the union of the boxes of the words its characters touch, so a partly matched word is covered whole. Matches never share characters. Earlier categories in this order win an overlap: email, invite link, URL with a scheme, bare URL, phone, handle. Phone numbers use `libphonenumber` with `Leniency.POSSIBLE` in the caller's ordered region list, which defaults to PL. If readings from different regions overlap, the longest span wins, with the region order breaking ties. A valid number is `HIGH`, and a number that is only possible is `MEDIUM`, because a missed number costs more than an extra box.
+`TextMatchers.findAll(lines, bounds)` in `core` finds `EMAIL`, `INVITE_LINK`, `URL`, `ACCOUNT_NUMBER`, `CARD_NUMBER`, `ONE_TIME_CODE`, `PHONE`, and `HANDLE` matches in `RecognizedLine`s (OCR words with boxes). The box of a match is the union of the boxes of the words its characters touch, so a partly matched word is covered whole. Matches never share characters. Earlier categories in this order win an overlap: email, invite link, URL with a scheme, bare URL, account number, card number, one-time code, phone, handle. Account numbers are checked with ISO 13616 and cards with Luhn. A Polish account number or a grouped card number that fails its check is still proposed as `MEDIUM`, because OCR may have misread a digit. A one-time code is 4 to 8 digits near a cue word such as `kod`, `BLIK`, or `code`, and is `HIGH` within 25 characters of it. Codes next to their cue on the line above or below, and account and card numbers wrapped onto a second line, are found too. Codes and passwords with letters, home addresses, names, and PESEL numbers are not. Phone numbers use `libphonenumber` with `Leniency.POSSIBLE` in the caller's ordered region list, which defaults to PL. If readings from different regions overlap, the longest span wins, with the region order breaking ties. A valid number is `HIGH`, and a number that is only possible is `MEDIUM`, because a missed number costs more than an extra box.
 
 ### DetectionConfidence
 

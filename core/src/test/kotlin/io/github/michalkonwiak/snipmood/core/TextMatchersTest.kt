@@ -1,8 +1,11 @@
 package io.github.michalkonwiak.snipmood.core
 
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory.ACCOUNT_NUMBER
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory.CARD_NUMBER
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.EMAIL
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.HANDLE
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.INVITE_LINK
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory.ONE_TIME_CODE
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.PHONE
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.URL
 import io.kotest.property.Arb
@@ -17,12 +20,12 @@ import org.junit.jupiter.api.Test
 class TextMatchersTest {
 	private val bounds = ImageSize(4000, 200)
 
-	private fun line(text: String): RecognizedLine {
+	private fun line(text: String, top: Int = 0): RecognizedLine {
 		var x = 0
 		return RecognizedLine(
 			text.split(" ").map { word ->
 				val width = maxOf(1, word.length * 10)
-				RecognizedWord(word, PixelRect.within(bounds, x, 0, x + width, 20)!!).also { x += width + 10 }
+				RecognizedWord(word, PixelRect.within(bounds, x, top, x + width, top + 20)!!).also { x += width + 10 }
 			},
 		)
 	}
@@ -67,6 +70,63 @@ class TextMatchersTest {
 	}
 
 	@Test
+	fun `codes, account numbers, and card numbers`() {
+		val corpus = mapOf(
+			"Twój kod to 482913" to listOf(ONE_TIME_CODE to "482913"),
+			"Kod BLIK: 123 456 wazny 2 min" to listOf(ONE_TIME_CODE to "123 456"),
+			"haslo SMS nr 1 do przelewu: 73920144" to listOf(ONE_TIME_CODE to "73920144"),
+			"482-913 is your verification code" to listOf(ONE_TIME_CODE to "482-913"),
+			"G-482913 is your code" to listOf(ONE_TIME_CODE to "G-482913"),
+			"podaj PIN 4821 do karty *9921" to listOf(ONE_TIME_CODE to "4821"),
+			"konto 61 1090 1014 0000 0712 1981 2874 dzieki" to listOf(ACCOUNT_NUMBER to "61 1090 1014 0000 0712 1981 2874"),
+			"PL61109010140000071219812874" to listOf(ACCOUNT_NUMBER to "PL61109010140000071219812874"),
+			"GB82 WEST 1234 5698 7654 32 OK" to listOf(ACCOUNT_NUMBER to "GB82 WEST 1234 5698 7654 32"),
+			"karta 4111 1111 1111 1111 12/27" to listOf(CARD_NUMBER to "4111 1111 1111 1111"),
+		)
+		for ((text, expected) in corpus) assertEquals(expected, found(text), text)
+	}
+
+	@Test
+	fun `other numbers near a cue are not codes`() {
+		for (text in listOf(
+			"kod pocztowy 00-950 Warszawa",
+			"kod rabatowy 2026",
+			"postal code 12345",
+			"zaplac BLIK 1500 zł",
+			"kod wazny do 12:30",
+			"kod z 24.11.2026",
+			"kod wyslano w dniu 24 listopada 2026",
+			"kodeks 1234",
+			"zamowienie 12345678",
+			"spinka 4821",
+		)) {
+			assertTrue(found(text).none { it.first == ONE_TIME_CODE }, "$text: ${found(text)}")
+		}
+		assertEquals(listOf(PHONE to "600 700 800"), found("BLIK na telefon 600 700 800"))
+	}
+
+	@Test
+	fun `a misread account number is proposed with less confidence`() {
+		assertEquals(DetectionConfidence.HIGH, TextMatchers.find(line("61 1090 1014 0000 0712 1981 2874"), bounds).single().confidence)
+		val misread = TextMatchers.find(line("61 1090 1014 0000 0712 1981 2875"), bounds).single()
+		assertEquals(ACCOUNT_NUMBER to DetectionConfidence.MEDIUM, misread.category to misread.confidence)
+	}
+
+	@Test
+	fun `a number wrapped onto the next line is covered on both`() {
+		fun pair(first: String, second: String, gap: Int = 5) =
+			TextMatchers.findAll(listOf(line(first), line(second, 20 + gap)), bounds).map { matches -> matches.map { it.category to it.text } }
+		assertEquals(
+			listOf(listOf(ACCOUNT_NUMBER to "61 1090 1014 0000"), listOf(ACCOUNT_NUMBER to "0712 1981 2874")),
+			pair("konto 61 1090 1014 0000", "0712 1981 2874 dzieki"),
+		)
+		assertEquals(listOf(listOf(CARD_NUMBER to "4111 1111"), listOf(CARD_NUMBER to "1111 1111")), pair("karta 4111 1111", "1111 1111"))
+		assertEquals(listOf(emptyList(), listOf(ONE_TIME_CODE to "482913")), pair("Twój kod autoryzacyjny to", "482913. Nie podawaj go nikomu"))
+		assertEquals(listOf(listOf(ONE_TIME_CODE to "482913"), emptyList()), pair("482913", "to Twój kod"))
+		assertTrue(pair("Twój kod", "482913", gap = 80).flatten().none { it.first == ONE_TIME_CODE }, "too far apart to belong together")
+	}
+
+	@Test
 	fun `a match box covers exactly the words it touches`() {
 		val l = line("tel 600 700 800 ok")
 		val match = TextMatchers.find(l, bounds).single()
@@ -91,7 +151,7 @@ class TextMatchersTest {
 
 	@Test
 	fun `random text never throws, stays in bounds, and matches come from the line`() = runTest {
-		val pieces = listOf("a", "@", ".", "com", "+48", "600", "700", "800", "www.", "/", "x@y.pl", "discord.gg/", "12:30", "-", "(", ")", "ok", "@abc", "http://")
+		val pieces = listOf("a", "@", ".", "com", "+48", "600", "700", "800", "www.", "/", "x@y.pl", "discord.gg/", "12:30", "-", "(", ")", "ok", "@abc", "http://", "kod", "482913", "61", "1090", "PL61", "4111", "1111")
 		checkAll(5_000, Arb.list(Arb.element(pieces), 1..12)) { words ->
 			val l = line(words.joinToString(" "))
 			val matches = TextMatchers.find(l, bounds)

@@ -101,6 +101,9 @@
 	<string name="smart_hide_next">Następna</string>
 	<string name="smart_hide_accept">Zakryj</string>
 	<string name="smart_hide_reject">Pomiń</string>
+	<string name="smart_hide_code">Kod jednorazowy</string>
+	<string name="smart_hide_account">Numer konta</string>
+	<string name="smart_hide_card">Numer karty</string>
 	<string name="smart_hide_email">E-mail</string>
 	<string name="smart_hide_phone">Numer telefonu</string>
 	<string name="smart_hide_url">Link</string>

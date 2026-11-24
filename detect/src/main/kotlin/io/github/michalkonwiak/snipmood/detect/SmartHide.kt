@@ -44,9 +44,10 @@ public class TextDetector(context: Context, phoneRegions: List<String>, rules: L
 		val dictionary = PaddleTextRecognizer.dictionaryFromYaml(asset("rec-latin.yml").decodeToString())
 		return PaddleTextRecognizer.open(asset("det.onnx"), asset("rec-latin.onnx"), dictionary).use { recognizer ->
 			val bounds = ImageSize(source.width, source.height)
-			recognizer.recognize(source).flatMap { line ->
+			val lines = recognizer.recognize(source)
+			lines.zip(TextMatchers.findAll(lines, bounds, phoneRegions)).flatMap { (line, matches) ->
 				val identity = IdentityMatcher.find(line, bounds, rules)
-				val ordinary = TextMatchers.find(line, bounds, phoneRegions).filterNot { it.box in identity }
+				val ordinary = matches.filterNot { it.box in identity }
 				identity.map { DetectionFinding(FindingId.random(), SensitiveCategory.MY_IDENTITY_MATCH, it, DetectionConfidence.HIGH, ref) } +
 					ordinary.map { DetectionFinding(FindingId.random(), it.category, it.box, it.confidence, ref) }
 			}
@@ -56,6 +57,9 @@ public class TextDetector(context: Context, phoneRegions: List<String>, rules: L
 	public companion object {
 		public val REF: DetectorRef = DetectorRef("ocr.ppocrv5-latin-mobile", "det-a4319856.rec-78881130")
 		private val TEXT_CATEGORIES = setOf(
+			SensitiveCategory.ONE_TIME_CODE,
+			SensitiveCategory.ACCOUNT_NUMBER,
+			SensitiveCategory.CARD_NUMBER,
 			SensitiveCategory.EMAIL,
 			SensitiveCategory.PHONE,
 			SensitiveCategory.URL,

@@ -2,7 +2,7 @@ package io.github.michalkonwiak.snipmood.core
 
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 
-enum class SensitiveCategory { EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, BARCODE, FACE, AVATAR, MY_IDENTITY_MATCH }
+enum class SensitiveCategory { ONE_TIME_CODE, ACCOUNT_NUMBER, CARD_NUMBER, EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, BARCODE, FACE, AVATAR, MY_IDENTITY_MATCH }
 
 enum class DetectionConfidence { HIGH, MEDIUM, LOW }
 
@@ -51,8 +51,16 @@ object TextMatchers {
 	 * without a country code can only be read with its region, so the caller passes the device's region next to PL.
 	 * When two regions read overlapping numbers, the longer reading wins.
 	 */
-	fun find(line: RecognizedLine, bounds: ImageSize, phoneRegions: List<String> = listOf("PL")): List<TextMatch> {
+	fun find(line: RecognizedLine, bounds: ImageSize, phoneRegions: List<String> = listOf("PL")): List<TextMatch> =
+		findAll(listOf(line), bounds, phoneRegions).single()
+
+	/** The matches of each line, in the order of [lines]. A code or number wrapped onto the next line is found too. */
+	fun findAll(lines: List<RecognizedLine>, bounds: ImageSize, phoneRegions: List<String> = listOf("PL")): List<List<TextMatch>> {
 		require(phoneRegions.isNotEmpty()) { "at least one phone region" }
+		return lines.zip(MoneyMatchers.spans(lines)) { line, money -> find(line, bounds, phoneRegions, money) }
+	}
+
+	private fun find(line: RecognizedLine, bounds: ImageSize, phoneRegions: List<String>, money: List<TextSpan>): List<TextMatch> {
 		val text = line.text
 		val spans = mutableListOf<Pair<IntRange, Pair<SensitiveCategory, DetectionConfidence>>>()
 		fun claim(start: Int, end: Int, category: SensitiveCategory, confidence: DetectionConfidence) {
@@ -66,6 +74,7 @@ object TextMatchers {
 		invite.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.INVITE_LINK, DetectionConfidence.HIGH) }
 		schemeUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.HIGH) }
 		bareUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.MEDIUM) }
+		money.forEach { claim(it.range.first, it.range.last + 1, it.category, it.confidence) }
 		phoneRegions.distinct()
 			.flatMap { region -> phoneUtil.findNumbers(text, region, PhoneNumberUtil.Leniency.POSSIBLE, Long.MAX_VALUE) }
 			.sortedByDescending { it.end() - it.start() }
