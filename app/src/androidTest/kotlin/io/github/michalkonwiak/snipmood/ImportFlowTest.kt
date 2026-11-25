@@ -160,7 +160,6 @@ class ImportFlowTest {
 	fun leavingCropWithoutFinishingKeepsTheOldCrop() {
 		ActivityScenario.launch<MainActivity>(shareIntent(FixtureProvider.uri("white-540x1200.png"))).use {
 			waitForImport()
-			compose.onNodeWithText("Format").performClick()
 			compose.onNodeWithText("Crop").performClick()
 			compose.waitForIdle()
 			dragTheBottomRightCorner()

@@ -72,7 +72,7 @@ data class ViewTransform private constructor(
 
 	/**
 	 * The same view after the viewport or the content changed. A new viewport keeps the zoom and the point in its
-	 * middle. New content, such as another template, has no matching point, so it starts fitted.
+	 * middle. New content, such as a rotated image, has no matching point, so it starts fitted.
 	 */
 	fun adaptedTo(newContent: ImageSize, newViewport: ViewportSize): ViewTransform {
 		if (newContent == content && newViewport == viewport) return this

@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
 import java.io.File
-import android.graphics.Typeface
 import android.net.Uri
 import androidx.core.content.FileProvider
 import io.github.michalkonwiak.snipmood.core.ExportArtifact
@@ -18,6 +17,7 @@ import io.github.michalkonwiak.snipmood.core.RenderTarget
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.render.DecodeResult
+import io.github.michalkonwiak.snipmood.render.LabelText
 import io.github.michalkonwiak.snipmood.render.PngEncoder
 import io.github.michalkonwiak.snipmood.render.RenderExecutor
 import io.github.michalkonwiak.snipmood.render.SourceDecoder
@@ -37,7 +37,7 @@ sealed interface ExportResult {
 fun exportSession(
 	exporting: SessionState.Exporting,
 	store: SessionStore,
-	captionTypeface: Typeface = Typeface.DEFAULT,
+	labels: LabelText,
 	isCancelled: () -> Boolean = { false },
 ): ExportResult {
 	val source = exporting.editing.source
@@ -49,7 +49,7 @@ fun exportSession(
 	val file = store.newExportFile(source.sessionId)
 	return try {
 		val plan = planRender(exporting.editing.history.current, RenderTarget.Export)
-		val output = RenderExecutor.execute(plan, input, captionTypeface)
+		val output = RenderExecutor.execute(plan, input, labels, reuseInput = true)
 		if (isCancelled()) return ExportResult.Cancelled.also { file.delete() }
 		file.outputStream().use { PngEncoder.encode(output, it) }
 		if (isCancelled()) return ExportResult.Cancelled.also { file.delete() }

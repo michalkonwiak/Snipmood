@@ -80,7 +80,6 @@ class EditHistoryTest {
 		val command = Arb.choice(
 			Arb.int(0..10_000).map { addRegion(it) },
 			Arb.enum<QuarterTurn>().map { EditCommand.Rotate(it) },
-			Arb.enum<PresetId>().map { EditCommand.SelectPreset(it) },
 			Arb.int(16..400).map { side -> EditCommand.SetCrop(PixelRect.within(size, 0, 0, side, side)) },
 			Arb.constant(EditCommand.SetCrop(null)),
 		)

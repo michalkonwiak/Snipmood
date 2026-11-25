@@ -49,11 +49,11 @@ public object SourceDecoder {
 		return SourceInspection.Ready(format, ImageSize(width, height))
 	}
 
-	public fun decode(file: File, maxSide: Int? = null): DecodeResult = try {
+	public fun decode(file: File, maxSide: Int? = null, maxPixels: Long = SourceLimits.MAX_SOURCE_PIXELS): DecodeResult = try {
 		val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
 			decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
 			decoder.isMutableRequired = true
-			if (info.size.width.toLong() * info.size.height > SourceLimits.MAX_SOURCE_PIXELS) throw TooLarge()
+			if (info.size.width.toLong() * info.size.height > maxPixels) throw TooLarge()
 			if (maxSide != null) {
 				val target = previewSize(ImageSize(info.size.width, info.size.height), maxSide)
 				if (target.width != info.size.width) decoder.setTargetSize(target.width, target.height)

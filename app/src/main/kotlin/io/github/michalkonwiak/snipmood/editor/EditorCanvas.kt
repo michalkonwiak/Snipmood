@@ -136,7 +136,6 @@ fun EditorCanvas(
 	modifier: Modifier = Modifier,
 	dimOutsideSelection: Boolean = false,
 	coverActions: Boolean = !dimOutsideSelection,
-	template: Boolean = false,
 	editingEnabled: Boolean = true,
 	findings: List<DetectionFinding> = emptyList(),
 	focusedFinding: FindingId? = null,
@@ -150,7 +149,7 @@ fun EditorCanvas(
 	onEdges: () -> Unit = {},
 	covers: List<RedactionRegion> = if (dimOutsideSelection) emptyList() else document.redactions,
 ) {
-	val frame = editorFrame(document, template)
+	val frame = editorFrame(document)
 	val content = frame.size
 	val image = remember(rendered) { rendered.asImageBitmap() }
 	val density = LocalDensity.current
@@ -195,7 +194,7 @@ fun EditorCanvas(
 		val end = if (focus == null) {
 			ViewTransform.fit(start.content, start.viewport)
 		} else {
-			val projection = projectionOf(start, currentDocument, template)
+			val projection = projectionOf(start, currentDocument)
 			val a = start.toContent(projection.toViewport(ViewPoint(focus.rect.left.toFloat(), focus.rect.top.toFloat())))
 			val b = start.toContent(projection.toViewport(ViewPoint(focus.rect.right.toFloat(), focus.rect.bottom.toFloat())))
 			start.showing(FloatRect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y)), maxZoom = 2.6f)
@@ -230,7 +229,7 @@ fun EditorCanvas(
 	}
 	val handleZones: List<Rect> = view()?.let { t ->
 		val region = document.redactions.firstOrNull { it.id == selected } ?: return@let emptyList()
-		val projection = projectionOf(t, document, template)
+		val projection = projectionOf(t, document)
 		val r = region.rect
 		listOf(r.left to r.top, r.right to r.top, r.left to r.bottom, r.right to r.bottom).map { (x, y) ->
 			val corner = projection.toViewport(ViewPoint(x.toFloat(), y.toFloat()))
@@ -291,7 +290,7 @@ fun EditorCanvas(
 				.onSizeChanged { size ->
 					if (size.width > 0 && size.height > 0) viewport = ViewportSize(size.width.toFloat(), size.height.toFloat())
 				}
-				.pointerInput(rules, template, editingEnabled) {
+				.pointerInput(rules, editingEnabled) {
 					detectEditorGestures(
 						onTransform = { centroid, pan, zoom ->
 							zoomAnimation?.cancel()
@@ -300,7 +299,7 @@ fun EditorCanvas(
 						onDoubleTap = { at -> view()?.let { animateZoom(it.doubleTapZoom(), ViewPoint(at.x, at.y)) } },
 						onEditStart = { at ->
 							panFrom = at.takeIf { currentPanning }
-							gesture = view()?.takeIf { editingEnabled && !currentPanning }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument, template), ViewPoint(at.x, at.y), rules) }
+							gesture = view()?.takeIf { editingEnabled && !currentPanning }?.let { beginGesture(currentDocument, currentSelected, projectionOf(it, currentDocument), ViewPoint(at.x, at.y), rules) }
 						},
 						onEditDrag = {
 							// A light tick when a cover or handle is picked up, so the finger knows it has hold of it.
@@ -320,7 +319,7 @@ fun EditorCanvas(
 							overTrash = over
 						},
 						onPinchStart = { first, second ->
-							val scale = view()?.takeIf { currentScaling }?.let { gesture?.pinchedBy(ViewPoint(first.x, first.y), ViewPoint(second.x, second.y), projectionOf(it, currentDocument, template), rules) }
+							val scale = view()?.takeIf { currentScaling }?.let { gesture?.pinchedBy(ViewPoint(first.x, first.y), ViewPoint(second.x, second.y), projectionOf(it, currentDocument), rules) }
 							if (scale != null) {
 								gesture = scale
 								overTrash = false
@@ -337,7 +336,7 @@ fun EditorCanvas(
 							gesture = null
 							overTrash = false
 							if (g != null && t != null) {
-								currentOnGesture(g.finish(currentDocument, projectionOf(t, currentDocument, template), rules, currentFill, currentTrash) { RegionId.random() })
+								currentOnGesture(g.finish(currentDocument, projectionOf(t, currentDocument), rules, currentFill, currentTrash) { RegionId.random() })
 							}
 						},
 						onEditCancel = {
@@ -353,7 +352,7 @@ fun EditorCanvas(
 				},
 		) {
 			val t = view() ?: return@Canvas
-			val projection = projectionOf(t, document, template)
+			val projection = projectionOf(t, document)
 			val g = gesture
 			val moving = g?.target?.id
 			val live = g?.currentRect(projection, rules)
@@ -553,8 +552,8 @@ private fun Nudge.label(): Int = when (this) {
 private fun Modifier.handleGestureExclusion(index: Int, zones: () -> List<Rect>): Modifier =
 	systemGestureExclusion { zones().getOrElse(index) { Rect.Zero } }
 
-private fun projectionOf(transform: ViewTransform, document: EditDocument, template: Boolean): EditorProjection =
-	EditorProjection.of(transform, document, editorFrame(document, template))
+private fun projectionOf(transform: ViewTransform, document: EditDocument): EditorProjection =
+	EditorProjection.of(transform, document, editorFrame(document))
 
 private fun DrawScope.viewportRect(projection: EditorProjection, rect: PixelRect): Pair<Offset, Size> {
 	val a = projection.toViewport(ViewPoint(rect.left.toFloat(), rect.top.toFloat()))

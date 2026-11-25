@@ -1,28 +1,20 @@
 package io.github.michalkonwiak.snipmood
 
+import io.github.michalkonwiak.snipmood.core.contentSize
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
-import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.FloatRect
 import io.github.michalkonwiak.snipmood.core.ImageSize
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
-import io.github.michalkonwiak.snipmood.core.SessionId
-import io.github.michalkonwiak.snipmood.core.SourceFormat
-import io.github.michalkonwiak.snipmood.core.SourceImage
-import io.github.michalkonwiak.snipmood.core.Style
-import io.github.michalkonwiak.snipmood.core.layout
-import kotlin.math.ceil
-import kotlin.math.floor
 import org.junit.Assert.assertEquals
 
-fun defaultPlacement(source: ImageSize, rotation: QuarterTurn = QuarterTurn.R0, preset: PresetId = PresetId.STORY_9_16): FloatRect =
-	layout(EditDocument.empty(SourceImage(SessionId("expected"), source, SourceFormat.PNG, 1)).copy(rotation = rotation, preset = preset)).placement
+/** Where the screenshot itself is in an export, above the label. */
+fun contentArea(source: ImageSize, rotation: QuarterTurn = QuarterTurn.R0): FloatRect =
+	contentSize(source, null, rotation).let { FloatRect(0f, 0f, it.width.toFloat(), it.height.toFloat()) }
 
 fun innerArea(placement: FloatRect): Rect {
-	val inset = 4 + ceil(placement.width * Style.Default.cornerRadiusFraction).toInt()
-	return Rect(ceil(placement.left).toInt() + inset, ceil(placement.top).toInt() + inset, floor(placement.right).toInt() - inset, floor(placement.bottom).toInt() - inset)
+	return Rect(placement.left.toInt(), placement.top.toInt(), placement.right.toInt(), placement.bottom.toInt())
 }
 
 fun blackBoundsIn(bitmap: Bitmap, area: Rect): Rect? {

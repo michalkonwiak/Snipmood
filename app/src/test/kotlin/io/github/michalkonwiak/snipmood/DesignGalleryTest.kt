@@ -1,5 +1,9 @@
 package io.github.michalkonwiak.snipmood
 
+import io.github.michalkonwiak.snipmood.render.RenderExecutor
+import io.github.michalkonwiak.snipmood.export.labelText
+import io.github.michalkonwiak.snipmood.core.planRender
+import io.github.michalkonwiak.snipmood.core.RenderTarget
 import android.graphics.Bitmap
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
@@ -85,7 +89,7 @@ class DesignGalleryTest {
 		val history = history(covers)
 		return HomeState.Open(
 			SessionState.Editing(source, history),
-			Previews.render(screenshot, history.current, template = true),
+			Previews.render(screenshot, history.current),
 			selected = if (covers && detection == DetectionRun.NotRun) RegionId("b") else null,
 			detection = detection,
 		)
@@ -146,7 +150,7 @@ class DesignGalleryTest {
 
 	@Test
 	fun homeWithAnEditToContinue() {
-		val thumbnail = Previews.burned(Bitmap.createScaledBitmap(screenshot, screenshot.width / 3, screenshot.height / 3, true), history(true).current, template = true)
+		val thumbnail = Previews.burned(Bitmap.createScaledBitmap(screenshot, screenshot.width / 3, screenshot.height / 3, true), history(true).current)
 		show(HomeState.Idle(SessionId("00000000-0000-4000-8000-000000000001"), thumbnail), Appearance.LIGHT)
 		capture("HomeResumeLight")
 	}
@@ -158,21 +162,15 @@ class DesignGalleryTest {
 	}
 
 	@Test
-	fun editorPanelsDark() {
+	fun editorDark() {
 		show(editor())
 		capture("EditorCoverDark")
-		for ((label, name) in listOf("Format" to "Format", "Tło" to "Background", "Ramka" to "Frame", "Podpis" to "Caption")) {
-			tap(label)
-			capture("Editor${name}Dark")
-		}
 	}
 
 	@Test
 	fun editorLight() {
 		show(editor(), Appearance.LIGHT)
 		capture("EditorCoverLight")
-		tap("Format")
-		capture("EditorFormatLight")
 	}
 
 	@Test
@@ -232,7 +230,7 @@ class DesignGalleryTest {
 	@Test
 	fun editorCropping() {
 		val editing = editor()
-		show(editing.copy(cropping = true, selected = null, previews = Previews.render(screenshot, history(true).current, template = false)))
+		show(editing.copy(cropping = true, selected = null, previews = Previews.render(screenshot, history(true).current)))
 		capture("EditorCropDark")
 	}
 
@@ -328,7 +326,7 @@ class DesignGalleryTest {
 	@Test
 	fun croppingAnEdgeAtTheBorder() {
 		val editing = editor()
-		show(editing.copy(cropping = true, selected = null, previews = Previews.render(screenshot, history(true).current, template = false)))
+		show(editing.copy(cropping = true, selected = null, previews = Previews.render(screenshot, history(true).current)))
 		compose.onNodeWithContentDescription("Krawędzie przycięcia").performSemanticsAction(SemanticsActions.OnClick)
 		compose.waitForIdle()
 		tap("Lewa")
@@ -336,7 +334,7 @@ class DesignGalleryTest {
 	}
 
 	private fun export(outcome: SaveOutcome?, appearance: Appearance, name: String) {
-		val exported = Previews.burned(screenshot, history(true).current, template = true)
+		val exported = RenderExecutor.execute(planRender(history(true).current, RenderTarget.Export), screenshot, labelText(ApplicationProvider.getApplicationContext()))
 		compose.setContent {
 			SnipmoodTheme(appearance) {
 				androidx.compose.material3.Surface { ExportPreviewScreen(exported, outcome, {}, {}, {}, {}, covered = true) }

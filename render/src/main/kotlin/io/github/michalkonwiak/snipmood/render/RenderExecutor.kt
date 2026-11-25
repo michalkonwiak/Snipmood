@@ -2,36 +2,37 @@ package io.github.michalkonwiak.snipmood.render
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
+import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Rect
-import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.TextUtils
-import io.github.michalkonwiak.snipmood.core.Background
-import io.github.michalkonwiak.snipmood.core.CaptionBox
-import io.github.michalkonwiak.snipmood.core.Composition
+import io.github.michalkonwiak.snipmood.core.ExportLabel
 import io.github.michalkonwiak.snipmood.core.ImageSize
+import io.github.michalkonwiak.snipmood.core.LABEL_MAX_LINES
+import io.github.michalkonwiak.snipmood.core.LabelStrip
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
 import io.github.michalkonwiak.snipmood.core.RenderPlan
-import io.github.michalkonwiak.snipmood.core.contentSize
 import java.io.OutputStream
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
+
+/** The wording of the strip under an export. */
+public class LabelText(public val typeface: Typeface, private val text: (ExportLabel) -> String) {
+	internal fun of(label: ExportLabel): String = text(label)
+}
 
 public object RenderExecutor {
-	public fun execute(plan: RenderPlan, input: Bitmap, captionTypeface: Typeface = Typeface.DEFAULT): Bitmap {
+	/**
+	 * A plan with a strip needs [labels]. With [reuseInput] the covers are burned into [input] itself, which is then
+	 * recycled: an export would otherwise hold three full-size images at once.
+	 */
+	public fun execute(plan: RenderPlan, input: Bitmap, labels: LabelText? = null, reuseInput: Boolean = false): Bitmap {
 		require(ImageSize(input.width, input.height) == plan.inputSize) {
 			"input is ${input.width}x${input.height}, plan expects ${plan.inputSize}"
 		}
-		val working = input.copy(Bitmap.Config.ARGB_8888, true)
+		val working = if (reuseInput && input.isMutable && input.config == Bitmap.Config.ARGB_8888) input else input.copy(Bitmap.Config.ARGB_8888, true)
 		val fill = Paint().apply {
 			isAntiAlias = false
 			isDither = false
@@ -45,83 +46,46 @@ public object RenderExecutor {
 		}
 		val output = Bitmap.createBitmap(plan.outputSize.width, plan.outputSize.height, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(output)
-		val composition = plan.composition
-		if (composition == null) {
-			canvas.drawBitmap(working, cropAndRotate(plan), Paint())
+		val matrix = cropAndRotate(plan)
+		val strip = plan.strip
+		if (strip != null) {
+			canvas.drawColor(STRIP_COLOR)
+			val content = Rect(strip.content.left, strip.content.top, strip.content.right, strip.content.bottom)
+			// Only transparent pixels show it. The crop ends at the content, so the strip holds no pixel of the screenshot.
+			canvas.drawRect(content, Paint().apply { color = Color.WHITE })
+			canvas.save()
+			canvas.clipRect(content)
+			matrix.postTranslate(content.left.toFloat(), content.top.toFloat())
+			canvas.drawBitmap(working, matrix, Paint())
+			canvas.restore()
+			drawLabel(canvas, strip, requireNotNull(labels) { "an export needs a label" })
 		} else {
-			compose(canvas, composition, plan, working, captionTypeface)
+			canvas.drawBitmap(working, matrix, Paint())
 		}
 		working.recycle()
 		return output
 	}
 
-	private fun compose(canvas: Canvas, composition: Composition, plan: RenderPlan, working: Bitmap, captionTypeface: Typeface) {
-		val size = composition.canvas
-		drawBackground(canvas, composition.background, size)
-		val p = composition.placement
-		val placement = RectF(p.left, p.top, p.right, p.bottom)
-		val radius = composition.cornerRadius
-		if (composition.shadow) {
-			val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-				color = 0xFF000000.toInt()
-				setShadowLayer(size.width * 0.025f, 0f, size.width * 0.01f, 0x66000000)
-			}
-			canvas.drawRoundRect(placement, radius, radius, shadow)
-		}
-		val clip = Path().apply { addRoundRect(placement, radius, radius, Path.Direction.CW) }
-		canvas.save()
-		canvas.clipPath(clip)
-		val matrix = cropAndRotate(plan)
-		val content = contentSize(plan.inputSize, plan.crop, plan.rotation)
-		matrix.postScale(placement.width() / content.width, placement.height() / content.height)
-		matrix.postTranslate(placement.left, placement.top)
-		canvas.drawBitmap(working, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
-		canvas.restore()
-		composition.caption?.let { drawCaption(canvas, it, captionTypeface) }
-	}
-
-	private fun drawCaption(canvas: Canvas, caption: CaptionBox, typeface: Typeface) {
-		val area = caption.area
+	private fun drawLabel(canvas: Canvas, strip: LabelStrip, labels: LabelText) {
+		val area = strip.area
 		val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-			color = caption.color.argb
-			textSize = caption.textSize
-			this.typeface = typeface
+			color = Color.WHITE
+			textSize = strip.textSize
+			typeface = labels.typeface
 		}
-		val width = area.width.toInt().coerceAtLeast(1)
-		val text = StaticLayout.Builder.obtain(caption.text, 0, caption.text.length, paint, width)
+		val text = labels.of(strip.label)
+		val lines = StaticLayout.Builder.obtain(text, 0, text.length, paint, (area.width - 2 * strip.textSize).toInt())
 			.setAlignment(Layout.Alignment.ALIGN_CENTER)
-			.setMaxLines(MAX_CAPTION_LINES)
-			.setEllipsize(TextUtils.TruncateAt.END)
+			.setMaxLines(LABEL_MAX_LINES)
 			.build()
 		canvas.save()
 		canvas.clipRect(area.left, area.top, area.right, area.bottom)
-		canvas.translate(area.left, area.top + (area.height - text.height) / 2f)
-		text.draw(canvas)
+		canvas.translate(area.left + strip.textSize, area.top + (area.height - lines.height) / 2f)
+		lines.draw(canvas)
 		canvas.restore()
 	}
 
-	private const val MAX_CAPTION_LINES = 3
-
-	private fun drawBackground(canvas: Canvas, background: Background, size: ImageSize) {
-		when (background) {
-			is Background.Solid -> canvas.drawColor(background.color.argb)
-			is Background.LinearGradient -> {
-				val angle = Math.toRadians(background.angleDegrees.toDouble())
-				val dx = cos(angle).toFloat()
-				val dy = sin(angle).toFloat()
-				val half = (abs(dx) * size.width + abs(dy) * size.height) / 2f
-				val cx = size.width / 2f
-				val cy = size.height / 2f
-				val paint = Paint().apply {
-					shader = LinearGradient(
-						cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half,
-						background.start.argb, background.end.argb, Shader.TileMode.CLAMP,
-					)
-				}
-				canvas.drawRect(0f, 0f, size.width.toFloat(), size.height.toFloat(), paint)
-			}
-		}
-	}
+	private const val STRIP_COLOR = 0xFF1B1B2F.toInt()
 
 	private fun cropAndRotate(plan: RenderPlan): Matrix {
 		val crop = plan.crop

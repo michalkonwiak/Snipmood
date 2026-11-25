@@ -1,13 +1,11 @@
 package io.github.michalkonwiak.snipmood.render
 
+import io.github.michalkonwiak.snipmood.core.contentMapping
 import android.graphics.Bitmap
-import io.github.michalkonwiak.snipmood.core.Background
-import io.github.michalkonwiak.snipmood.core.ContentMapping
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.PixelRect
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RedactionRegion
@@ -16,7 +14,6 @@ import io.github.michalkonwiak.snipmood.core.RenderTarget
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
-import io.github.michalkonwiak.snipmood.core.Style
 import io.github.michalkonwiak.snipmood.core.ViewPoint
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.previewSize
@@ -52,8 +49,6 @@ class RenderConsistencyTest {
 			redactions = regions,
 			crop = crop,
 			rotation = QuarterTurn.entries[random.nextInt(4)],
-			preset = PresetId.entries[random.nextInt(3)],
-			style = Style(Background.Solid(OpaqueColor(0xFF202830.toInt())), random.nextInt(0, 150) / 1000f, 0f, shadow = false, caption = null),
 		)
 	}
 
@@ -64,14 +59,13 @@ class RenderConsistencyTest {
 			val size = ImageSize(random.nextInt(200, 600), random.nextInt(200, 600))
 			val doc = document(random, size)
 			val source = screenshot(random, size)
-			val export = RenderExecutor.execute(planRender(doc, RenderTarget.Export), source)
+			val export = RenderExecutor.execute(planRender(doc, RenderTarget.Export).copy(strip = null), source)
 			val previewRaster = previewSize(size, random.nextInt(150, 600))
 			val base = Bitmap.createScaledBitmap(source, previewRaster.width, previewRaster.height, true)
 			val plan = planRender(doc, RenderTarget.Preview(previewRaster))
 			val preview = RenderExecutor.execute(plan, base)
 			val message = "seed $seed case $case"
-			val composition = plan.composition!!
-			assertEquals(message, composition.canvas, ImageSize(preview.width, preview.height))
+			assertEquals(message, plan.outputSize, ImageSize(preview.width, preview.height))
 			val shrunk = Bitmap.createScaledBitmap(export, preview.width, preview.height, true)
 			var total = 0L
 			for (y in 0 until preview.height) for (x in 0 until preview.width) {
@@ -81,7 +75,7 @@ class RenderConsistencyTest {
 			}
 			val mean = total.toDouble() / (preview.width * preview.height * 3)
 			assertTrue("$message mean difference $mean", mean < 12.0)
-			val mapping = ContentMapping(plan.crop, plan.rotation, composition.placement)
+			val mapping = contentMapping(previewRaster, plan.crop, plan.rotation)
 			for (redaction in plan.redactions) {
 				val r = redaction.rect
 				for (y in 0 until preview.height) for (x in 0 until preview.width) {
@@ -95,13 +89,13 @@ class RenderConsistencyTest {
 	}
 
 	@Test
-	fun templateRendersAreByteIdenticalWhenRepeated() {
+	fun exportsAreByteIdenticalWhenRepeated() {
 		val random = Random(seed + 12)
 		repeat(10) { case ->
 			val size = ImageSize(random.nextInt(100, 400), random.nextInt(100, 400))
 			val doc = document(random, size)
 			val source = screenshot(random, size)
-			fun png() = java.io.ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(doc, RenderTarget.Export), source), it) }.toByteArray()
+			fun png() = java.io.ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(doc, RenderTarget.Export), source, TestLabels.english), it) }.toByteArray()
 			assertTrue("seed $seed case $case", png().contentEquals(png()))
 		}
 	}

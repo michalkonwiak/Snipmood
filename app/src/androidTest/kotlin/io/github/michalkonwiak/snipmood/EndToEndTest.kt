@@ -20,7 +20,6 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.isInternal
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.michalkonwiak.snipmood.core.ImageSize
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
 import java.nio.ByteBuffer
@@ -48,7 +47,6 @@ class EndToEndTest {
 		sessionsDir.deleteRecursively()
 		exportsDir.deleteRecursively()
 		AppSettings(context).markFirstRunSeen()
-		AppSettings(context).setLastPreset(PresetId.STORY_9_16)
 	}
 
 	@After
@@ -67,7 +65,7 @@ class EndToEndTest {
 	}
 
 	@Test
-	fun mainFlowSharesACoveredSquareWithoutMetadata() {
+	fun mainFlowSharesACoveredCopyWithoutMetadata() {
 		Intents.init()
 		try {
 			intending(not(isInternal())).respondWith(ActivityResult(Activity.RESULT_OK, null))
@@ -76,8 +74,6 @@ class EndToEndTest {
 				compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 					swipe(percentOffset(0.4f, 0.4f), percentOffset(0.6f, 0.5f), durationMillis = 400)
 				}
-				compose.onNodeWithText("Format").performClick()
-				compose.onNodeWithText("Square").performClick()
 				compose.onNodeWithText("Export").performClick()
 				compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodesWithTextCount("Share") == 1 }
 				compose.onNodeWithText("Share").performClick()
@@ -89,9 +85,8 @@ class EndToEndTest {
 				val bytes = context.contentResolver.openInputStream(stream)!!.use { it.readBytes() }
 				assertTrue("unexpected chunks ${pngChunks(bytes) - allowedChunks}", allowedChunks.containsAll(pngChunks(bytes)))
 				val output = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-				assertEquals(1080, output.width)
-				assertEquals(1080, output.height)
-				assertSolidCover(output, defaultPlacement(ImageSize(540, 1200), preset = PresetId.SQUARE_1_1))
+				assertEquals(540, output.width)
+				assertSolidCover(output, contentArea(ImageSize(540, 1200)))
 			}
 		} finally {
 			Intents.release()

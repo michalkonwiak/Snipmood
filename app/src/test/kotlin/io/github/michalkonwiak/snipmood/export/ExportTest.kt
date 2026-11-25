@@ -1,5 +1,7 @@
 package io.github.michalkonwiak.snipmood.export
 
+import io.github.michalkonwiak.snipmood.core.planRender
+import io.github.michalkonwiak.snipmood.core.RenderTarget
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ProviderInfo
@@ -13,7 +15,6 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.michalkonwiak.snipmood.core.SessionEvent
 import io.github.michalkonwiak.snipmood.core.SessionState
 import io.github.michalkonwiak.snipmood.core.Transition
-import io.github.michalkonwiak.snipmood.core.layout
 import io.github.michalkonwiak.snipmood.core.on
 import io.github.michalkonwiak.snipmood.importing.OpenResult
 import io.github.michalkonwiak.snipmood.importing.importSource
@@ -43,6 +44,7 @@ class ExportTest {
 	private val context: Context = ApplicationProvider.getApplicationContext()
 	private val store = SessionStore(context.noBackupFilesDir, context.cacheDir)
 	private val authority = "${context.packageName}.exports"
+	private val labels = labelText(context)
 	private val marker = "LEAKMARKER-7f3a"
 	private val allowedChunks = setOf("IHDR", "PLTE", "IDAT", "IEND", "sRGB", "gAMA", "cHRM", "iCCP", "pHYs", "sBIT")
 
@@ -55,7 +57,7 @@ class ExportTest {
 
 	private fun export(editing: SessionState.Editing): Pair<SessionState.Exported, ByteArray> {
 		val exporting = (editing.on(SessionEvent.ExportRequested) as Transition.Moved).state as SessionState.Exporting
-		val artifact = (exportSession(exporting, store) as ExportResult.Exported).artifact
+		val artifact = (exportSession(exporting, store, labels) as ExportResult.Exported).artifact
 		val exported = (exporting.on(SessionEvent.ExportSucceeded(artifact)) as Transition.Moved).state as SessionState.Exported
 		return exported to store.exportFile(artifact).readBytes()
 	}
@@ -65,7 +67,7 @@ class ExportTest {
 	}
 
 	@Test
-	fun pngExportUsesThePresetCanvasAndRecordsAMatchingArtifact() {
+	fun pngExportIsTheContentWithItsLabelAndRecordsAMatchingArtifact() {
 		val source = gradient(60, 40)
 		val editing = open(encode(source, Bitmap.CompressFormat.PNG))
 		val (exported, bytes) = export(editing)
@@ -74,7 +76,7 @@ class ExportTest {
 		assertTrue(artifact.fileName.matches(Regex("[0-9a-f-]{36}\\.png")))
 		assertEquals(sha256(bytes), artifact.sha256)
 		val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-		val canvas = layout(editing.history.current).canvas
+		val canvas = planRender(editing.history.current, RenderTarget.Export).outputSize
 		assertEquals(canvas, artifact.size)
 		assertEquals(canvas, io.github.michalkonwiak.snipmood.core.ImageSize(decoded.width, decoded.height))
 	}
@@ -86,11 +88,11 @@ class ExportTest {
 		val exportsDir = context.cacheDir.resolve("exports")
 		for (cancelAt in 1..3) {
 			var checks = 0
-			val result = exportSession(exporting, store) { ++checks >= cancelAt }
+			val result = exportSession(exporting, store, labels) { ++checks >= cancelAt }
 			assertEquals("cancel at check $cancelAt", ExportResult.Cancelled, result)
 			assertTrue("files left after cancel at $cancelAt", exportsDir.walkTopDown().none { it.isFile })
 		}
-		assertTrue(exportSession(exporting, store) is ExportResult.Exported)
+		assertTrue(exportSession(exporting, store, labels) is ExportResult.Exported)
 	}
 
 	@Test

@@ -42,7 +42,7 @@ Each statement carries one label:
 
 | Label | Statement |
 |---|---|
-| Policy | No platform logos, trademarks, or UI assets ship in the app. Templates are named "Story" and "Square", not after a platform. |
+| Policy | No platform logos, trademarks, or UI assets ship in the app. There are no templates. |
 | Risk (legal review) | Store listing text that names Instagram, TikTok, Discord, or Messenger may need to follow those companies' trademark guidelines. Use generic descriptions unless reviewed. |
 | Fact | The app reads only content the user explicitly shares or picks through Android system APIs. It does not access other apps' data. |
 

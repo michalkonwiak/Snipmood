@@ -16,8 +16,8 @@ Reference device: not chosen yet.
 | Share received to editable preview, 1080 by 2400 PNG | Under 800 ms | MVP | Trace sections `import.copy`, `import.decode`, `editor.firstFrame` |
 | Same, 1080 by 12000 scrolling capture | Under 2.0 s | MVP | Same |
 | Mask drag | 95% of frames under 16.7 ms on a 60 Hz display | MVP | Macrobenchmark `FrameTimingMetric` during a scripted drag |
-| Preview re-render after a style change | Under 100 ms | MVP | Trace section `render.preview` |
-| Export, Story preset, 1080 by 2400 source | Under 1.5 s from tap to file written | MVP | Trace section `render.export` plus `encode.png` |
+| Preview re-render after a crop or rotation | Under 100 ms | MVP | Trace section `render.preview` |
+| Export, 1080 by 2400 source | Under 1.5 s from tap to file written | MVP | Trace section `render.export` plus `encode.png` |
 | Peak memory during export, 1080 by 2400 source | Under 200 MB PSS | MVP | `dumpsys meminfo` sampled during export, Perfetto memory counters |
 | Peak memory during export, source at `MAX_SOURCE_PIXELS` | Under 400 MB PSS | MVP | Same |
 | APK size without detection | Under 12 MB download size for one ABI split | MVP | `bundletool get-size total` |
@@ -29,24 +29,25 @@ Battery impact of foreground work is not measured as a separate number. The app 
 
 ## Memory budget
 
-`MAX_SOURCE_PIXELS` is proposed at 25,000,000 and `MAX_SOURCE_BYTES` at 50 MB. At 4 bytes per pixel, a source at the limit is 100 MB. During export the app holds the source bitmap, a mutable copy for redaction (100 MB), and the output bitmap (1080 by 1920 is about 8 MB). That totals about 210 MB plus the app baseline.
+`MAX_SOURCE_PIXELS` is proposed at 25,000,000 and `MAX_SOURCE_BYTES` at 50 MB. At 4 bytes per pixel, a source at the limit is 100 MB. During export the app holds the source bitmap, in which covers are filled in place, and the output bitmap at the same resolution (100 MB). That totals about 200 MB plus the app baseline.
 
 If the reference device cannot meet the 400 MB target, apply these changes in order and re-measure after each:
 
-1. Redact in place on the source bitmap during export instead of copying, then decode the source again if the user keeps editing.
-2. Lower `MAX_SOURCE_PIXELS`.
-3. Crop before redaction for presets that discard most of the image. This changes the order in [ADR-0003](adr/0003-image-processing-pipeline.md) and needs that ADR updated.
+1. Lower `MAX_SOURCE_PIXELS`.
+2. Crop before redaction when the crop discards most of the image. This changes the order in [ADR-0003](adr/0003-image-processing-pipeline.md) and needs that ADR updated.
 
 ### Emulator measurements (not validated)
 
-Measured 2026-11-21 with `tools/device/measure_export.sh` on the `snip36` emulator (x86_64, API 36, 2.5 GB RAM, `heapgrowthlimit` 192 MB), using the debug build. These numbers show no gross problem. They do not validate the targets, which apply to the reference device.
+Measured 2026-11-21 with `tools/device/measure_export.sh` on the `snip36` emulator (x86_64, API 36, 2.5 GB RAM, `heapgrowthlimit` 192 MB), using the debug build. They predate the plain export of SNIP-M12-003, which holds the same number of full-size bitmaps but writes a much larger file. These numbers show no gross problem. They do not validate the targets, which apply to the reference device.
 
 | Image | PSS before export | RSS high-water after import | RSS high-water after export | Export time (`EXPORT_DONE`) |
 |---|---|---|---|---|
 | 1080 by 2400 PNG | 101 MB | 216 MB | 250 MB | 179 ms |
 | 5000 by 5000 PNG (`MAX_SOURCE_PIXELS`) | 120 MB | 235 MB | 419 to 423 MB | 183 to 216 ms |
 
-RSS counts about 115 MB of shared framework pages that PSS mostly does not. That puts estimated peak PSS at about 135 MB and about 308 MB, under the 200 MB and 400 MB targets. A `dumpsys meminfo` sample during the 25 MP export read 309 MB PSS, consistent with that estimate. The jump from the typical image to the limit, about 173 MB, matches the source bitmap plus its working copy. Mitigation 1 below would remove about 100 MB if a real device needs it.
+RSS counts about 115 MB of shared framework pages that PSS mostly does not. That puts estimated peak PSS at about 135 MB and about 308 MB, under the 200 MB and 400 MB targets. A `dumpsys meminfo` sample during the 25 MP export read 309 MB PSS, consistent with that estimate. The jump from the typical image to the limit, about 173 MB, matches the source bitmap plus its working copy. The working copy is gone since SNIP-M12-003, and the output now takes its place.
+
+After SNIP-M12-003, measured 2026-11-25 the same way: a 1080 by 2400 export took 291 ms with an RSS high-water of 282 MB, and a 5000 by 5000 export took 3.9 s with 480 MB. With the same 115 MB of shared pages that is an estimated peak PSS of about 167 MB and 365 MB, under the targets but closer to them. The file is larger, because it keeps the full resolution. Not measured on a reference device.
 
 ## Rules that keep the app fast
 

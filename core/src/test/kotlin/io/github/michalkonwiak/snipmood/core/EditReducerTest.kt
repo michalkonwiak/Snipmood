@@ -52,8 +52,6 @@ class EditReducerTest {
 			doc to EditCommand.SetCrop(foreign) to EditError.RectOutsideSource(foreign),
 			doc to EditCommand.SetCrop(null) to EditError.NoChange,
 			doc to EditCommand.Rotate(QuarterTurn.R0) to EditError.NoChange,
-			doc to EditCommand.SelectPreset(PresetId.STORY_9_16) to EditError.NoChange,
-			doc to EditCommand.SetStyle(Style.Default) to EditError.NoChange,
 			withA to EditCommand.UpdateRegion(a, rect) to EditError.NoChange,
 		)
 		for ((input, expected) in cases) {
@@ -63,29 +61,12 @@ class EditReducerTest {
 	}
 
 	@Test
-	fun `crop preset style and rotation commands`() {
+	fun `crop and rotation commands`() {
 		val crop = PixelRect.within(size, 0, 100, 1080, 1100)!!
 		assertEquals(crop, doc.applied(EditCommand.SetCrop(crop)).crop)
-		assertEquals(PresetId.SQUARE_1_1, doc.applied(EditCommand.SelectPreset(PresetId.SQUARE_1_1)).preset)
-		val style = Style.Default.copy(shadow = false, caption = Caption("hello"))
-		assertEquals(style, doc.applied(EditCommand.SetStyle(style)).style)
 		var rotated = doc
 		repeat(4) { rotated = rotated.applied(EditCommand.Rotate(QuarterTurn.R90)) }
 		assertEquals(QuarterTurn.R0, rotated.rotation)
 		assertEquals(4, rotated.revision)
-	}
-
-	@Test
-	fun `invalid styles and captions cannot be constructed`() {
-		val failures = listOf(
-			{ Style.Default.copy(paddingFraction = 0.3f) },
-			{ Style.Default.copy(cornerRadiusFraction = -0.1f) },
-			{ Caption("x".repeat(121)) },
-			{ Caption("   ") },
-			{ Background.LinearGradient(OpaqueColor.Black, OpaqueColor.Black, 360) },
-		)
-		for (build in failures) {
-			assertTrue(runCatching { build() }.exceptionOrNull() is IllegalArgumentException)
-		}
 	}
 }

@@ -10,12 +10,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.geometry.Offset
@@ -24,17 +20,9 @@ import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.michalkonwiak.snipmood.core.Caption
 import io.github.michalkonwiak.snipmood.core.ContentMapping
-import io.github.michalkonwiak.snipmood.core.EditDocument
-import io.github.michalkonwiak.snipmood.core.SessionId
-import io.github.michalkonwiak.snipmood.core.SourceFormat
-import io.github.michalkonwiak.snipmood.core.SourceImage
-import io.github.michalkonwiak.snipmood.core.Style
-import io.github.michalkonwiak.snipmood.core.layout
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.PixelRect
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
@@ -59,7 +47,6 @@ class DrawAndExportTest {
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
 		AppSettings(context).markFirstRunSeen()
-		AppSettings(context).setLastPreset(PresetId.STORY_9_16)
 	}
 
 	@After
@@ -69,17 +56,10 @@ class DrawAndExportTest {
 	}
 
 	@Test
-	fun styleAndExportControlsRemainReachable() {
+	fun toolsAndExportControlsRemainReachable() {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").assertIsDisplayed()
-			val image = compose.onNodeWithContentDescription("Imported screenshot").fetchSemanticsNode().boundsInRoot
-			for ((panel, control) in listOf("Format" to "Square", "Background" to "Sunset gradient", "Frame" to "Shadow", "Caption" to "0/120", "Cover" to "Smart Hide")) {
-				compose.onNodeWithText(panel).performClick()
-				compose.waitForIdle()
-				assertTrue("$panel shows $control", compose.onAllNodesWithTextCount(control) + compose.onAllNodesWithContentDescriptionCount(control) == 1)
-				val now = compose.onNodeWithContentDescription("Imported screenshot").fetchSemanticsNode().boundsInRoot
-				assertTrue("$panel moved the image: $image to $now", now == image)
-			}
+			for (tool in listOf("Smart Hide", "Crop", "Rotate")) compose.onNodeWithText(tool).performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Export").assertIsDisplayed()
 			export()
 			compose.onNodeWithContentDescription("Exported image").assertIsDisplayed()
@@ -95,7 +75,7 @@ class DrawAndExportTest {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
 			val output = export()
-			val placement = defaultPlacement(ImageSize(540, 1200))
+			val placement = contentArea(ImageSize(540, 1200))
 			val cover = assertSolidCover(output, placement)
 			assertTrue("cover too small: $cover", cover.width() > placement.width / 10)
 		}
@@ -106,7 +86,7 @@ class DrawAndExportTest {
 		openWhiteScreenshot {
 			val canvas = compose.onNodeWithContentDescription("Imported screenshot")
 			canvas.performTouchInput { swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400) }
-			val placement = defaultPlacement(ImageSize(540, 1200))
+			val placement = contentArea(ImageSize(540, 1200))
 			val drawn = assertSolidCover(exportAgain(), placement)
 
 			// Deselect with a tap on empty space, then drag the cover's body: no tap on the cover first.
@@ -140,7 +120,7 @@ class DrawAndExportTest {
 			// The trash appears 64 dp above the bottom of the canvas while a cover is dragged.
 			canvas.performTouchInput { swipe(percentOffset(0.5f, 0.4f), Offset(width / 2f, height - 64.dp.toPx()), durationMillis = 600) }
 			compose.waitForIdle()
-			val placement = defaultPlacement(ImageSize(540, 1200))
+			val placement = contentArea(ImageSize(540, 1200))
 			assertEquals(null, blackBoundsIn(exportAgain(), innerArea(placement)))
 			compose.onNodeWithContentDescription("Back").performClick()
 			compose.onNodeWithContentDescription("Undo").performClick()
@@ -162,12 +142,11 @@ class DrawAndExportTest {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
-			compose.onNodeWithText("Format").performClick()
 			compose.onNodeWithText("Rotate").performClick()
 			val output = export()
-			assertEquals(1080, output.width)
-			assertEquals(1920, output.height)
-			val placement = defaultPlacement(ImageSize(540, 1200), QuarterTurn.R90)
+			assertEquals(1200, output.width)
+			assertTrue("content and label: ${output.height}", output.height > 540)
+			val placement = contentArea(ImageSize(540, 1200), QuarterTurn.R90)
 			assertTrue("rotated placement $placement", placement.width > placement.height)
 			assertSolidCover(output, placement)
 		}
@@ -187,71 +166,27 @@ class DrawAndExportTest {
 			val source = ImageSize(540, 1200)
 			val step = 540 / 40
 			val expected = run {
-				ContentMapping(PixelRect.within(source, 0, 0, 540, 1200)!!, QuarterTurn.R0, defaultPlacement(source))
+				ContentMapping(PixelRect.within(source, 0, 0, 540, 1200)!!, QuarterTurn.R0, contentArea(source))
 					.toOutput(PixelRect.within(source, 180, 550 - 5 * step, 360, 650 - 5 * step)!!)
 			}
-			val cover = assertSolidCover(output, defaultPlacement(source))
+			val cover = assertSolidCover(output, contentArea(source))
 			assertTrue("cover $cover vs $expected", kotlin.math.abs(cover.left - expected.left) <= 2 && kotlin.math.abs(cover.top - expected.top) <= 2 && kotlin.math.abs(cover.right - expected.right) <= 2 && kotlin.math.abs(cover.bottom - expected.bottom) <= 2)
 		}
 	}
 
 	@Test
-	fun squarePresetExportsASquareAndIsRememberedForTheNextScreenshot() {
+	fun theExportIsTheScreenshotItselfWithALabelUnderIt() {
 		openWhiteScreenshot {
 			compose.onNodeWithContentDescription("Imported screenshot").performTouchInput {
 				swipe(percentOffset(0.4f, 0.4f), percentOffset(0.6f, 0.5f), durationMillis = 400)
 			}
-			compose.onNodeWithText("Format").performClick()
-			compose.onNodeWithText("Square").performClick()
 			val output = export()
-			assertEquals(1080, output.width)
-			assertEquals(1080, output.height)
-			assertSolidCover(output, defaultPlacement(ImageSize(540, 1200), preset = PresetId.SQUARE_1_1))
-		}
-		exportsDir.deleteRecursively()
-		openWhiteScreenshot(replacing = true) {
-			val output = export()
-			assertEquals(1080, output.height)
-		}
-	}
-
-	@Test
-	fun captionIsDrawnInTheExportBelowTheScreenshot() {
-		openWhiteScreenshot {
-			compose.onNodeWithText("Caption").performClick()
-			compose.onNode(hasText("Caption") and hasSetTextAction()).performTextInput("Zażółć gęślą jaźń")
-			compose.onNode(hasText("Caption") and hasSetTextAction()).performImeAction()
-			compose.waitForIdle()
-			val output = export()
-			val document = EditDocument.empty(SourceImage(SessionId("expected"), ImageSize(540, 1200), SourceFormat.PNG, 1))
-				.copy(style = Style.Default.copy(caption = Caption("Zażółć gęślą jaźń")))
-			val band = layout(document).caption!!
+			assertEquals(540, output.width)
+			assertSolidCover(output, contentArea(ImageSize(540, 1200)))
 			var light = 0
-			for (y in band.top.toInt() until band.bottom.toInt()) for (x in band.left.toInt() until band.right.toInt()) {
-				if (Color.red(output.getPixel(x, y)) > 200) light++
-			}
-			assertTrue("caption pixels: $light", light > 1000)
-		}
-	}
-
-	@Test
-	fun aCaptionStillBeingTypedIsInTheExport() {
-		openWhiteScreenshot {
-			compose.onNodeWithText("Caption").performClick()
-			compose.onNode(hasText("Caption") and hasSetTextAction()).performTextInput("Zażółć gęślą jaźń")
-			// No Done, no other panel: straight to Export.
-			val output = export()
-			val document = EditDocument.empty(SourceImage(SessionId("expected"), ImageSize(540, 1200), SourceFormat.PNG, 1))
-				.copy(style = Style.Default.copy(caption = Caption("Zażółć gęślą jaźń")))
-			val band = layout(document).caption!!
-			val light = (band.top.toInt() until band.bottom.toInt()).sumOf { y -> (band.left.toInt() until band.right.toInt()).count { x -> Color.red(output.getPixel(x, y)) > 200 } }
-			assertTrue("caption pixels: $light", light > 1000)
-			compose.onNodeWithContentDescription("Back").performClick()
-			compose.onNodeWithContentDescription("Undo").performClick()
-			compose.waitForIdle()
-			// One undo step takes the whole caption away.
-			compose.onNodeWithText("Caption").performClick()
-			assertEquals(1, compose.onAllNodesWithTextCount("0/120"))
+			for (y in 1200 until output.height) for (x in 0 until output.width) if (Color.red(output.getPixel(x, y)) > 200) light++
+			assertTrue("label pixels: $light", light > 300)
+			assertTrue("the label is on its own strip", Color.red(output.getPixel(2, output.height - 2)) < 60)
 		}
 	}
 
@@ -279,7 +214,7 @@ class DrawAndExportTest {
 				swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400)
 			}
 			compose.onNodeWithContentDescription("Undo").performClick()
-			assertEquals(null, blackBoundsIn(export(), innerArea(defaultPlacement(ImageSize(540, 1200)))))
+			assertEquals(null, blackBoundsIn(export(), innerArea(contentArea(ImageSize(540, 1200)))))
 		}
 	}
 

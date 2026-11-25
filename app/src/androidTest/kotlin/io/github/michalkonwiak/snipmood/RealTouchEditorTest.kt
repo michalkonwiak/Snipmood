@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
@@ -14,11 +13,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.michalkonwiak.snipmood.core.DocumentCodec
 import io.github.michalkonwiak.snipmood.core.DocumentDecoding
-import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RedactionRegion
 import io.github.michalkonwiak.snipmood.core.SessionId
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.session.SessionStore
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
@@ -43,7 +40,6 @@ class RealTouchEditorTest {
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
 		AppSettings(context).markFirstRunSeen()
-		AppSettings(context).setLastPreset(PresetId.STORY_9_16)
 	}
 
 	@After
@@ -98,7 +94,7 @@ class RealTouchEditorTest {
 			RealTouch.drag(center, center + Offset(0f, 150f))
 			compose.waitForIdle()
 			val moved = cover()
-			val onScreenPixels = (moved.centerY() - drawn.centerY()) * zoom * defaultPlacement(ImageSize(540, 1200)).height / 1200f * minOf(canvas.width / 1080f, canvas.height / 1920f)
+			val onScreenPixels = (moved.centerY() - drawn.centerY()) * zoom * minOf(canvas.width / 540f, canvas.height / 1200f)
 			val report = "visible zoom $zoom, drawn $drawn, moved $moved, dragged 150 px and the cover went $onScreenPixels px"
 			assertTrue(report, zoom > 1.3f && kotlin.math.abs(onScreenPixels - 150f) < 8f && moved.width() == drawn.width() && moved.height() == drawn.height())
 		}
@@ -153,13 +149,12 @@ class RealTouchEditorTest {
 		}
 	}
 
-	/** Where a source point is on screen while the whole Story canvas is fitted into [canvas]. */
+	/** Where a source point is on screen while the whole image is fitted into [canvas]. */
 	private fun onScreen(canvas: Rect, x: Int, y: Int): Offset {
-		val placement = defaultPlacement(ImageSize(540, 1200))
-		val scale = minOf(canvas.width / 1080f, canvas.height / 1920f)
-		val left = canvas.left + (canvas.width - 1080f * scale) / 2
-		val top = canvas.top + (canvas.height - 1920f * scale) / 2
-		return Offset(left + (placement.left + x * placement.width / 540f) * scale, top + (placement.top + y * placement.height / 1200f) * scale)
+		val scale = minOf(canvas.width / 540f, canvas.height / 1200f)
+		val left = canvas.left + (canvas.width - 540f * scale) / 2
+		val top = canvas.top + (canvas.height - 1200f * scale) / 2
+		return Offset(left + x * scale, top + y * scale)
 	}
 
 	/** The only cover in the stored document. The document is written in the background after each edit. */

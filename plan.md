@@ -514,7 +514,7 @@ A task is `DONE` only when all of these hold:
 - Tests: T-TPL-LAYOUT, T-TPL-PROP-SIZE.
 - Security and privacy: none
 - Done when: project DoD.
-- References: [domain.md](domain.md#transformationpreset-and-style-mvp)
+- References: [domain.md](domain.md#exportlabel-and-labelstrip-mvp)
 - Evidence: `core/Presets.kt`: `CanvasRule` (`Fixed`, `FitWidth`), the `Presets.all` registry with the three presets, and `layout(document)` returning the canvas size, the centered aspect-preserving placement inside the padding, and the corner radius. `PresetLayoutTest` 6 of 6. The registry holds each `PresetId` once. T-TPL-LAYOUT: Story 1080 by 1920, Square 1080 by 1080, and a chat card whose height follows content (1080 by 900, and 1080 by 1008 with padding). The chat card caps at 2400 and scales a 12,000 px tall capture down with its aspect ratio kept. Removing the cap failed this test. Story placement and corner radius with 10% padding, and crop and rotation placements. T-TPL-PROP-SIZE: 10,000 random sizes, presets, rotations, and paddings match the rule, stay inside the padding, and keep the content aspect within 0.1%. Deviation: the domain's `defaultStyle` field is not built, because nothing reads it.
 
 ### SNIP-M3-002: Template composition in the executor
@@ -568,12 +568,12 @@ A task is `DONE` only when all of these hold:
 - Tests: Roborazzi goldens, T-SEC-LOGS covers the caption once SNIP-M4-006 runs.
 - Security and privacy: INV-9.
 - Done when: project DoD.
-- References: [domain.md](domain.md#transformationpreset-and-style-mvp)
+- References: [domain.md](domain.md#exportlabel-and-labelstrip-mvp)
 - Evidence: `layout` reserves a caption band when `Style.caption` is set, and `Composition` carries a `CaptionBox` (text, area, size, color chosen by background luminance). `RenderExecutor` draws it with `StaticLayout` (centered, 3 lines, ellipsized) in a typeface passed in by the caller. The app bundles Atkinson Hyperlegible Bold (55 KB, SIL OFL 1.1, from `google/fonts`, with full coverage of Polish letters checked with fontTools) and passes it to the preview, export, and thumbnail paths. `StylePanel` has a caption field (120 characters, counter, commit on Done or focus loss, blank removes it). New `THIRD_PARTY_NOTICES.md` and `licenses/OFL-1.1-AtkinsonHyperlegible.txt`. Tests: `PresetLayoutTest` 9 of 9 (band position, the image stays above the band, the chat card grows by the band, text color, and the 10,000-case property now includes captions). `RedactionLeakTest` adds a check that the caption draws text pixels in its band. `StylePanelTest` 8 of 8 (Polish caption commit, 120-character limit, clearing). Writing these found a double commit on Done followed by focus loss, now deduplicated. Golden `TemplateStoryCaption.png` was reviewed by eye. Re-recording moved existing goldens by at most 3 of 255 levels, from float rounding in the new placement formula. Managed device 16 of 16, including a caption typed in the UI and found in the export's caption band. The caption is never logged (`SafeLog` takes no strings), and the runtime log scan is SNIP-M4-006.
 
 ### SNIP-M3-005: Visual design review with target users
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P0
 - Owner task: yes (needs people in the target group)
 - Depends on: SNIP-M3-002
@@ -588,7 +588,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: No participant screenshots collected.
 - Done when: project DoD.
 - References: [docs/product.md](docs/product.md)
-- Evidence: pending
+- Evidence: will not be done. SNIP-M12-003 removed the templates.
 
 ---
 
@@ -1556,7 +1556,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 
 ### SNIP-M12-003: Plain export
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M12-001
 - Objective: Remove captions, Story frames, and decorative backgrounds, and label the exported copy.
@@ -1570,7 +1570,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - Security and privacy: The label holds no data about the user or the screenshot.
 - Done when: project DoD.
 - References: [ADR-0011](docs/adr/0011-no-drawn-conversations.md)
-- Evidence: pending
+- Evidence: Templates, backgrounds, captions, sliders, and the dock are gone. One panel holds Smart Hide, colors, delete, crop, and rotate. The export is the screenshot at its own resolution, unscaled, with a strip under it. The label claims hidden parts only when there is a cover or a crop. Document version 2 drops the look of version 1 documents and keeps covers, crop, and rotation. Goldens reviewed on a sample. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 33 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 49 tests, 0 failures. Three tests of removed features are gone and one is new. `measure_export.sh` on `snip36`: a 5000 by 5000 export took 3.9 s with an RSS high-water of 480 MB, see [performance](docs/performance.md#memory-budget). Not run on a physical phone.
 
 ## Risks and blockers
 
@@ -1609,6 +1609,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
 | 2026-11-24 | Add M11: help people pause and ask someone they trust. Warning signs come after covering and calling, without a Senior mode at first. Non-negotiable 2 names the user-directed export as its only exception. | [ADR-0010](docs/adr/0010-asking-for-help.md) |
 | 2026-11-24 | Remove Rebuild, pause SNIP-M11-004 to SNIP-M11-006, and test a workshop kit before building more, at the owner's decision. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md) |
+| 2026-11-25 | An export is the screenshot at its own resolution with a label under it. Templates, backgrounds, and captions are removed, and the design review of templates (SNIP-M3-005) will not be done. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md), SNIP-M12-003 |
 
 ## Progress summary
 
@@ -1619,7 +1620,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M0 | 9 | 7 | 0 | 0 | 2 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
-| M3 | 5 | 4 | 0 | 0 | 1 |
+| M3 | 5 | 4 | 0 | 1 | 0 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 11 | 11 | 0 | 0 | 0 |
 | M6 | 10 | 3 | 0 | 0 | 7 |
@@ -1628,6 +1629,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 3 | 0 | 3 | 0 |
-| M12 | 3 | 2 | 0 | 0 | 1 |
+| M12 | 3 | 3 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M12-003, ahead of SNIP-M6-001 at the owner's request. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M3-005, SNIP-M6-005.
+Next executable task: SNIP-M6-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.

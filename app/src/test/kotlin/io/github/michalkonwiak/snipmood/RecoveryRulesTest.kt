@@ -22,7 +22,7 @@ class RecoveryRulesTest {
 	private fun open(revision: Long, exporting: Boolean): HomeState.Open {
 		val history = EditHistory.of(EditHistory.start(source).current.copy(revision = revision))
 		val editing = SessionState.Editing(source, history)
-		return HomeState.Open(if (exporting) SessionState.Exporting(editing) else editing, Previews.render(Bitmap.createBitmap(40, 80, Bitmap.Config.ARGB_8888), history.current, template = true))
+		return HomeState.Open(if (exporting) SessionState.Exporting(editing) else editing, Previews.render(Bitmap.createBitmap(40, 80, Bitmap.Config.ARGB_8888), history.current))
 	}
 
 	@Test

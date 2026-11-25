@@ -6,7 +6,7 @@ This document explains what Snipmood protects, from whom, and how each protectio
 
 1. The unredacted source image.
 2. The content of redacted regions in any exported file.
-3. The edit document, caption text, and (Post-MVP) My Identity rules and recognized text.
+3. The edit document and (Post-MVP) My Identity rules and recognized text.
 
 Snipmood does not protect against everything. It cannot make a screenshot anonymous. Writing style, conversation content, and context can identify people after every name is hidden. The app says so in the first-run screen and in the review UI.
 
@@ -31,7 +31,7 @@ Each row names a realistic failure or attack, the mitigation, how it is tested, 
 | # | Threat | Mitigation | Test | Residual risk |
 |---|---|---|---|---|
 | 1 | User shares the original instead of the edit | Share and save accept only `ExportArtifact`. No source URI is kept after import. | T-SEC-SHARE | User shares the original from their gallery outside Snipmood. |
-| 2 | Mask coordinates are wrong after zoom, rotation, crop, or preset change | All regions stored in source space. Outward rounding. Property tests on every conversion. | T-GEO-*, T-SEC-LEAK | Bugs in EXIF orientation handling on unusual files. Fixtures cover all 8 orientations. |
+| 2 | Mask coordinates are wrong after zoom, rotation, or crop | All regions stored in source space. Outward rounding. Property tests on every conversion. | T-GEO-*, T-SEC-LEAK | Bugs in EXIF orientation handling on unusual files. Fixtures cover all 8 orientations. |
 | 3 | Mask is removed or bypassed in the output | Export is a flattened raster. Masks are pixels, not layers. | T-SEC-LEAK | None known in the file. A stale artifact is blocked by FR-EXP-5. |
 | 4 | Blurred or pixelated content is recovered | No blur or pixelation as a redaction method. Solid opaque fill only. | T-SEC-LEAK checks exact color | None for MVP. |
 | 5 | Metadata leaks (location, device, original file name) | Re-encode from pixels. Encoder writes no EXIF or text chunks. Random file names. | T-SEC-METADATA | Share targets may add their own metadata. |

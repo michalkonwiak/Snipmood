@@ -85,14 +85,8 @@ fun contentMapping(sourceSize: ImageSize, crop: PixelRect?, rotation: QuarterTur
 
 data class EditorFrame(val size: ImageSize, val mapping: ContentMapping)
 
-fun editorFrame(document: EditDocument, template: Boolean): EditorFrame {
-	if (!template) {
-		return EditorFrame(contentSize(document.sourceSize, document.crop, document.rotation), contentMapping(document.sourceSize, document.crop, document.rotation))
-	}
-	val layout = layout(document)
-	val crop = document.crop ?: PixelRect.within(document.sourceSize, 0, 0, document.sourceSize.width, document.sourceSize.height)!!
-	return EditorFrame(layout.canvas, ContentMapping(crop, document.rotation, layout.placement))
-}
+fun editorFrame(document: EditDocument): EditorFrame =
+	EditorFrame(contentSize(document.sourceSize, document.crop, document.rotation), contentMapping(document.sourceSize, document.crop, document.rotation))
 
 data class EditorProjection(val view: ViewTransform, val mapping: ContentMapping, val sourceSize: ImageSize) {
 	fun toSource(point: ViewPoint): ViewPoint = mapping.toSource(view.toContent(point))

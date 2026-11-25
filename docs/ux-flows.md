@@ -8,7 +8,7 @@ This document describes the screens, flows, and states. A sketch in this file is
 |---|---|
 | Home | Shows "Pick a screenshot" and, if one exists, "Continue editing". Settings icon. |
 | First run | An introduction of three scenes, then the four statements and "Get started". |
-| Editor | Image canvas with redaction tool, template bar, style panel, export button. |
+| Editor | Image canvas with redaction tool, one panel of tools, export button. |
 | Export preview | Full-size render of the output, with Save and Share. |
 | Failure | Message, diagnostic code, one recovery action. |
 | Settings | Language (the phone's language, English, or Polski), appearance (the phone's setting, light, or dark), My Identity, "Hide in recent apps", licenses, version. Opened from the icon at the top of Home. The licenses screen is not built yet. |
@@ -16,23 +16,20 @@ This document describes the screens, flows, and states. A sketch in this file is
 ## Primary flow
 
 ```text
-Other app ─Share─▶ Snipmood Editor (template preselected: last used, default Story)
+Other app ─Share─▶ Snipmood Editor
    1. Drag over a name         ─▶ black block appears
-   2. Tap "Square"             ─▶ canvas re-lays out, block stays on the name
-   3. Tap "Export"             ─▶ Export preview
-   4. Tap "Share"              ─▶ Android Sharesheet with the exported PNG
+   2. Tap "Export"             ─▶ Export preview, with the label under the image
+   3. Tap "Share"              ─▶ Android Sharesheet with the exported PNG
 ```
 
-Steps 1 and 2 are optional. A user who only wants a styled post does 3 and 4.
+Step 1 is optional.
 
 ## What sits where
 
-| One or two taps | Advanced (style panel or long press) |
+| One or two taps | Advanced |
 |---|---|
 | Draw a redaction | Redaction color |
 | Undo, redo | Move or resize a redaction precisely with handles |
-| Pick a template | Padding, corner radius, shadow |
-| Pick a background | Caption |
 | Export, then share or save | Crop, rotate |
 
 ## First run
@@ -72,7 +69,7 @@ Opens automatically when an export finishes. It shows the exported PNG itself, d
 | Operation | Expected time ([performance.md](performance.md)) | UI |
 |---|---|---|
 | Import and decode | Under 800 ms | Editor opens with the preview fading in. No spinner unless over 300 ms. |
-| Preview re-render after a style change | Under 100 ms | No indicator. |
+| Preview re-render after a crop or rotation | Under 100 ms | No indicator. |
 | Export | Under 1.5 s | Export button shows progress. Cancel available. |
 
 ## Empty states
@@ -117,7 +114,7 @@ Open **My Identity** from Settings or from Smart Hide review. Add an exact phras
 
 The interface is black and white, in Atkinson Hyperlegible Next, with its own stroke icons. Appearance follows the phone unless the user picks light or dark in Settings. Color swatches retain the colors they apply to the image.
 
-Home gives import or resume the strongest contrast. In the editor the image comes first, and a dock of five tools (Cover, Format, Background, Frame, Caption) opens one panel at a time. Large text wraps the dock. Export stays in the top bar.
+Home gives import or resume the strongest contrast. In the editor the image comes first, and one panel under it holds Smart Hide, the cover colors, delete, crop, and rotate. Export stays in the top bar.
 
 ## Accessibility
 

@@ -17,7 +17,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.michalkonwiak.snipmood.core.DocumentCodec
 import io.github.michalkonwiak.snipmood.core.DocumentDecoding
 import io.github.michalkonwiak.snipmood.core.ImageSize
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.RegionOrigin
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
@@ -44,7 +43,6 @@ class SmartHideFlowTest {
 	fun startWithEmptyStorage() {
 		clearStorage()
 		AppSettings(context).markFirstRunSeen()
-		AppSettings(context).setLastPreset(PresetId.STORY_9_16)
 	}
 
 	@After
@@ -113,7 +111,7 @@ class SmartHideFlowTest {
 	private fun assertExpectedCovers(original: Bitmap, updated: Bitmap) {
 		assertEquals(original.width, updated.width)
 		assertEquals(original.height, updated.height)
-		val placement = defaultPlacement(ImageSize(1080, 640))
+		val placement = contentArea(ImageSize(1080, 640))
 		val widthScale = placement.width / 1080f
 		val heightScale = placement.height / 640f
 		val yStart = floor(placement.top + 240 * heightScale).toInt()
@@ -125,7 +123,8 @@ class SmartHideFlowTest {
 		val changedBounds = Rect()
 		var changed = 0
 		var ink = 0
-		for (y in 0 until original.height) for (x in 0 until original.width) {
+		// Below the screenshot the label changes, because now parts are hidden.
+		for (y in 0 until 640) for (x in 0 until original.width) {
 			val before = original.getPixel(x, y)
 			val after = updated.getPixel(x, y)
 			if (before != after) {

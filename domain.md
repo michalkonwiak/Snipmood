@@ -27,14 +27,14 @@ All edit data is stored in **source space**. Other spaces exist only inside a fu
 | Preview space | Pixels of the downscaled preview bitmap. `preview = source * previewScale`. | Preview rendering. |
 | Content space | The cropped and rotated image, in source-pixel units. | `ViewTransform` fitting and zoom. |
 | Viewport space | Screen pixels in the editor, after pan and zoom. | Touch input and on-screen drawing. |
-| Output space | Pixels of the export canvas defined by the `TransformationPreset`. | Template composition and export. |
+| Output space | Pixels of the export: the content at source resolution, with the label strip under it. | Export. |
 
 The decoder applies EXIF orientation once, so encoded space never leaks past the decoder. Rotation chosen by the user (`QuarterTurn`) and the crop are document transforms applied after redaction, so a redaction never has to be recomputed when the user rotates or crops.
 
 ### Conversion rules
 
 - `ViewTransform` holds `scale` and an offset and maps viewport space to content space and back. Content space is the cropped, rotated image measured in source pixels (`contentSize(source, crop, rotation)`). `EditorProjection` composes `ViewTransform` with `contentMapping(source, crop, rotation)`, so every gesture converts viewport points straight to source space. Covers therefore stay in source space at any crop and rotation. Both are pure values in `core`.
-- `editorFrame(document, template)` gives the frame the editor fits and the `ContentMapping` from source space into it. In template view the frame is the export canvas and the mapping places the content into `layout(document).placement`, so gestures on the template still land in source space. In crop mode the frame is the bare content.
+- `editorFrame(document)` gives the frame the editor fits and the `ContentMapping` from source space into it. The frame is the bare content. The label strip exists only in an export.
 - In crop mode the editor shows the whole image with the current rotation. The crop rect is edited as a pseudo-region (`asCropEditing`, `CROP_REGION_ID`) with the same move and resize rules, and `asCropCommand` turns the result into `SetCrop`.
 - A rect converted from source space into any smaller or equal raster space rounds **outward**: floor for left and top, ceil for right and bottom. Outward rounding guarantees that every source pixel inside a redaction is covered in the target raster.
 - A rect converted from viewport space into source space (user input) rounds to the nearest pixel and is then clamped to the image bounds.
@@ -97,7 +97,7 @@ Responsibility. One area of the source image that the export must replace.
 Invariants.
 
 - `rect` lies inside `SourceImage.size`. `PixelRect.within` enforces this at construction.
-- A region covers the same source pixels regardless of crop, rotation, preset, or zoom.
+- A region covers the same source pixels regardless of crop, rotation, or zoom.
 - In the export artifact, every output pixel whose pre-image lies inside `rect` has the color that `method` defines. No output pixel derives from an original source pixel inside `rect`.
 
 ### RedactionMethod (MVP: one variant)
@@ -114,36 +114,13 @@ MVP ships `SolidFill` only. Blur and pixelation are not redaction methods. Both 
 
 A `PixelRect` in source space, or `null` for the full image. Crop is applied after redaction. A crop smaller than 16 by 16 source pixels is rejected.
 
-### TransformationPreset and Style (MVP)
+### ExportLabel and LabelStrip (MVP)
 
-Responsibility. Describe how the edited screenshot is placed on an output canvas.
+An export is the cropped and rotated screenshot at its own resolution, with a strip under it that says the image is a copy from Snipmood ([ADR-0011](docs/adr/0011-no-drawn-conversations.md)). There are no templates, backgrounds, or captions.
 
-```kotlin
-enum class PresetId { STORY_9_16, SQUARE_1_1, CHAT_CARD }
+`exportLabel(document)` is `COPY_WITH_HIDDEN_PARTS` when the document has a cover or a crop smaller than the image, and `COPY` otherwise. The label never says what was hidden, where, or how many times. `app` supplies the words in the interface language through `LabelText`.
 
-data class TransformationPreset(
-	val id: PresetId,
-	val canvas: CanvasRule,       // Fixed(1080, 1920), Fixed(1080, 1080), or FitWidth(1080, maxHeight = 2400)
-)
-
-data class Style(
-	val background: Background,   // Solid(OpaqueColor) or LinearGradient(start, end, angleDegrees)
-	val paddingFraction: Float,   // 0.0..0.2 of canvas width
-	val cornerRadiusFraction: Float, // 0.0..0.1 of the placed image width
-	val shadow: Boolean,
-	val caption: Caption?,        // Optional user text, max 120 characters
-)
-```
-
-`layout(document)` in `core/Presets.kt` returns a `Layout(canvas, placement, cornerRadius)`. The placement is the cropped and rotated content scaled to fit inside the padding, with its aspect ratio kept and centered. Padding is a fraction of the canvas width, and the corner radius is a fraction of the placed width. A per-preset default style is not modeled yet, because nothing reads it. The style stays the same when the user switches presets.
-
-Presets are a registry in `core` (one list, one place). The UI lists presets by reading the registry, and tests iterate the same registry. Adding a preset means adding one entry.
-
-`CHAT_CARD` has a fixed output width and derives its height from the cropped image aspect ratio, capped at `maxHeight`. If the content is taller than the cap, the image is scaled down to fit. It is never cropped silently.
-
-A caption reserves a band of `CAPTION_BAND_FRACTION` (16%) of the canvas width below the image, inside the padding. The image fits in the space that remains, and a chat card grows by the band. The executor draws the caption centered, at 4.5% of the canvas width, wrapped to at most 3 lines and ellipsized, in the bundled Atkinson Hyperlegible Bold. The text is dark or white depending on the background's luminance.
-
-Caption text is user-authored and may itself be personal. It is treated with the same rules as the edit document. It is never logged.
+`LabelStrip` holds the canvas, the place of the content, the area of the strip, and the text size (2.8% of the canvas width, 16 to 64 pixels). The strip is under the content and never over it. Content narrower than `MIN_EXPORT_WIDTH` (400 pixels) gets side margins. Anyone can crop the strip away outside the app. It is not evidence that an image is genuine.
 
 ### EditDocument (MVP)
 
@@ -151,13 +128,11 @@ Responsibility. The complete, serializable description of the user's edit. Every
 
 | Field | Type |
 |---|---|
-| `schemaVersion` | `Int`, starts at 1 |
+| `schemaVersion` | `Int`, now 2. Version 1 also held a preset, a style, and a caption. It still opens, and those three are dropped. |
 | `source` | `ImageSize` and `SourceFormat` of the source |
 | `redactions` | `List<RedactionRegion>`, draw order |
 | `crop` | `CropRect?` |
 | `rotation` | `QuarterTurn` |
-| `preset` | `PresetId` |
-| `style` | `Style` |
 | `revision` | `Long`, increases by one on every applied command |
 
 Invariants.
@@ -180,8 +155,6 @@ sealed interface EditCommand {
 	data class RemoveRegion(val id: RegionId) : EditCommand
 	data class SetCrop(val crop: PixelRect?) : EditCommand
 	data class Rotate(val turn: QuarterTurn) : EditCommand // relative: adds `turn` to the current rotation
-	data class SelectPreset(val preset: PresetId) : EditCommand
-	data class SetStyle(val style: Style) : EditCommand
 }
 
 sealed interface EditOutcome {
@@ -192,7 +165,7 @@ sealed interface EditOutcome {
 fun EditDocument.apply(command: EditCommand): EditOutcome
 ```
 
-The caller creates the `RegionId` for `AddRegion`, so the reducer stays pure and deterministic. `EditError` is `RectOutsideSource`, `DuplicateRegion`, `RegionNotFound`, `CropTooSmall`, or `NoChange`. A command that would not change the document is rejected with `NoChange`, so the revision and the undo history only move on real edits. `Style`, `Caption`, and `Background.LinearGradient` check their ranges in their constructors, so an invalid style cannot exist.
+The caller creates the `RegionId` for `AddRegion`, so the reducer stays pure and deterministic. `EditError` is `RectOutsideSource`, `DuplicateRegion`, `RegionNotFound`, `CropTooSmall`, or `NoChange`. A command that would not change the document is rejected with `NoChange`, so the revision and the undo history only move on real edits.
 
 Gestures become commands in `core/EditorGesture.kt`, which keeps the rules testable without Android. `beginGesture` hit-tests in viewport pixels. A handle of the selected region resizes it, any region under the finger moves, and anywhere else the gesture draws ([ADR-0009](docs/adr/0009-live-covers-in-the-editor.md)). `finish` returns one `GestureResult`: `Command` (exactly one `AddRegion`, `UpdateRegion`, or `RemoveRegion`, with the region to select), `Select` (a tap, or a grab that changed nothing), or `Nothing`. A gesture shorter than the tap slop is a tap. A second finger on the same region turns the gesture into `Scale`. A second finger anywhere else cancels it and becomes pan and zoom.
 
@@ -206,21 +179,18 @@ Responsibility. A pure, device-independent description of how to produce output 
 
 ```kotlin
 data class RenderPlan(
-	val outputSize: ImageSize,
+	val inputSize: ImageSize,
 	val redactions: List<Redaction>, // Redaction(rect, color), in the raster space of the bitmap being drawn on
 	val crop: PixelRect,
 	val rotation: QuarterTurn,
-	val placement: Placement,        // destination rect in output space, corner radius
-	val background: Background,
-	val shadow: Boolean,
-	val caption: CaptionLayout?,
+	val strip: LabelStrip?,          // exports only
 )
 
 fun planRender(document: EditDocument, target: RenderTarget): RenderPlan
 // RenderTarget.Preview(size) or RenderTarget.Export
 ```
 
-`RenderPlan` holds `inputSize`, `redactions`, `crop`, `rotation`, and an optional `Composition(canvas, placement, cornerRadius, background, shadow)` from `layout(document)`. The output size is the composition canvas, or the rotated crop when there is no composition. An export always has a composition. A preview target is `Preview(size, template)`. The editor uses `template = false`, because its gesture mapping works on content. A template preview scales the canvas down to the preview resolution. `previewSize(source, maxSide)` in `core` is the one function that computes the preview raster size, and the decoder uses it. The executor copies the working raster before filling, so the decoded base preview stays reusable after each edit.
+An export always has a strip and a preview never has one. The output size is the strip's canvas, or the rotated crop when there is no strip. `previewSize(source, maxSide)` in `core` is the one function that computes the preview raster size, and the decoder uses it. The executor copies the working raster before filling, so the decoded base preview stays reusable after each edit. An export decodes its own bitmap and fills that one in place, which saves one full-size image.
 
 Preview and export use the same `planRender` and the same executor. Only the scale differs. The editor preview leaves the covers out, and the editor canvas draws them from the document in source space ([ADR-0009](docs/adr/0009-live-covers-in-the-editor.md)). The export always burns them in, rounded outward, so it never covers less than the editor showed.
 
@@ -228,17 +198,17 @@ Order of operations inside the executor, which the security invariants depend on
 
 1. Fill every redaction rect on the mutable working bitmap (source or preview raster) with anti-aliasing off.
 2. Apply crop and rotation.
-3. Draw the background (solid or linear gradient), the shadow, and the cropped, rotated content scaled into the placement and clipped to a rounded rect, onto the output canvas. The caption comes in SNIP-M3-004.
+3. For an export, draw the strip and the label. The content is clipped to its own rect and drawn without scaling, so every pixel is either the source pixel or a cover.
 4. Encode.
 
-Step 1 runs before any scaling, so filtering in later steps can only blend redaction color with non-secret neighbors.
+Step 1 runs first, so a later step only ever sees redaction color there. Transparent source pixels become white in an export.
 
 ### ExportConfiguration (MVP)
 
 | Field | Type | Notes |
 |---|---|---|
 | `format` | `ExportFormat` enum with one value, `PNG` | JPEG and WebP are Post-MVP and need a metadata review. |
-| `outputSize` | `ImageSize` | Derived from the preset. Not user-editable in MVP. |
+| `outputSize` | `ImageSize` | The content size plus the label strip. Not user-editable. |
 
 Metadata policy is not a field. The encoder always writes none. A field would suggest that a "keep metadata" option exists.
 
@@ -394,7 +364,7 @@ Each invariant names where it is enforced and which test proves it. Test ids ref
 | INV-4 | A failed or skipped detector never reads as "safe". | `DetectionRun`, `Coverage` | T-DET-COVERAGE (Post-MVP) |
 | INV-5 | Share uses the export artifact, never the source. | Share function takes `ExportArtifact` only. | T-SEC-SHARE |
 | INV-6 | Source and export files follow the lifecycle above. Nothing outlives its session longer than the next startup sweep. | Session store, startup sweep | T-SEC-RETENTION |
-| INV-7 | Identical source bytes, document, and target produce identical pixels on the same device and OS build. Redaction pixels are identical on every device. | Pure `planRender`, fixed render settings, anti-aliasing off for redaction | T-RENDER-DETERMINISM |
+| INV-7 | Identical source bytes, document, label text, and target produce identical pixels on the same device and OS build. Redaction pixels are identical on every device. | Pure `planRender`, fixed render settings, anti-aliasing off for redaction | T-RENDER-DETERMINISM |
 | INV-8 | The export file contains no metadata from the source and no text chunks. | PNG encoder settings | T-SEC-METADATA |
-| INV-9 | No source pixels, document content, caption text, finding text, or identity rule appears in logs or crash data. | `SafeLog` wrapper, lint rule | T-SEC-LOGS |
+| INV-9 | No source pixels, document content, finding text, or identity rule appears in logs or crash data. | `SafeLog` wrapper, lint rule | T-SEC-LOGS |
 | INV-10 | The release build declares no `INTERNET` permission. | Merged-manifest check in CI | T-SEC-MANIFEST |
