@@ -1,12 +1,9 @@
 package io.github.michalkonwiak.snipmood.render
 
+import io.github.michalkonwiak.snipmood.core.ExportLabel
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import io.github.michalkonwiak.snipmood.core.Background
-import io.github.michalkonwiak.snipmood.core.Caption
 import io.github.michalkonwiak.snipmood.core.EditDocument
-import io.github.michalkonwiak.snipmood.core.PresetId
-import io.github.michalkonwiak.snipmood.core.Style
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.PixelRect
@@ -70,7 +67,7 @@ class RedactionLeakTest {
 			val document = randomDocument(random, size)
 			val source = coordinateImage(size)
 			val original = pixels(source)
-			val output = pixels(roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source)))
+			val output = pixels(roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(strip = null), source)))
 			val secret = HashSet<Int>()
 			for (y in 0 until size.height) for (x in 0 until size.width) {
 				val i = y * size.width + x
@@ -95,7 +92,7 @@ class RedactionLeakTest {
 			val preview = ImageSize(random.nextInt(1, size.width + 1), random.nextInt(1, size.height + 1))
 			val document = randomDocument(random, size)
 			val base = Bitmap.createScaledBitmap(coordinateImage(size), preview.width, preview.height, true)
-			val output = pixels(RenderExecutor.execute(planRender(document, RenderTarget.Preview(preview, template = false)), base))
+			val output = pixels(RenderExecutor.execute(planRender(document, RenderTarget.Preview(preview)), base))
 			for (region in document.redactions) {
 				val rect = region.rect.scaledOutward(size, preview)
 				for (y in rect.top until rect.bottom) for (x in rect.left until rect.right) {
@@ -118,7 +115,7 @@ class RedactionLeakTest {
 			val rotation = QuarterTurn.entries[random.nextInt(4)]
 			val document = randomDocument(random, size).copy(crop = crop, rotation = rotation)
 			val source = coordinateImage(size)
-			val output = roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source))
+			val output = roundTrip(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(strip = null), source))
 			assertEquals("seed $seed case $case size", contentSize(size, crop, rotation), ImageSize(output.width, output.height))
 			val mapping = contentMapping(size, crop, rotation)
 			val pixels = pixels(output)
@@ -134,7 +131,7 @@ class RedactionLeakTest {
 	}
 
 	@Test
-	fun coveredPixelsCannotInfluenceAnyTemplateOutputPixel() {
+	fun coveredPixelsCannotInfluenceAnyExportPixel() {
 		val random = Random(seed + 4)
 		repeat(40) { case ->
 			val size = ImageSize(random.nextInt(16, 220), random.nextInt(16, 220))
@@ -142,22 +139,14 @@ class RedactionLeakTest {
 			val document = randomDocument(random, size).copy(
 				crop = crop,
 				rotation = QuarterTurn.entries[random.nextInt(4)],
-				preset = PresetId.entries[random.nextInt(3)],
-				style = Style(
-					if (random.nextBoolean()) Background.Solid(OpaqueColor(0xFF223344.toInt())) else Background.LinearGradient(OpaqueColor(0xFF8800FF.toInt()), OpaqueColor(0xFFFF8800.toInt()), random.nextInt(360)),
-					paddingFraction = random.nextInt(0, 200) / 1000f,
-					cornerRadiusFraction = random.nextInt(0, 100) / 1000f,
-					shadow = random.nextBoolean(),
-					caption = null,
-				),
 			)
 			val noiseA = Random(seed + case)
 			val noiseB = Random(seed + case + 10_000)
 			val a = coordinateImage(size).withNoiseInside(document, noiseA)
 			val b = coordinateImage(size).withNoiseInside(document, noiseB)
 			val plan = planRender(document, RenderTarget.Export)
-			val pngA = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, a), it) }.toByteArray()
-			val pngB = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, b), it) }.toByteArray()
+			val pngA = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, a, TestLabels.english, reuseInput = case % 2 == 0), it) }.toByteArray()
+			val pngB = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(plan, b, TestLabels.english, reuseInput = case % 2 == 0), it) }.toByteArray()
 			assertArrayEquals("seed $seed case $case: covered pixels changed the export", pngA, pngB)
 		}
 	}
@@ -169,22 +158,42 @@ class RedactionLeakTest {
 	}
 
 	@Test
-	fun captionDrawsTextInItsBandAndNowhereElse() {
-		val size = ImageSize(200, 300)
-		val white = Background.Solid(OpaqueColor(0xFFFFFFFF.toInt()))
-		val base = EditDocument.empty(SourceImage(SessionId("s"), size, SourceFormat.PNG, 1))
-			.copy(style = Style(white, 0.05f, 0f, shadow = false, caption = Caption("Hello caption")))
-		val plan = planRender(base, RenderTarget.Export)
-		val area = plan.composition!!.caption!!.area
-		val output = RenderExecutor.execute(plan, coordinateImage(size))
-		var dark = 0
-		for (y in area.top.toInt() until area.bottom.toInt()) for (x in area.left.toInt() until area.right.toInt()) {
-			if ((output.getPixel(x, y) and 0xFF) < 0x80) dark++
+	fun theExportIsThePlainContentWithALabelUnderIt() {
+		val random = Random(seed + 6)
+		repeat(20) { case ->
+			val size = ImageSize(random.nextInt(16, 700), random.nextInt(16, 300))
+			val document = randomDocument(random, size).copy(rotation = QuarterTurn.entries[case % 4])
+			val plan = planRender(document, RenderTarget.Export)
+			val strip = plan.strip!!
+			val output = RenderExecutor.execute(plan, coordinateImage(size), TestLabels.english)
+			val bare = RenderExecutor.execute(plan.copy(strip = null), coordinateImage(size))
+			assertEquals(strip.canvas, ImageSize(output.width, output.height))
+			val inside = Bitmap.createBitmap(output, strip.content.left, strip.content.top, strip.content.width, strip.content.height)
+			assertArrayEquals("seed $seed case $case content", pixels(bare), pixels(inside))
+			val below = Bitmap.createBitmap(output, strip.area.left, strip.area.top, strip.area.width, strip.area.height)
+			assertTrue("seed $seed case $case label", pixels(below).count { it == 0xFFFFFFFF.toInt() } > 100)
 		}
-		assertTrue("text pixels in the caption band: $dark", dark > 500)
-		val plain = RenderExecutor.execute(planRender(base.copy(style = base.style.copy(caption = null)), RenderTarget.Export), coordinateImage(size))
-		val bandTop = area.top.toInt() + 20
-		assertEquals(0xFFFFFFFF.toInt(), plain.getPixel(plain.width / 2, minOf(bandTop, plain.height - 30)))
+	}
+
+	@Test
+	fun bothLabelsFitTheirStripAtEveryWidth() {
+		for (width in listOf(16, 400, 540, 720, 1080, 1440, 2400, 5000)) for (label in ExportLabel.entries) for (labels in listOf(TestLabels.english, TestLabels.polish)) {
+			val document = EditDocument.empty(SourceImage(SessionId("s"), ImageSize(width, 16), SourceFormat.PNG, 1))
+			val plan = planRender(document, RenderTarget.Export).let { it.copy(strip = it.strip!!.copy(label = label)) }
+			val output = RenderExecutor.execute(plan, coordinateImage(document.sourceSize), labels)
+			val area = plan.strip!!.area
+			fun row(y: Int) = (0 until output.width).all { output.getPixel(it, y) == 0xFF1B1B2F.toInt() }
+			assertTrue("$label at $width touches the strip's edge", row(area.top) && row(area.bottom - 1))
+			assertTrue("$label at $width has no text", !row((area.top + area.bottom) / 2) || !row(area.top + area.height / 3))
+		}
+	}
+
+	@Test
+	fun aTransparentPixelIsWhiteInTheExport() {
+		val source = Bitmap.createBitmap(500, 20, Bitmap.Config.ARGB_8888)
+		val document = EditDocument.empty(SourceImage(SessionId("s"), ImageSize(500, 20), SourceFormat.PNG, 1))
+		val output = RenderExecutor.execute(planRender(document, RenderTarget.Export), source, TestLabels.english)
+		assertEquals(0xFFFFFFFF.toInt(), output.getPixel(250, 10))
 	}
 
 	@Test
@@ -192,7 +201,7 @@ class RedactionLeakTest {
 		val size = ImageSize(240, 180)
 		val document = randomDocument(Random(seed + 5), size)
 		val source = coordinateImage(size)
-		fun png() = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(composition = null), source), it) }.toByteArray()
+		fun png() = ByteArrayOutputStream().also { PngEncoder.encode(RenderExecutor.execute(planRender(document, RenderTarget.Export).copy(strip = null), source), it) }.toByteArray()
 		assertArrayEquals(png(), png())
 	}
 }

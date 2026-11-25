@@ -26,7 +26,7 @@ Priority uses `MUST` for MVP release blockers, `SHOULD` for MVP if time allows, 
 | FR-MASK-2 | MUST | The user moves, resizes, and deletes an existing redaction. |
 | FR-MASK-3 | MUST | Redactions use `SolidFill` with an opaque color. Default is black. The user can pick from at least 6 preset colors. |
 | FR-MASK-4 | MUST | Undo and redo cover every `EditCommand`, with at least 100 steps. |
-| FR-MASK-5 | MUST | Redactions keep their position on the image through zoom, pan, rotation, crop, and preset change. |
+| FR-MASK-5 | MUST | Redactions keep their position on the image through zoom, pan, rotation, and crop. |
 | FR-MASK-6 | MUST | The user can pinch to zoom up to 8x to place a redaction precisely. |
 | FR-MASK-7 | MUST | Masking works with no detection feature present. |
 
@@ -34,19 +34,19 @@ Priority uses `MUST` for MVP release blockers, `SHOULD` for MVP if time allows, 
 
 | Id | Priority | Requirement |
 |---|---|---|
-| FR-TPL-1 | MUST | Presets `STORY_9_16` (1080 by 1920), `SQUARE_1_1` (1080 by 1080), and `CHAT_CARD` (1080 wide, height from content, at most 2400) exist. |
-| FR-TPL-2 | MUST | The user picks a background from solid colors and at least 8 gradients. |
-| FR-TPL-3 | MUST | The user adjusts padding and corner radius with sliders. |
-| FR-TPL-4 | SHOULD | The user adds a short caption (at most 120 characters) in one bundled font. |
+| FR-TPL-1 | REMOVED | Removed by [ADR-0011](adr/0011-no-drawn-conversations.md) (SNIP-M12-003). |
+| FR-TPL-2 | REMOVED | Removed by [ADR-0011](adr/0011-no-drawn-conversations.md) (SNIP-M12-003). |
+| FR-TPL-3 | REMOVED | Removed by [ADR-0011](adr/0011-no-drawn-conversations.md) (SNIP-M12-003). |
+| FR-TPL-4 | REMOVED | Removed by [ADR-0011](adr/0011-no-drawn-conversations.md) (SNIP-M12-003). |
 | FR-TPL-5 | MUST | The user crops the screenshot and rotates it by quarter turns. |
-| FR-TPL-6 | MUST | Bundled assets (fonts, gradients, decorations) have licenses that allow redistribution, recorded in `THIRD_PARTY_NOTICES.md`. No platform logos. |
+| FR-TPL-6 | MUST | Bundled assets (fonts) have licenses that allow redistribution, recorded in `THIRD_PARTY_NOTICES.md`. No platform logos. |
 
 ### Export and share
 
 | Id | Priority | Requirement |
 |---|---|---|
 | FR-EXP-1 | MUST | The user sees an export preview rendered by the same pipeline as the export. |
-| FR-EXP-2 | MUST | Export produces a flattened PNG at the preset's output size. |
+| FR-EXP-2 | MUST | Export produces a flattened PNG of the cropped and rotated screenshot at its own resolution, with a label under it that says it is a copy and whether parts were hidden. |
 | FR-EXP-3 | MUST | The user saves the export to the device gallery (`MediaStore`) or to a chosen location (`ACTION_CREATE_DOCUMENT`). |
 | FR-EXP-4 | MUST | The user shares the export through the Android Sharesheet. Only the export artifact is shared. |
 | FR-EXP-5 | MUST | Editing after export disables share and save until a new export completes. |

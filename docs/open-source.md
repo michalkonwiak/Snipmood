@@ -40,7 +40,7 @@ The PR template carries this checklist. A machine-readable license report (Gradl
 
 ## Models and assets
 
-Model weights, fonts, gradients, and decorative images follow the dependency rule. Model weights must be traced to the upstream publisher's license, not to a third-party mirror. Fonts must allow embedding and redistribution (for example, SIL Open Font License).
+Model weights and fonts follow the dependency rule. Model weights must be traced to the upstream publisher's license, not to a third-party mirror. Fonts must allow embedding and redistribution (for example, SIL Open Font License).
 
 ## Test fixture policy
 

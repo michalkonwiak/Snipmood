@@ -7,7 +7,7 @@ This is the risk register for Snipmood. [plan.md](../plan.md#risks-and-blockers)
 | Id | Assumption | How to check | Status |
 |---|---|---|---|
 | A-1 | Target users share screenshots often enough to install a dedicated app. | Interviews and a moderated test with 5 or more people aged 15 to 24 (M6). | Unverified |
-| A-2 | The creative templates are the main reason users would install the app, and privacy is the reason they keep using it. | Same study. Ask which feature they would miss. | Unverified |
+| A-2 | Withdrawn. It said that creative templates are the main reason to install the app. They are removed (SNIP-M12-003). | None | Withdrawn |
 | A-3 | Mid-range phones can hold a 25 MP source plus copies in memory during export. | SNIP-M4-004 memory measurement. | Unverified |
 | A-4 | Robolectric native graphics can run `ImageDecoder` and `Bitmap.compress` for JVM render tests. | SNIP-M0-006 spike. | Verified 2026-11-21 on Linux with Robolectric 4.18.1, SDK 36 |
 | A-5 | An open-source OCR model reaches the recall targets on screenshot text. | SNIP-M5-002 evaluation. | Holds on synthetic screenshots: the Latin PP-OCRv5 pair scores recall 1.000 on emails, URLs, invite links, and handles ([report](evaluations/ocr-2026-11-21.md)). Unverified on real screenshots. |
@@ -31,7 +31,7 @@ Likelihood and impact are rated Low, Medium, or High.
 | R-8 | License choice delayed, blocking outside contributions. | Medium | Low | Recommendation in [open-source.md](open-source.md). Owner decides in SNIP-M0-001. | SNIP-M0-001 |
 | R-9 | A share target receives the URI after the export file is deleted. | Low | Medium | Delete exports only after the app goes to background following session close, or at next start. | SNIP-M4-003 |
 | R-10 | OEM backup tools ignore Android backup rules and copy app-private data. | Low | High | Sources live in `noBackupFilesDir` and are short-lived. Test on a Samsung device (row P3). | SNIP-M6-001 |
-| R-11 | Template look does not appeal to the target group, so the app fails regardless of privacy features. | Medium | High | Design review with target users during M3, not after. | SNIP-M3-005 |
+| R-11 | Closed. Templates are removed (SNIP-M12-003). | Low | Low | None needed. | SNIP-M12-003 |
 | R-12 | `FLAG_SECURE` default on frustrates users who want to screenshot the editor. | Medium | Low | Setting in settings screen. Re-evaluate after usability test. | SNIP-M6-004 |
 
 ## Blockers

@@ -428,8 +428,7 @@ private fun EditorScreen(
 					IconAction(Icons.Close, stringResource(R.string.close_screenshot), close)
 					Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) { if (!large) tools() }
 					when {
-						// A caption still being typed makes the last file old.
-						state.session is SessionState.Exported && state.styleDraft == null -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
+						state.session is SessionState.Exported -> TopAction(stringResource(R.string.view_export)) { editor.onShowExport(true) }
 						state.session is SessionState.Exporting -> TextButton(onClick = editor.onCancelExport) { Text(stringResource(R.string.cancel_export)) }
 						else -> TopAction(stringResource(R.string.export), onExport)
 					}
@@ -456,7 +455,7 @@ private fun EditorScreen(
 		val document = if (state.cropping) {
 			history.current
 		} else {
-			state.previews.shown.let { history.current.copy(crop = it.crop, rotation = it.rotation, preset = it.preset, style = it.style) }
+			state.previews.shown.let { history.current.copy(crop = it.crop, rotation = it.rotation) }
 		}
 		state.exportFailure?.let { reason ->
 			Notice(
@@ -489,12 +488,11 @@ private fun EditorScreen(
 						document = if (state.cropping) document.asCropEditing() else document,
 						selected = if (state.cropping) CROP_REGION_ID else state.selected,
 						dimOutsideSelection = state.cropping,
-						template = !state.cropping,
 						fill = state.fill,
 						description = stringResource(R.string.imported_screenshot),
 						onGesture = editor.onGesture,
-						// Room for the crop handles, which sit on the edge of the image.
-						modifier = Modifier.matchParentSize().clipToBounds().padding(if (state.cropping) 14.dp else 0.dp),
+						// Room for the handles, which can sit on the edge of the image.
+						modifier = Modifier.matchParentSize().clipToBounds().padding(14.dp),
 						coverActions = !state.cropping && !reviewing,
 						editingEnabled = !reviewing,
 						findings = pending,

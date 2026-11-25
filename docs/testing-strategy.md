@@ -34,7 +34,7 @@ This document defines what Snipmood tests, at which layer, and with which tools.
 | T-STATE-REDUCER | Each `EditCommand` produces the expected document. Invalid commands return errors and leave the document unchanged. |
 | T-STATE-HISTORY | Undo and redo across 100 steps. History cap drops the oldest entry. Revision never decreases. |
 | T-STATE-SESSION | Every transition in the session table in [domain.md](../domain.md#session-lifecycle). Illegal transitions are rejected. |
-| T-TPL-LAYOUT | Each preset produces the documented output size. `CHAT_CARD` height cap. Padding and radius limits. |
+| T-TPL-LAYOUT | The label says that parts are hidden only when they are. Both labels fit their strip at every width. |
 | T-DOC-SERIAL | `EditDocument` JSON round trip. Unknown `schemaVersion` fails with a typed error. |
 
 ### Property-based tests (`core`)
@@ -42,8 +42,8 @@ This document defines what Snipmood tests, at which layer, and with which tools.
 | Id | Property |
 |---|---|
 | T-GEO-PROP-BOUNDS | For random image sizes and random gestures, every created region lies within the image. |
-| T-GEO-PROP-COVER | For random regions, crops, rotations, presets, and scales, every output pixel whose pre-image is inside a region is inside the planned redaction rect. |
-| T-TPL-PROP-SIZE | For random documents, the planned output size equals the preset's rule. |
+| T-GEO-PROP-COVER | For random regions, crops, rotations, and scales, every output pixel whose pre-image is inside a region is inside the planned redaction rect. |
+| T-TPL-PROP-SIZE | For random sizes, crops, and turns, the strip is under the content and the content keeps its size. |
 | T-STATE-PROP-UNDO | For random command sequences, applying N commands then N undos returns a document equal to the start, apart from `revision`. |
 
 ### Render and security regression tests
@@ -61,7 +61,7 @@ These run in `render` and `app`, with Robolectric native graphics or as instrume
 | T-SEC-RETENTION | Session store and startup sweep against fixtures of partial state. The final directory listing matches the expected set. Running the sweep twice gives the same result. |
 | T-SEC-SHARE | The share intent's `EXTRA_STREAM` and `ClipData` URI resolve to the export artifact file, whose hash equals `ExportArtifact.sha256`. A compile-time check is also present, since no API accepts a source. |
 | T-SEC-PROVIDER | The `FileProvider` paths XML exposes only `cache/exports/`. A URI for a session file cannot be built. |
-| T-SEC-LOGS | Lint rule bans `android.util.Log` outside `SafeLog`. An instrumented test runs the full flow with a caption and reads `logcat` for the caption text and fixture marker strings. |
+| T-SEC-LOGS | Lint rule bans `android.util.Log` outside `SafeLog`. An instrumented test runs the full flow and reads `logcat` for the fixture marker. |
 | T-SEC-MANIFEST | Parse the merged release manifest. No `uses-permission` outside the allowlist. `debuggable` false. Exported components equal `tools/manifest_exported_components.txt`. Implemented as `./gradlew :app:verifyReleaseManifest`, which also runs the static part of T-SEC-BACKUP. |
 | T-SEC-BACKUP | Manifest has `allowBackup="false"`, and both backup rules files exclude every domain. Manual `adb shell bmgr backupnow` check in SNIP-M6-001. |
 
@@ -86,7 +86,7 @@ Randomized render tests take their seed from the Gradle property `snipmood.seed`
 
 ### Visual regression
 
-Roborazzi captures the editor, export preview, and each preset with fixed fixtures. Goldens are recorded per device configuration. Diffs fail CI. Redaction areas are also compared exactly by T-SEC-LEAK, so a tolerant visual diff can never hide a leak.
+Roborazzi captures the editor, export preview, and exports with fixed fixtures. Goldens are recorded per device configuration. Diffs fail CI. Redaction areas are also compared exactly by T-SEC-LEAK, so a tolerant visual diff can never hide a leak.
 
 ### Detection (Post-MVP)
 

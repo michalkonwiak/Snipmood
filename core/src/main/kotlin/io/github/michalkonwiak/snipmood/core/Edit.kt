@@ -36,61 +36,16 @@ data class RedactionRegion(
 	val origin: RegionOrigin = RegionOrigin.Manual,
 )
 
-enum class PresetId { STORY_9_16, SQUARE_1_1, CHAT_CARD }
-
-sealed interface Background {
-	data class Solid(val color: OpaqueColor) : Background
-
-	data class LinearGradient(val start: OpaqueColor, val end: OpaqueColor, val angleDegrees: Int) : Background {
-		init {
-			require(angleDegrees in 0 until 360) { "gradient angle must be in 0..359, was $angleDegrees" }
-		}
-	}
-}
-
-@JvmInline
-value class Caption(val text: String) {
-	init {
-		require(text.isNotBlank()) { "caption must not be blank" }
-		require(text.length <= MAX_LENGTH) { "caption is longer than $MAX_LENGTH characters" }
-	}
-
-	companion object {
-		const val MAX_LENGTH: Int = 120
-	}
-}
-
-data class Style(
-	val background: Background,
-	val paddingFraction: Float,
-	val cornerRadiusFraction: Float,
-	val shadow: Boolean,
-	val caption: Caption?,
-) {
-	init {
-		require(paddingFraction in 0f..MAX_PADDING) { "padding must be in 0..$MAX_PADDING, was $paddingFraction" }
-		require(cornerRadiusFraction in 0f..MAX_CORNER_RADIUS) { "corner radius must be in 0..$MAX_CORNER_RADIUS, was $cornerRadiusFraction" }
-	}
-
-	companion object {
-		const val MAX_PADDING: Float = 0.2f
-		const val MAX_CORNER_RADIUS: Float = 0.1f
-		val Default: Style = Style(Background.Solid(OpaqueColor(0xFF1B1B2F.toInt())), 0.06f, 0.04f, shadow = true, caption = null)
-	}
-}
-
 data class EditDocument(
 	val sourceSize: ImageSize,
 	val sourceFormat: SourceFormat,
 	val redactions: List<RedactionRegion>,
 	val crop: PixelRect?,
 	val rotation: QuarterTurn,
-	val preset: PresetId,
-	val style: Style,
 	val revision: Long,
 ) {
 	companion object {
-		const val SCHEMA_VERSION: Int = 1
+		const val SCHEMA_VERSION: Int = 2
 		const val MIN_CROP_SIDE: Int = 16
 
 		fun empty(source: SourceImage): EditDocument = EditDocument(
@@ -99,8 +54,6 @@ data class EditDocument(
 			redactions = emptyList(),
 			crop = null,
 			rotation = QuarterTurn.R0,
-			preset = PresetId.STORY_9_16,
-			style = Style.Default,
 			revision = 0,
 		)
 	}
@@ -123,10 +76,6 @@ sealed interface EditCommand {
 	data class SetCrop(val crop: PixelRect?) : EditCommand
 
 	data class Rotate(val turn: QuarterTurn) : EditCommand
-
-	data class SelectPreset(val preset: PresetId) : EditCommand
-
-	data class SetStyle(val style: Style) : EditCommand
 }
 
 sealed interface EditError {
@@ -176,8 +125,6 @@ fun EditDocument.apply(command: EditCommand): EditOutcome {
 			copy(crop = crop)
 		}
 		is EditCommand.Rotate -> copy(rotation = rotation + command.turn)
-		is EditCommand.SelectPreset -> copy(preset = command.preset)
-		is EditCommand.SetStyle -> copy(style = command.style)
 	}
 	if (next == this) return rejected(EditError.NoChange)
 	return EditOutcome.Applied(next.copy(revision = revision + 1))

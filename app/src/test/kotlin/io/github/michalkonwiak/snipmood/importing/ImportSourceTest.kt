@@ -1,5 +1,6 @@
 package io.github.michalkonwiak.snipmood.importing
 
+import io.github.michalkonwiak.snipmood.core.FloatRect
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
@@ -7,9 +8,7 @@ import android.graphics.Bitmap
 import io.github.michalkonwiak.snipmood.core.ContentMapping
 import io.github.michalkonwiak.snipmood.core.DocumentCodec
 import io.github.michalkonwiak.snipmood.core.QuarterTurn
-import io.github.michalkonwiak.snipmood.core.RenderTarget
 import io.github.michalkonwiak.snipmood.core.ViewPoint
-import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.FailureReason
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
@@ -153,10 +152,8 @@ class ImportSourceTest {
 		val id = pngSession(store, size.width, size.height)
 		store.writeDocument(id, DocumentCodec.encode(savedDocument(id, size, PixelRect.within(size, 0, 0, 400, 400)!!)))
 		val thumbnail = resumeThumbnail(id, store, maxSide = 200)!!
-		val document = savedDocument(id, size, PixelRect.within(size, 0, 0, 400, 400)!!)
-		val composition = planRender(document, RenderTarget.Preview(ImageSize(100, 200))).composition!!
-		assertEquals(composition.canvas, ImageSize(thumbnail.width, thumbnail.height))
-		val mapping = ContentMapping(PixelRect.within(size, 0, 0, 400, 800)!!, QuarterTurn.R0, composition.placement)
+		assertEquals(ImageSize(100, 200), ImageSize(thumbnail.width, thumbnail.height))
+		val mapping = ContentMapping(PixelRect.within(size, 0, 0, 400, 800)!!, QuarterTurn.R0, FloatRect(0f, 0f, 100f, 200f))
 		for ((sx, sy) in listOf(100f to 100f, 200f to 200f, 300f to 300f)) {
 			val p = mapping.toOutput(ViewPoint(sx, sy))
 			assertEquals("cover at ($sx, $sy)", android.graphics.Color.BLACK, thumbnail.getPixel(p.x.toInt(), p.y.toInt()))

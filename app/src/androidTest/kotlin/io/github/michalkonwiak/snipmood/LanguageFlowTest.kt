@@ -52,6 +52,8 @@ class LanguageFlowTest {
 			waitForText("Ustawienia")
 			compose.onNodeWithText("Polski").assertIsSelected()
 			assertEquals("pl", locales.applicationLocales.toLanguageTags())
+			// An export is labeled from the application context, so it has to follow too.
+			assertEquals("Kopia ze Snipmood.", context.applicationContext.getString(R.string.export_label_copy))
 		}
 
 		ActivityScenario.launch(MainActivity::class.java).use {

@@ -1,18 +1,17 @@
 package io.github.michalkonwiak.snipmood.editor
 
+import io.github.michalkonwiak.snipmood.settings.Languages
+import io.github.michalkonwiak.snipmood.export.labelText
+import io.github.michalkonwiak.snipmood.core.QuarterTurn
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.github.takahirom.roborazzi.captureRoboImage
-import androidx.core.content.res.ResourcesCompat
 import androidx.test.core.app.ApplicationProvider
-import io.github.michalkonwiak.snipmood.R
-import io.github.michalkonwiak.snipmood.core.Background
-import io.github.michalkonwiak.snipmood.core.Caption
 import io.github.michalkonwiak.snipmood.core.EditDocument
 import io.github.michalkonwiak.snipmood.core.ImageSize
 import io.github.michalkonwiak.snipmood.core.OpaqueColor
 import io.github.michalkonwiak.snipmood.core.PixelRect
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.core.RedactionMethod
 import io.github.michalkonwiak.snipmood.core.RedactionRegion
 import io.github.michalkonwiak.snipmood.core.RegionId
@@ -20,7 +19,6 @@ import io.github.michalkonwiak.snipmood.core.RenderTarget
 import io.github.michalkonwiak.snipmood.core.SessionId
 import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
-import io.github.michalkonwiak.snipmood.core.Style
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.render.RenderExecutor
 import org.junit.Test
@@ -30,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class TemplateGoldenTest {
+class ExportGoldenTest {
 	private val size = ImageSize(540, 1200)
 
 	private fun chatScreenshot(): Bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).apply {
@@ -45,25 +43,24 @@ class TemplateGoldenTest {
 		}
 	}
 
-	private fun document(preset: PresetId, style: Style) = EditDocument.empty(SourceImage(SessionId("golden"), size, SourceFormat.PNG, 1)).copy(
-		preset = preset,
-		style = style,
+	private val covered = EditDocument.empty(SourceImage(SessionId("golden"), size, SourceFormat.PNG, 1)).copy(
 		redactions = listOf(RedactionRegion(RegionId("a"), PixelRect.within(size, 40, 70, 300, 130)!!, RedactionMethod.SolidFill(OpaqueColor.Black))),
 	)
 
-	private val gradient = Style.Default.copy(background = Background.LinearGradient(OpaqueColor(0xFF7F5AF0.toInt()), OpaqueColor(0xFFFF8E53.toInt()), 135))
-
 	@Test
-	fun storySquareAndChatCard() {
+	fun exports() {
 		val source = chatScreenshot()
-		val font = ResourcesCompat.getFont(ApplicationProvider.getApplicationContext(), R.font.atkinson_hyperlegible_bold)!!
-		for ((name, doc) in listOf(
-			"Story" to document(PresetId.STORY_9_16, gradient),
-			"Square" to document(PresetId.SQUARE_1_1, Style.Default),
-			"ChatCard" to document(PresetId.CHAT_CARD, gradient.copy(shadow = false, cornerRadiusFraction = 0.08f)),
-			"StoryCaption" to document(PresetId.STORY_9_16, gradient.copy(caption = Caption("Uważajcie, to oszustwo. Żadnych kodów, pokażcie to też dziadkom!"))),
+		val context = ApplicationProvider.getApplicationContext<Context>()
+		for ((name, document) in listOf(
+			"Covered" to covered,
+			"Plain" to covered.copy(redactions = emptyList()),
+			"Narrow" to covered.copy(crop = PixelRect.within(size, 30, 60, 230, 400)),
+			"Turned" to covered.copy(rotation = QuarterTurn.R90),
 		)) {
-			RenderExecutor.execute(planRender(doc, RenderTarget.Export), source, font).captureRoboImage("src/test/snapshots/Template$name.png")
+			for ((language, tag) in listOf("" to "en", "Polish" to "pl")) {
+				RenderExecutor.execute(planRender(document, RenderTarget.Export), source, labelText(Languages.localized(context, tag)))
+					.captureRoboImage("src/test/snapshots/Export$name$language.png")
+			}
 		}
 	}
 }

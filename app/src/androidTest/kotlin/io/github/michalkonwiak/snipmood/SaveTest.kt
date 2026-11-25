@@ -19,7 +19,6 @@ import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.michalkonwiak.snipmood.core.PresetId
 import io.github.michalkonwiak.snipmood.settings.AppSettings
 import java.io.File
 import androidx.test.filters.SdkSuppress
@@ -46,7 +45,6 @@ class SaveTest {
 		File(context.noBackupFilesDir, "sessions").deleteRecursively()
 		exportsDir.deleteRecursively()
 		AppSettings(context).markFirstRunSeen()
-		AppSettings(context).setLastPreset(PresetId.STORY_9_16)
 	}
 
 	@After
@@ -94,7 +92,6 @@ class SaveTest {
 			assertEquals(1, exportsDir.walkTopDown().count { it.isFile })
 			scenario.moveToState(Lifecycle.State.RESUMED)
 			compose.onNodeWithContentDescription("Back").performClick()
-			compose.onNodeWithText("Format").performClick()
 			compose.onNodeWithText("Rotate").performClick()
 			compose.waitForIdle()
 			scenario.moveToState(Lifecycle.State.CREATED)

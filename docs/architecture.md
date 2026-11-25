@@ -34,10 +34,10 @@ Arrows point from the dependent module to its dependency. `core` depends on noth
 |---|---|---|
 | Android platform adapters | `app` | Intents, Photo Picker, `ContentResolver`, `FileProvider`, `MediaStore`, lifecycle. |
 | Image import and decoding | `app` (copy and session files), `render` (header check and decode) | Import copies bytes. `render` turns bytes into bitmaps with limits. |
-| Domain logic | `core` | Types, geometry, reducer, history, preset registry, session state machine. |
+| Domain logic | `core` | Types, geometry, reducer, history, session state machine. |
 | Privacy detection | `detect` (M5), deterministic matchers in `core` | Produces findings only. |
 | Redaction operations | `core` decides which pixels, `render` fills them | Split so the geometry is testable without Android. |
-| Creative transformations | `core` (presets, layout math), `render` (drawing) | |
+| Export label | `core` (which label, strip layout), `render` (drawing) | |
 | Export and sharing | `render` (encode), `app` (artifact files, share and save intents) | |
 | Local persistence | `app` session store | The only writer of session files. |
 | Presentation and UI | `app` | Compose screens and view models. |

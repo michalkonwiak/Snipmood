@@ -6,7 +6,7 @@ Snipmood helps people hide what they did not mean to share in a screenshot, and 
 
 Working line: "Cover it before you send it."
 
-Snipmood leads with protection. It is for people who may not notice what a screenshot gives away: older people, children and their parents, and anyone in a hurry. Templates and captions stay, as the second step. Every export passes through a screen where hiding things is one tap away. Examples in the app, tests, and public material show these people. They never show someone asking for photos or secrets.
+Snipmood leads with protection. It is for people who may not notice what a screenshot gives away: older people, children and their parents, and anyone in a hurry. There are no templates or captions: a copy made to ask for advice should look like one ([ADR-0011](adr/0011-no-drawn-conversations.md)). Every export passes through a screen where hiding things is one tap away. Examples in the app, tests, and public material show these people. They never show someone asking for photos or secrets.
 
 ## Personas
 
@@ -32,7 +32,7 @@ Use by minors is covered in [legal-compliance.md](legal-compliance.md#use-by-min
 
 | Alternative | Gap Snipmood fills |
 |---|---|
-| Built-in screenshot markup | Drawing tools are not opaque by default, no templates for Story or square, no privacy prompt. |
+| Built-in screenshot markup | Drawing tools are not opaque by default, no privacy prompt. |
 | General photo editors | Heavy, need accounts or upload, not built around screenshots. |
 | Screenshot beautifier apps | Many process images online or carry ad SDKs. Few treat redaction as a security property. |
 
@@ -55,7 +55,7 @@ The first release will not include cloud processing, accounts, social features, 
 
 ## UX principles
 
-1. **Two taps to the common result.** Share in, pick a template, share out. Everything else is optional.
+1. **Two taps to the common result.** Share in, cover, share out. Everything else is optional.
 2. **Opaque means opaque.** A redaction looks like what it is, a solid block. No visual effect pretends to hide content.
 3. **The preview is the export.** What the user sees before sharing is the output.
 4. **Honest uncertainty.** Smart Hide says what it checked and what it did not.

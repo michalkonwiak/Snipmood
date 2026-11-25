@@ -17,11 +17,11 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><img src="app/src/test/snapshots/TemplateStoryCaption.png" alt="A screenshot on a Story template with a gradient, a caption, and one area covered in black" width="160"></td>
+    <td align="center" width="25%"><img src="app/src/test/snapshots/ExportCovered.png" alt="An exported screenshot with one area covered in black and a label under it" width="160"></td>
     <td align="center" width="25%"><img src="app/src/test/snapshots/SmartHideReview.png" alt="The Smart Hide review screen with suggestions to accept or reject" width="160"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Story template with a caption</sub></td>
+    <td align="center"><sub>Exported copy with its label</sub></td>
     <td align="center"><sub>Smart Hide review</sub></td>
   </tr>
 </table>
@@ -36,7 +36,7 @@ Snipmood is built for that moment, and for people who do not think of themselves
 
 - **Covers are opaque.** A covered area becomes solid color in the exported file. The original pixels under it are not in the file.
 - **Detection runs on the device.** OCR, face detection, and code readers run locally. Nothing is uploaded, because the app cannot upload anything.
-- **It is simple to use.** Every action has a button and a plain name, the text is large and legible, and the result can be a clean card, square, or Story.
+- **It is simple to use.** Every action has a button and a plain name, the text is large and legible, and the result is the same screenshot without the private parts.
 
 ## Features
 
@@ -60,11 +60,10 @@ One tap checks the screenshot and suggests areas to cover. You go through the su
 
 Smart Hide shows its coverage on every run: which categories it checked, which failed, and which it did not check. It can miss things, and it says so. Treat its suggestions as a starting point, not a guarantee.
 
-### Style and export
+### Export
 
-- Templates: **Story** (9:16), **Square**, and **Chat card**, with padding, rounded corners, shadow, and twelve backgrounds and gradients.
-- A caption in [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), a typeface designed for legibility.
-- Export to PNG, preview it, then share it, save it to `Pictures/Snipmood`, or save it as a file.
+- Every exported copy has a label under the image that says it is a copy and whether parts were hidden. The label is not proof of anything, and can be cropped away in another app.
+- Export to PNG at the resolution of the screenshot, preview it, then share it, save it to `Pictures/Snipmood`, or save it as a file.
 - Open screenshots from the photo picker or from any app's Share menu. PNG, JPG, WebP, and HEIF are supported.
 - Light and dark themes, and a layout that adapts to tablets and foldables.
 
@@ -152,7 +151,7 @@ uv run snipmood-eval --help                      # score detector findings again
 Share or photo picker
   └▶ import: copy into a private session folder, size limit
        └▶ decode: header check, pixel limit, preview
-            └▶ edit: covers, crop, template, caption  ◀── Smart Hide suggestions
+            └▶ edit: covers, crop, rotation  ◀── Smart Hide suggestions
                  │
                  └▶ export: render plan ▶ burn covers ▶ PNG without metadata
                       └▶ share, or save to Pictures/Snipmood
@@ -172,7 +171,7 @@ Edits are stored as a list of commands in source-image coordinates. The preview 
 
 ## Project status
 
-Snipmood is in active development before its first public release. The editor, covers, templates, export, and Smart Hide work, and they are covered by unit, screenshot, and instrumented tests.
+Snipmood is in active development before its first public release. The editor, covers, export, and Smart Hide work, and they are covered by unit, screenshot, and instrumented tests.
 
 [plan.md](plan.md) is the single source of truth for status. Each task lists its scope, acceptance criteria, and the evidence that it is done. Coming next:
 

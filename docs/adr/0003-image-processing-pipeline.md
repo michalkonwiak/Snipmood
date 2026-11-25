@@ -24,7 +24,7 @@ How do decoding, editing, rendering, and export fit together so that the privacy
 2. **Inspect before decoding.** Use `ImageDecoder` with an `OnHeaderDecodedListener` to read the format and dimensions. Reject formats outside `PNG`, `JPEG`, `WEBP`, and `HEIF`. Reject animated images. If width times height is above `MAX_SOURCE_PIXELS`, fail with `TooLarge` in MVP. Downsampled import is a possible later option and would need a visible warning.
 3. **Decode once into source space.** Software allocator, `ARGB_8888`, EXIF orientation applied by the decoder. Decode a separate preview bitmap with a target size bounded by the screen.
 4. **Edit.** The UI changes only the `EditDocument` through `EditCommand`. Pixels are never changed during editing.
-5. **Render.** `core.planRender(document, target)` returns a `RenderPlan`. `render.execute(plan, bitmap)` follows the fixed order in [domain.md](../../domain.md#renderplan-mvp): redactions on a mutable copy of the working bitmap with anti-aliasing off, then crop and rotation, then template composition, then encode. Preview and export call the same two functions. The editor preview leaves the covers out and draws them live on the canvas ([ADR-0009](0009-live-covers-in-the-editor.md)).
+5. **Render.** `core.planRender(document, target)` returns a `RenderPlan`. `render.execute(plan, bitmap)` follows the fixed order in [domain.md](../../domain.md#renderplan-mvp): redactions on a mutable copy of the working bitmap with anti-aliasing off, then crop and rotation, then the label strip under the content (SNIP-M12-003 replaced template composition), then encode. Preview and export call the same two functions. The editor preview leaves the covers out and draws them live on the canvas ([ADR-0009](0009-live-covers-in-the-editor.md)).
 6. **Encode.** `Bitmap.compress(PNG)` to a new file with a random name in `cacheDir/exports/<sessionId>/`. No EXIF, no text chunks.
 7. **Verify, then share.** Hash the file into `ExportArtifact.sha256`. Share through `FileProvider` with `FLAG_GRANT_READ_URI_PERMISSION` and a URI for that file only. Save through `MediaStore` (`IS_PENDING` while writing) or `ACTION_CREATE_DOCUMENT`.
 
@@ -38,7 +38,7 @@ Option 3 gives one place where the security-critical order lives, and one functi
 
 ## Trade-offs
 
-- Export memory peaks at the source bitmap plus its mutable copy plus the output bitmap. For a 25 MP source and a 1080 by 1920 output that is about 210 MB. The memory budget in [performance.md](../performance.md#memory-budget) must confirm this fits on the reference device, or the executor must redact in place on the source bitmap and decode again for further edits.
+- Export memory peaks at the source bitmap plus the output bitmap, about 200 MB for a 25 MP source. Since SNIP-M12-003 the export redacts in place on the bitmap it decoded for itself. The memory budget in [performance.md](../performance.md#memory-budget) must confirm this fits on the reference device.
 - `Canvas` text and gradient rendering may differ slightly between Android versions, so whole-image golden tests compare per device class. Redaction pixels are compared exactly on every device.
 
 ## Consequences

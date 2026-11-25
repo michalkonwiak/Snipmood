@@ -2,7 +2,6 @@ package io.github.michalkonwiak.snipmood.core
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -21,6 +20,9 @@ sealed interface DocumentDecoding {
 object DocumentCodec {
 	private val json = Json { encodeDefaults = true }
 
+	/** Version 1 also held a canvas preset, a style, and a caption, which are dropped. The other fields are the same. */
+	private val version1 = Json { ignoreUnknownKeys = true }
+
 	fun encode(document: EditDocument): String = json.encodeToString(DocumentJson.serializer(), DocumentJson.from(document))
 
 	fun decode(text: String): DocumentDecoding = try {
@@ -28,6 +30,7 @@ object DocumentCodec {
 		when (version) {
 			null -> DocumentDecoding.Malformed
 			EditDocument.SCHEMA_VERSION -> DocumentDecoding.Decoded(json.decodeFromString(DocumentJson.serializer(), text).toDocument())
+			1 -> DocumentDecoding.Decoded(version1.decodeFromString(DocumentJson.serializer(), text).toDocument())
 			else -> DocumentDecoding.UnknownSchemaVersion(version)
 		}
 	} catch (_: SerializationException) {
@@ -62,26 +65,6 @@ private data class RegionJson(
 )
 
 @Serializable
-private sealed interface BackgroundJson {
-	@Serializable
-	@SerialName("solid")
-	data class Solid(val argb: Int) : BackgroundJson
-
-	@Serializable
-	@SerialName("linearGradient")
-	data class LinearGradient(val startArgb: Int, val endArgb: Int, val angleDegrees: Int) : BackgroundJson
-}
-
-@Serializable
-private data class StyleJson(
-	val background: BackgroundJson,
-	val paddingFraction: Float,
-	val cornerRadiusFraction: Float,
-	val shadow: Boolean,
-	val caption: String?,
-)
-
-@Serializable
 private data class DocumentJson(
 	val schemaVersion: Int,
 	val sourceWidth: Int,
@@ -90,8 +73,6 @@ private data class DocumentJson(
 	val redactions: List<RegionJson>,
 	val crop: RectJson?,
 	val rotation: QuarterTurn,
-	val preset: PresetId,
-	val style: StyleJson,
 	val revision: Long,
 ) {
 	fun toDocument(): EditDocument {
@@ -102,10 +83,6 @@ private data class DocumentJson(
 		}
 		require(regions.map { it.id }.toSet().size == regions.size) { "duplicate region ids" }
 		require(revision >= 0) { "negative revision" }
-		val background = when (val b = style.background) {
-			is BackgroundJson.Solid -> Background.Solid(OpaqueColor(b.argb))
-			is BackgroundJson.LinearGradient -> Background.LinearGradient(OpaqueColor(b.startArgb), OpaqueColor(b.endArgb), b.angleDegrees)
-		}
 		val cropRect = crop?.toRect(size)
 		require(cropRect == null || (cropRect.width >= EditDocument.MIN_CROP_SIDE && cropRect.height >= EditDocument.MIN_CROP_SIDE)) { "crop too small" }
 		return EditDocument(
@@ -114,8 +91,6 @@ private data class DocumentJson(
 			redactions = regions,
 			crop = cropRect,
 			rotation = rotation,
-			preset = preset,
-			style = Style(background, style.paddingFraction, style.cornerRadiusFraction, style.shadow, style.caption?.let(::Caption)),
 			revision = revision,
 		)
 	}
@@ -135,17 +110,6 @@ private data class DocumentJson(
 			},
 			crop = document.crop?.let(RectJson::from),
 			rotation = document.rotation,
-			preset = document.preset,
-			style = StyleJson(
-				background = when (val b = document.style.background) {
-					is Background.Solid -> BackgroundJson.Solid(b.color.argb)
-					is Background.LinearGradient -> BackgroundJson.LinearGradient(b.start.argb, b.end.argb, b.angleDegrees)
-				},
-				paddingFraction = document.style.paddingFraction,
-				cornerRadiusFraction = document.style.cornerRadiusFraction,
-				shadow = document.style.shadow,
-				caption = document.style.caption?.text,
-			),
 			revision = document.revision,
 		)
 	}

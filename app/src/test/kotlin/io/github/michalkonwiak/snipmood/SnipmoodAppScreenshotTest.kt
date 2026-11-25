@@ -58,7 +58,7 @@ class SnipmoodAppScreenshotTest {
 	fun shortWideEditorPutsToolsBesideTheImage() {
 		recordEditor(Appearance.LIGHT, "WideEditorLight")
 		val image = compose.onNodeWithContentDescription("Imported screenshot").fetchSemanticsNode().boundsInRoot
-		val style = compose.onNodeWithText("Frame").fetchSemanticsNode().boundsInRoot
+		val style = compose.onNodeWithText("Smart Hide").fetchSemanticsNode().boundsInRoot
 		assertTrue("Tools must be beside the image", style.left >= image.right)
 	}
 
@@ -69,7 +69,7 @@ class SnipmoodAppScreenshotTest {
 		val source = SourceImage(SessionId("00000000-0000-4000-8000-000000000001"), ImageSize(1080, 2400), SourceFormat.PNG, 1000)
 		val region = RedactionRegion(RegionId("a"), PixelRect.within(source.size, 200, 500, 800, 700)!!, RedactionMethod.SolidFill(OpaqueColor.Black))
 		val history = EditHistory.of(EditHistory.start(source).current.copy(redactions = listOf(region), revision = 1))
-		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current, template = true), selected = region.id)
+		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current), selected = region.id)
 		compose.setContent { SnipmoodApp(false, {}, {}, state, {}, {}, {}, {}, {}, appearance = appearance) }
 		compose.onRoot().captureRoboImage("src/test/snapshots/$name.png")
 	}
@@ -85,7 +85,7 @@ class SnipmoodAppScreenshotTest {
 		val checked = setOf(email.category, phone.category)
 		val failed = setOf(SensitiveCategory.URL)
 		val run = DetectionRun.Completed(listOf(email, phone), Coverage(checked, failed, SensitiveCategory.entries.toSet() - checked - failed))
-		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current, template = true), detection = run)
+		val state = HomeState.Open(SessionState.Editing(source, history), Previews.render(preview, history.current), detection = run)
 		val accepted = mutableListOf<FindingId>()
 		compose.setContent {
 			SnipmoodApp(false, {}, {}, state, {}, {}, {}, {}, {}, editor = EditorActions(onAcceptFinding = { accepted.add(it) }))
@@ -106,7 +106,7 @@ class SnipmoodAppScreenshotTest {
 		val preview = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
 		val state = HomeState.Open(
 			SessionState.Editing(source, history),
-			Previews.render(preview, history.current, template = true),
+			Previews.render(preview, history.current),
 			detection = DetectionRun.Failed(DetectionFailure.TIMEOUT),
 		)
 		var retries = 0
