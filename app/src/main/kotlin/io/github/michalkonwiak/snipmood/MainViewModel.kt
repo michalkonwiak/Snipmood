@@ -413,11 +413,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	fun cancelExport() {
-		val open = mutableState.value as? HomeState.Open ?: return
-		val exporting = open.session as? SessionState.Exporting ?: return
+		val exporting = mutableState.value.openOrHeld()?.session as? SessionState.Exporting ?: return
 		exportJob?.cancel()
 		val editing = (exporting.on(SessionEvent.ExportCancelled) as Transition.Moved).state
-		mutableState.value = open.copy(session = editing)
+		updateOpen { it.copy(session = editing) }
 		SafeLog.info(LogEvent.EXPORT_CANCELLED)
 	}
 
@@ -448,7 +447,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	fun onBackground() {
 		if (mutableState.value.openOrHeld()?.detection is DetectionRun.Running) closeDetection()
 		val current = (mutableState.value.openOrHeld()?.session as? SessionState.Exported)?.artifact
-		SessionWrites.scope.launch { store.deleteExportsExcept(current) }
+		// An export stops here too, so none of these files is still being written.
+		cancelExport()
+		val stale = store.exportsExcept(current)
+		SessionWrites.scope.launch { stale.forEach { it.delete() } }
 	}
 
 	fun showExport(visible: Boolean) {

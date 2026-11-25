@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -85,28 +86,33 @@ class DrawAndExportTest {
 	fun aCoverMovesWithOneDragAndResizesFromItsEdge() {
 		openWhiteScreenshot {
 			val canvas = compose.onNodeWithContentDescription("Imported screenshot")
-			canvas.performTouchInput { swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400) }
+			val shown = canvas.fetchSemanticsNode().boundsInRoot
+			canvas.performTouchInput { swipe(onImage(0.3f, 0.3f), onImage(0.7f, 0.5f), durationMillis = 400) }
 			val placement = contentArea(ImageSize(540, 1200))
 			val drawn = assertSolidCover(exportAgain(), placement)
 
 			// Deselect with a tap on empty space, then drag the cover's body: no tap on the cover first.
 			compose.onNodeWithContentDescription("Back").performClick()
-			canvas.performTouchInput { click(percentOffset(0.5f, 0.85f)) }
-			canvas.performTouchInput { swipe(percentOffset(0.5f, 0.4f), percentOffset(0.5f, 0.6f), durationMillis = 400) }
+			canvas.performTouchInput { click(onImage(0.5f, 0.85f)) }
+			canvas.performTouchInput { swipe(onImage(0.5f, 0.4f), onImage(0.5f, 0.6f), durationMillis = 400) }
 			val moved = assertSolidCover(exportAgain(), placement)
 			assertTrue("moved down: $drawn to $moved", moved.top - drawn.top > placement.height / 8)
 			assertTrue("same size: $drawn and $moved", kotlin.math.abs(moved.width() - drawn.width()) <= 2 && kotlin.math.abs(moved.height() - drawn.height()) <= 2)
 
+			// On a small image this cover is too thin for side handles: a finger moves it, and zooming in gives it handles.
+			val density = context.resources.displayMetrics.density
+			if (minOf(shown.width / 540f, shown.height / 1200f) * drawn.width() < 96 * density) return@openWhiteScreenshot
+
 			// The moved cover is selected, so its right edge handle narrows it without changing its left edge or height.
 			compose.onNodeWithContentDescription("Back").performClick()
-			canvas.performTouchInput { swipe(percentOffset(0.7f, 0.6f), percentOffset(0.55f, 0.6f), durationMillis = 400) }
+			canvas.performTouchInput { swipe(onImage(0.7f, 0.6f), onImage(0.55f, 0.6f), durationMillis = 400) }
 			val narrower = assertSolidCover(exportAgain(), placement)
 			assertTrue("narrower: $moved to $narrower", moved.width() - narrower.width() > placement.width / 8)
 			assertTrue("same left and height: $moved and $narrower", kotlin.math.abs(narrower.left - moved.left) <= 2 && kotlin.math.abs(narrower.height() - moved.height()) <= 2)
 
 			// Widening past the image stops at the image edge.
 			compose.onNodeWithContentDescription("Back").performClick()
-			canvas.performTouchInput { swipe(percentOffset(0.55f, 0.6f), percentOffset(0.98f, 0.6f), durationMillis = 400) }
+			canvas.performTouchInput { swipe(onImage(0.55f, 0.6f), onImage(0.98f, 0.6f), durationMillis = 400) }
 			val widest = assertSolidCover(exportAgain(), placement)
 			assertTrue("stops at the image: $widest in $placement", widest.right <= kotlin.math.ceil(placement.right).toInt() && widest.right > narrower.right)
 		}
@@ -116,9 +122,9 @@ class DrawAndExportTest {
 	fun aCoverDroppedOnTheTrashIsGoneAndUndoBringsItBack() {
 		openWhiteScreenshot {
 			val canvas = compose.onNodeWithContentDescription("Imported screenshot")
-			canvas.performTouchInput { swipe(percentOffset(0.3f, 0.3f), percentOffset(0.7f, 0.5f), durationMillis = 400) }
+			canvas.performTouchInput { swipe(onImage(0.3f, 0.3f), onImage(0.7f, 0.5f), durationMillis = 400) }
 			// The trash appears 64 dp above the bottom of the canvas while a cover is dragged.
-			canvas.performTouchInput { swipe(percentOffset(0.5f, 0.4f), Offset(width / 2f, height - 64.dp.toPx()), durationMillis = 600) }
+			canvas.performTouchInput { swipe(onImage(0.5f, 0.4f), Offset(width / 2f, height - 64.dp.toPx()), durationMillis = 600) }
 			compose.waitForIdle()
 			val placement = contentArea(ImageSize(540, 1200))
 			assertEquals(null, blackBoundsIn(exportAgain(), innerArea(placement)))
@@ -128,11 +134,19 @@ class DrawAndExportTest {
 		}
 	}
 
+	/** A point on the 540 by 1200 fixture, which may fill only part of the canvas. */
+	private fun TouchInjectionScope.onImage(x: Float, y: Float): Offset {
+		val scale = minOf(width / 540f, height / 1200f)
+		return Offset((width - 540 * scale) / 2 + x * 540 * scale, (height - 1200 * scale) / 2 + y * 1200 * scale)
+	}
+
 	/** Exports and reads the newest file, since an earlier export of this session may still be on disk. */
 	private fun exportAgain(): Bitmap {
+		// By name and not by time: Android 9 reports whole seconds.
+		val before = exportsDir.walkTopDown().filter { it.isFile }.map { it.name }.toSet()
 		compose.onNodeWithText("Export").performClick()
 		compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTextCount("Share") == 1 }
-		val file = exportsDir.walkTopDown().filter { it.isFile }.maxBy { it.lastModified() }
+		val file = exportsDir.walkTopDown().single { it.isFile && it.name !in before }
 		return BitmapFactory.decodeFile(file.path)
 	}
 

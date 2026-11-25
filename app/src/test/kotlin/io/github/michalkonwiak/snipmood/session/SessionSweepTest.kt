@@ -81,9 +81,9 @@ class SessionSweepTest {
 			cache.resolve("exports/$session/$name").writeText(name)
 		}
 		val current = io.github.michalkonwiak.snipmood.core.ExportArtifact(SessionId(a), 3, io.github.michalkonwiak.snipmood.core.ImageSize(1, 1), "x", keepName)
-		store.deleteExportsExcept(current)
+		store.exportsExcept(current).forEach { it.delete() }
 		assertEquals(setOf("cache/exports/$a/$keepName"), listing())
-		store.deleteExportsExcept(null)
+		store.exportsExcept(null).forEach { it.delete() }
 		assertEquals(emptySet<String>(), listing())
 	}
 

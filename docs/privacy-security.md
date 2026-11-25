@@ -82,4 +82,4 @@ These are the claims Snipmood can make and test. Marketing and UI copy must not 
 2. Images are processed on your device. (follows from 1)
 3. Areas you cover are replaced with solid color in the exported image. The original pixels in those areas are not in the exported file. (T-SEC-LEAK)
 4. Exported images contain no location or camera metadata from the original. (T-SEC-METADATA)
-5. Imported images are deleted when you finish or cancel, or at the latest the next time you open the app. (T-SEC-RETENTION)
+5. Imported images are deleted when you discard the edit. An edit you leave or keep for later is deleted the first time you open the app more than 24 hours after the import. (T-SEC-RETENTION)

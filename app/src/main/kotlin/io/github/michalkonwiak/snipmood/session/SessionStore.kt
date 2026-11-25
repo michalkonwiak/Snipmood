@@ -76,9 +76,10 @@ class SessionStore(
 		return File(dir, "${UUID.randomUUID()}.png")
 	}
 
-	fun deleteExportsExcept(keep: ExportArtifact?) {
+	/** The export files on disk now, without [keep]. One made later is not among them, so deleting these cannot touch it. */
+	fun exportsExcept(keep: ExportArtifact?): List<File> {
 		val kept = keep?.let(::exportFile)
-		exportsDir.walkBottomUp().filter { it != exportsDir && it != kept && it != kept?.parentFile }.forEach { it.delete() }
+		return exportsDir.walkTopDown().filter { it.isFile && it != kept }.toList()
 	}
 
 	fun exportFile(artifact: ExportArtifact): File {

@@ -911,7 +911,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M6-001: Device matrix run
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P0
 - Depends on: SNIP-M4-006
 - Objective: Run the E2E and security suites on every row of the device matrix, including physical devices.
@@ -925,7 +925,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Threat 7.
 - Done when: project DoD.
 - References: [docs/testing-strategy.md](docs/testing-strategy.md#device-matrix)
-- Evidence: pending
+- Evidence: BLOCKED on rows P1 to P3, which need physical phones, and on the `bmgr` check on P3 and the recent-apps check by eye. Emulator rows E1 to E4 are done with `tools/device/run_matrix.sh`, the whole suite in portrait and landscape, 0 failures: API 28 (720 by 1280, 320 dpi, 2 GB, patch 2018-08-05) 50 and 50 tests, API 31 (1080 by 2340, 440 dpi, 4 GB, 2022-10-01) 53 and 53, API 34 (same screen, 2023-09-05) 54 and 54, API 36 (1440 by 3120, 560 dpi, 2025-07-05) 54 and 54. Rows differ by tests that need a newer API. E4 ran with 4 GB, not 8, because the host has 14 GB. API 31 and 34 are the `aosp_atd` images. `./gradlew check assembleRelease verifyRoborazziDebug` exit 0. `ImageSizesTest` covers the five sizes with the app in the background while editing and exporting. Defects found and fixed: an export running when the app left the screen could have its file deleted while Share was offered, and is now cancelled as ux-flows says; the trash of a short canvas covered most of its lower half, and is now smaller. Tests that assumed a tall window, and one that compared whole-second file times, were fixed. On API 36 `bmgr backupnow` answered "Backup is not allowed", and a screenshot of the app was a single black color with `FLAG_SECURE` on. The app calls no clipboard API (source search). Copy review: privacy claim 5 left out edits kept for later and is corrected. Issue templates and SECURITY.md do not exist yet.
 
 ### SNIP-M6-002: Benchmarks and performance validation
 
@@ -1574,7 +1574,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 
 ## Risks and blockers
 
-The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M11-004 to SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
+The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-004 to SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
 
 ## Decision log
 
@@ -1623,7 +1623,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M3 | 5 | 4 | 0 | 1 | 0 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 11 | 11 | 0 | 0 | 0 |
-| M6 | 10 | 3 | 0 | 0 | 7 |
+| M6 | 10 | 3 | 0 | 1 | 6 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 4 | 3 | 0 | 1 | 0 |
 | M9 | 2 | 1 | 0 | 1 | 0 |
@@ -1631,4 +1631,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M11 | 6 | 3 | 0 | 3 | 0 |
 | M12 | 3 | 3 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M6-001. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.
+Next executable task: SNIP-M6-003. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.

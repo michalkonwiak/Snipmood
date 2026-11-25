@@ -77,7 +77,7 @@ Snipmood makes five privacy claims. Each one is backed by an automated test that
 | 2 | Images are processed on your device. | Follows from claim 1. |
 | 3 | Covered areas are solid color in the exported image. The original pixels in those areas are not in the file. | `T-SEC-LEAK`: every source pixel has a unique color, so any pixel that leaks through a cover is detected. |
 | 4 | Exported images contain no location or camera metadata from the original. | `T-SEC-METADATA`: the exported PNG's chunks are checked against an allowlist, using sources with EXIF GPS data. |
-| 5 | Imported images are deleted when you finish or cancel, or at the latest the next time you open the app. | `T-SEC-RETENTION` |
+| 5 | Imported images are deleted when you discard the edit. An edit you leave or keep for later is deleted the first time you open the app more than 24 hours after the import. | `T-SEC-RETENTION` |
 
 Other rules apply to the code:
 
@@ -176,7 +176,6 @@ Snipmood is in active development before its first public release. The editor, c
 [plan.md](plan.md) is the single source of truth for status. Each task lists its scope, acceptance criteria, and the evidence that it is done. Coming next:
 
 - A test, with older people and the people who teach them, of whether the app is needed. New features wait for its result.
-- Plain export without decoration.
 - A device matrix run, performance benchmarks, an accessibility audit, a usability test, and a legal review before the public beta.
 
 ## Contributing

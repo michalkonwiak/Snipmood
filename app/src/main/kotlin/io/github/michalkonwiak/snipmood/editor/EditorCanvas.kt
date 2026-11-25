@@ -169,8 +169,14 @@ fun EditorCanvas(
 	var panFrom by remember { mutableStateOf<Offset?>(null) }
 	val scope = rememberCoroutineScope()
 	var zoomAnimation by remember { mutableStateOf<Job?>(null) }
-	// The trash sits at the bottom middle of the canvas and appears only while a cover is dragged.
-	val trash = viewport?.takeIf { coverActions }?.let { v -> with(density) { TrashZone(ViewPoint(v.width / 2f, v.height - 64.dp.toPx()), 44.dp.toPx()) } }
+	// The trash sits at the bottom middle of the canvas and appears only while a cover is dragged. A short canvas gets a
+	// smaller one, or most of its lower half would delete covers.
+	val trash = viewport?.takeIf { coverActions }?.let { v ->
+		with(density) {
+			val scale = (v.height / 480.dp.toPx()).coerceIn(0.64f, 1f)
+			TrashZone(ViewPoint(v.width / 2f, v.height - 64.dp.toPx() * scale), 44.dp.toPx() * scale)
+		}
+	}
 	val currentTrash by rememberUpdatedState(trash)
 	var overTrash by remember { mutableStateOf(false) }
 	/** Zooms smoothly to [target], keeping [focus] still. A pinch cancels it. */
