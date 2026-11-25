@@ -113,10 +113,12 @@ class ImportFlowTest {
 			compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Continue editing") == 1 }
 			assertEquals(1, sessionsDir.listFiles().orEmpty().size)
 			// The thumbnail has the cover that was just added, whatever has reached the disk by now.
-			compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Your last edit") == 1 }
-			val thumbnail = compose.onNodeWithContentDescription("Your last edit").captureToImage().asAndroidBitmap()
-			val black = (0 until thumbnail.height step 2).sumOf { y -> (0 until thumbnail.width step 2).count { x -> thumbnail.getPixel(x, y) == android.graphics.Color.BLACK } }
-			assertTrue("black pixels in the thumbnail: $black", black > 50)
+			if (hasRoomForTheThumbnail()) {
+				compose.waitUntil(5_000) { compose.onAllNodesWithContentDescriptionCount("Your last edit") == 1 }
+				val thumbnail = compose.onNodeWithContentDescription("Your last edit").captureToImage().asAndroidBitmap()
+				val black = (0 until thumbnail.height step 2).sumOf { y -> (0 until thumbnail.width step 2).count { x -> thumbnail.getPixel(x, y) == android.graphics.Color.BLACK } }
+				assertTrue("black pixels in the thumbnail: $black", black > 50)
+			}
 			compose.onNodeWithText("Continue editing").performClick()
 			waitForImport()
 			compose.onNodeWithContentDescription("Close").performClick()
@@ -253,4 +255,7 @@ class ImportFlowTest {
 		context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
 		return uri to bytes
 	}
+
+	/** Home leaves the thumbnail out of a short window. */
+	private fun hasRoomForTheThumbnail(): Boolean = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.screenHeightDp >= 720
 }

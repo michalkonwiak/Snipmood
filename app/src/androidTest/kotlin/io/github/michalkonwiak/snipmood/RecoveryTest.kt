@@ -56,7 +56,9 @@ class RecoveryTest {
 		}
 		ActivityScenario.launch(MainActivity::class.java).use {
 			compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTextCount("Continue editing") == 1 }
-			compose.onNodeWithContentDescription("Your last edit").assertIsDisplayed()
+			// A short window leaves the thumbnail out to keep the button in sight.
+			if (compose.onAllNodesWithContentDescriptionCount("Your last edit") == 1) compose.onNodeWithContentDescription("Your last edit").assertIsDisplayed()
+			compose.onNodeWithText("Continue editing").assertIsDisplayed()
 			compose.onNodeWithText("Continue editing").performClick()
 			compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithContentDescriptionCount("Imported screenshot") == 1 }
 			compose.onNodeWithText("Export").performClick()

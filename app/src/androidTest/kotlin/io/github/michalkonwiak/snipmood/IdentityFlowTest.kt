@@ -3,6 +3,11 @@ package io.github.michalkonwiak.snipmood
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -48,16 +53,17 @@ class IdentityFlowTest {
 		ActivityScenario.launch(MainActivity::class.java).use {
 			compose.waitUntil(20_000) { compose.onAllNodesWithContentDescriptionCount("Settings") == 1 }
 			compose.onNodeWithContentDescription("Settings").performClick()
-			click("My Identity")
+			compose.onNodeWithText("My Identity").performScrollTo().performClick()
 			waitForText("Identifier")
 			val original = "sample.draft@example.org"
 			compose.onNodeWithText("Identifier").performTextInput(original)
 			compose.onNodeWithText("Add rule").performScrollTo().performClick()
-			waitForText(original)
+			showRule(original)
 			compose.onNodeWithContentDescription("Edit rule").performScrollTo().performClick()
+			compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
 			compose.onNodeWithText("Identifier").performScrollTo().performTextReplacement(identifier)
 			compose.onNodeWithText("Save rule").performScrollTo().performClick()
-			waitForText(identifier)
+			showRule(identifier)
 			assertTrue(ruleFile.isFile)
 			assertFalse(ruleFile.readBytes().decodeToString().contains(identifier))
 		}
@@ -75,7 +81,7 @@ class IdentityFlowTest {
 			compose.onNodeWithText("Checked 13 of 13 kinds of details").performScrollTo().assertIsDisplayed().performClick()
 
 			compose.onNodeWithText("My Identity").performScrollTo().performClick()
-			waitForText(identifier)
+			showRule(identifier)
 			compose.onNodeWithContentDescription("Delete rule").performScrollTo().performClick()
 			compose.waitUntil(10_000) { !ruleFile.exists() }
 			compose.onNodeWithContentDescription("Back").performClick()
@@ -84,6 +90,13 @@ class IdentityFlowTest {
 			waitForText("Email")
 			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
 			compose.onNodeWithText("Checked 12 of 13 kinds of details").performScrollTo().assertIsDisplayed()
+		}
+	}
+
+	/** The list is lazy, so a rule below the form of a short window exists only after scrolling. */
+	private fun showRule(value: String) {
+		compose.waitUntil(20_000) {
+			runCatching { compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(value) and !hasSetTextAction()) }.isSuccess
 		}
 	}
 
