@@ -47,6 +47,8 @@ Measured 2026-11-21 with `tools/device/measure_export.sh` on the `snip36` emulat
 
 RSS counts about 115 MB of shared framework pages that PSS mostly does not. That puts estimated peak PSS at about 135 MB and about 308 MB, under the 200 MB and 400 MB targets. A `dumpsys meminfo` sample during the 25 MP export read 309 MB PSS, consistent with that estimate. The jump from the typical image to the limit, about 173 MB, matches the source bitmap plus its working copy. The working copy is gone since SNIP-M12-003, and the output now takes its place.
 
+After SNIP-M12-003, measured 2026-11-25 the same way: a 1080 by 2400 export took 291 ms with an RSS high-water of 282 MB, and a 5000 by 5000 export took 3.9 s with 480 MB. With the same 115 MB of shared pages that is an estimated peak PSS of about 167 MB and 365 MB, under the targets but closer to them. The file is larger, because it keeps the full resolution. Not measured on a reference device.
+
 ## Rules that keep the app fast
 
 - Decode the source once per session, and decode the preview at screen size.
