@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,13 +42,13 @@ class HideInRecentsTest {
 		ActivityScenario.launch(MainActivity::class.java).use { scenario ->
 			assertSecure(scenario, true)
 			openSettings()
-			compose.onNodeWithText("Hide in recent apps").assertIsOn().performClick().assertIsOff()
+			compose.onNodeWithText("Hide in recent apps").performScrollTo().assertIsOn().performClick().assertIsOff()
 			assertSecure(scenario, false)
 		}
 		ActivityScenario.launch(MainActivity::class.java).use { scenario ->
 			assertSecure(scenario, false)
 			openSettings()
-			compose.onNodeWithText("Hide in recent apps").assertIsOff().performClick().assertIsOn()
+			compose.onNodeWithText("Hide in recent apps").performScrollTo().assertIsOff().performClick().assertIsOn()
 			assertSecure(scenario, true)
 			scenario.recreate()
 			assertSecure(scenario, true)

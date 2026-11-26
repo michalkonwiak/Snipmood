@@ -7,10 +7,15 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.michalkonwiak.snipmood.core.CloseContact
 import io.github.michalkonwiak.snipmood.core.PrivacyRule
 import io.github.michalkonwiak.snipmood.core.RuleId
 import io.github.michalkonwiak.snipmood.core.RuleKind
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory
+import io.github.michalkonwiak.snipmood.help.CloseContactStore
+import io.github.michalkonwiak.snipmood.help.ContactForm
+import io.github.michalkonwiak.snipmood.help.ContactState
+import io.github.michalkonwiak.snipmood.help.contact
 import io.github.michalkonwiak.snipmood.identity.IdentityForm
 import io.github.michalkonwiak.snipmood.identity.IdentityRuleStore
 import io.github.michalkonwiak.snipmood.identity.IdentityState
@@ -217,6 +222,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	/** What is being typed. In memory only: it outlives a rotation but is never written to the system's saved state. */
 	val identityForm = IdentityForm()
+	private val contactStore = CloseContactStore(application.noBackupFilesDir)
+	private var contactJob: Job? = null
+	private val mutableContact = MutableStateFlow<ContactState>(ContactState.Loading)
+	val contact: StateFlow<ContactState> = mutableContact.asStateFlow()
+	private val mutableContactVisible = MutableStateFlow(false)
+	val contactVisible: StateFlow<Boolean> = mutableContactVisible.asStateFlow()
+	val contactForm = ContactForm()
 	private val mutableState = MutableStateFlow<HomeState>(HomeState.Starting)
 	val state: StateFlow<HomeState> = mutableState.asStateFlow()
 	private val mutableFirstRunVisible = MutableStateFlow(false)
@@ -224,6 +236,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private var pendingImport: Uri? = null
 
 	init {
+		loadContact(ContactState.Loading) { contactStore.read() }
 		viewModelScope.launch {
 			val (kept, firstRunSeen) = withContext(Dispatchers.IO) { store.sweep(Instant.now()) to settings.isFirstRunSeen() }
 			mutableFirstRunVisible.value = !firstRunSeen
@@ -482,6 +495,61 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun closeSettings() {
 		mutableSettingsVisible.value = false
+	}
+
+	fun showContact() {
+		if (mutableContact.value is ContactState.Updating) return
+		contactForm.fill(mutableContact.value.contact)
+		mutableContactVisible.value = true
+		if (mutableContact.value == ContactState.Unavailable) retryContact()
+	}
+
+	fun closeContact() {
+		if (mutableContact.value is ContactState.Updating) return
+		contactForm.fill(null)
+		mutableContactVisible.value = false
+		(mutableContact.value as? ContactState.Ready)?.let { mutableContact.value = it.copy(saveFailed = false) }
+	}
+
+	fun retryContact() {
+		loadContact(ContactState.Loading, onStored = { contactForm.fill(it) }) { contactStore.read() }
+	}
+
+	fun saveContact(name: String, phone: String): Boolean {
+		val ready = mutableContact.value as? ContactState.Ready ?: return false
+		val contact = CloseContact.create(name, phone) ?: return false
+		loadContact(ContactState.Updating(ready.contact), onStored = { closeContact() }) {
+			contactStore.save(contact).also { SafeLog.info(LogEvent.CONTACT_SAVED) }
+		}
+		return true
+	}
+
+	fun removeContact() {
+		val ready = mutableContact.value as? ContactState.Ready ?: return
+		loadContact(ContactState.Updating(ready.contact), onStored = { contactForm.fill(null) }) {
+			contactStore.delete().also { SafeLog.info(LogEvent.CONTACT_REMOVED) }
+		}
+	}
+
+	/** A failed change keeps the contact and what was typed. A failed read leaves the file alone and offers to try again. */
+	private fun loadContact(busy: ContactState, onStored: (CloseContact?) -> Unit = {}, operation: () -> CloseContact?) {
+		contactJob?.cancel()
+		mutableContact.value = busy
+		contactJob = viewModelScope.launch {
+			val result = try {
+				Result.success(withContext(Dispatchers.IO) { operation() })
+			} catch (failure: CancellationException) {
+				throw failure
+			} catch (failure: Exception) {
+				Result.failure(failure)
+			}
+			mutableContact.value = when {
+				result.isSuccess -> ContactState.Ready(result.getOrNull())
+				busy is ContactState.Updating -> ContactState.Ready(busy.contact, saveFailed = true)
+				else -> ContactState.Unavailable
+			}
+			if (result.isSuccess) onStored(result.getOrNull())
+		}
 	}
 
 	fun showIdentity() {

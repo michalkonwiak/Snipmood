@@ -7,6 +7,7 @@ This document explains what Snipmood protects, from whom, and how each protectio
 1. The unredacted source image.
 2. The content of redacted regions in any exported file.
 3. The edit document and (Post-MVP) My Identity rules and recognized text.
+4. The name and number of the close person.
 
 Snipmood does not protect against everything. It cannot make a screenshot anonymous. Writing style, conversation content, and context can identify people after every name is hidden. The app says so in the first-run screen and in the review UI.
 

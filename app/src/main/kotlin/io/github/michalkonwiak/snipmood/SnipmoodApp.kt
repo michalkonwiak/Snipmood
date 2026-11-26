@@ -79,6 +79,11 @@ import io.github.michalkonwiak.snipmood.editor.EditorActions
 import io.github.michalkonwiak.snipmood.editor.EditorCanvas
 import io.github.michalkonwiak.snipmood.editor.EditorToolbar
 import io.github.michalkonwiak.snipmood.editor.SmartHideReview
+import io.github.michalkonwiak.snipmood.help.CloseContactCard
+import io.github.michalkonwiak.snipmood.help.CloseContactScreen
+import io.github.michalkonwiak.snipmood.help.ContactActions
+import io.github.michalkonwiak.snipmood.help.ContactState
+import io.github.michalkonwiak.snipmood.help.contact
 import io.github.michalkonwiak.snipmood.identity.IdentityActions
 import io.github.michalkonwiak.snipmood.identity.IdentityScreen
 import io.github.michalkonwiak.snipmood.identity.IdentityState
@@ -88,6 +93,7 @@ import io.github.michalkonwiak.snipmood.settings.SettingsScreen
 import io.github.michalkonwiak.snipmood.ui.CoverScene
 import io.github.michalkonwiak.snipmood.ui.IconAction
 import io.github.michalkonwiak.snipmood.ui.Icons
+import io.github.michalkonwiak.snipmood.ui.ListRow
 import io.github.michalkonwiak.snipmood.ui.Notice
 import io.github.michalkonwiak.snipmood.ui.PrimaryButton
 import io.github.michalkonwiak.snipmood.ui.ScanSweep
@@ -109,6 +115,8 @@ private sealed interface Screen {
 
 	data class Identity(val state: IdentityState) : Screen
 
+	data class Contact(val state: ContactState) : Screen
+
 	data class Exported(val session: SessionState.Exported, val image: Bitmap, val outcome: SaveOutcome?, val saving: Boolean) : Screen
 
 	data class Editor(val state: HomeState.Open) : Screen
@@ -119,11 +127,12 @@ private sealed interface Screen {
 /** Editors of different screenshots share nothing. */
 private fun Screen.place(): String = if (this is Screen.Editor) "editor-${state.sessionId.value}" else this::class.java.simpleName
 
-private fun screenOf(intro: Boolean, settings: Boolean, identity: IdentityState, state: HomeState): Screen {
+private fun screenOf(intro: Boolean, settings: Boolean, identity: IdentityState, contact: ContactState?, state: HomeState): Screen {
 	val exported = (state as? HomeState.Open)?.session as? SessionState.Exported
 	val image = (state as? HomeState.Open)?.exportView
 	return when {
 		intro -> Screen.Intro
+		contact != null -> Screen.Contact(contact)
 		identity != IdentityState.Closed -> Screen.Identity(identity)
 		settings -> Screen.Settings
 		state is HomeState.Open && state.showingExport && exported != null && image != null -> Screen.Exported(exported, image, state.saveOutcome, state.saving)
@@ -150,6 +159,9 @@ fun SnipmoodApp(
 	identityActions: IdentityActions = IdentityActions(),
 	settingsVisible: Boolean = false,
 	settings: SettingsActions = SettingsActions(),
+	contact: ContactState = ContactState.Ready(null),
+	contactVisible: Boolean = false,
+	contactActions: ContactActions = ContactActions(),
 	onLeave: () -> Unit = {},
 	exportDetail: suspend (ExportArtifact, PixelRect) -> Bitmap? = { _, _ -> null },
 	replacing: Boolean = false,
@@ -173,7 +185,7 @@ fun SnipmoodApp(
 					)
 				}
 				AnimatedContent(
-					targetState = screenOf(firstRunVisible, settingsVisible, identity, state),
+					targetState = screenOf(firstRunVisible, settingsVisible, identity, contact.takeIf { contactVisible }, state),
 					contentKey = { it::class },
 					transitionSpec = { (fadeIn(tween(220, 60)) + scaleIn(tween(220, 60), 0.98f)) togetherWith fadeOut(tween(120)) },
 					contentAlignment = Alignment.TopCenter,
@@ -189,8 +201,9 @@ fun SnipmoodApp(
 									onFirstRunDone()
 								},
 							)
-							Screen.Settings -> SettingsScreen(settings, appearance, onAppearance, onShowFirstRun, identityActions.open)
+							Screen.Settings -> SettingsScreen(settings, appearance, onAppearance, onShowFirstRun, identityActions.open, contactActions.open)
 							is Screen.Identity -> IdentityScreen(screen.state, identityActions)
+							is Screen.Contact -> CloseContactScreen(screen.state, contactActions)
 							is Screen.Exported -> ExportPreviewScreen(
 								exported = screen.image,
 								saveOutcome = screen.outcome,
@@ -204,7 +217,7 @@ fun SnipmoodApp(
 								detail = { exportDetail(screen.session.artifact, it) },
 							)
 							is Screen.Editor -> EditorScreen(screen.state, editor, onClose, onLeave, onExport, identityActions.open)
-							is Screen.Home -> HomeScreen(screen.state, onPickScreenshot, onResume, settings.open)
+							is Screen.Home -> HomeScreen(screen.state, onPickScreenshot, onResume, settings.open, contact, contactActions)
 						}
 					} }
 				}
@@ -214,7 +227,7 @@ fun SnipmoodApp(
 }
 
 @Composable
-private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Unit, onSettings: () -> Unit) {
+private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Unit, onSettings: () -> Unit, contact: ContactState, contactActions: ContactActions) {
 	val busy = state == HomeState.Starting || state is HomeState.Importing
 	val resumable = (state as? HomeState.Idle)?.resumable ?: (state as? HomeState.Failed)?.resumable
 	val thumbnail = (state as? HomeState.Idle)?.thumbnail ?: (state as? HomeState.Failed)?.thumbnail
@@ -224,7 +237,13 @@ private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Uni
 			IconAction(Icons.Settings, stringResource(R.string.settings), onSettings)
 		}
 		BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-			val roomy = maxHeight >= 460.dp && LocalDensity.current.fontScale < 1.6f
+			// The close person's card needs room of its own, so the picture goes first when the window is short.
+			val needed = when {
+				contact.contact != null -> 720.dp
+				contact is ContactState.Ready -> 560.dp
+				else -> 460.dp
+			}
+			val roomy = maxHeight >= needed && LocalDensity.current.fontScale < 1.6f
 			Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
 				if (roomy) {
 					Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -249,6 +268,7 @@ private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Uni
 							MaterialTheme.colorScheme.error,
 						)
 					}
+					CloseContactEntry(contact, contactActions)
 				}
 			}
 		}
@@ -260,6 +280,20 @@ private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Uni
 				icon = if (busy) null else Icons.Plus,
 				enabled = !busy,
 			)
+		}
+	}
+}
+
+/** Help that works without a screenshot: the saved close person, or a way to add one. */
+@Composable
+private fun CloseContactEntry(state: ContactState, actions: ContactActions) {
+	val saved = state.contact
+	Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+		when {
+			saved != null -> CloseContactCard(saved, actions, Modifier.padding(16.dp))
+			state is ContactState.Ready -> ListRow(Icons.Person, stringResource(R.string.contact_add), actions.open, detail = stringResource(R.string.contact_detail))
+			state == ContactState.Unavailable -> ListRow(Icons.Info, stringResource(R.string.contact_title), actions.open, detail = stringResource(R.string.contact_unavailable))
+			else -> Unit
 		}
 	}
 }

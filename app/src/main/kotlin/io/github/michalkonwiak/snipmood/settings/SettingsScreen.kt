@@ -48,6 +48,7 @@ internal fun SettingsScreen(
 	onAppearance: (Appearance) -> Unit,
 	onIntro: () -> Unit,
 	onIdentity: () -> Unit,
+	onContact: () -> Unit = {},
 ) {
 	BackHandler(onBack = settings.close)
 	Column(Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 8.dp)) {
@@ -61,6 +62,9 @@ internal fun SettingsScreen(
 			}
 			Section(stringResource(R.string.language)) {
 				Segmented(AppLanguage.entries, settings.language, { stringResource(it.label()) }, settings.setLanguage)
+			}
+			Section(stringResource(R.string.help)) {
+				Group { ListRow(Icons.Phone, stringResource(R.string.contact_title), onContact, detail = stringResource(R.string.contact_detail)) }
 			}
 			Section(stringResource(R.string.privacy)) {
 				Group { HideInRecents(settings.hiddenInRecents, settings.setHiddenInRecents) }

@@ -44,6 +44,10 @@ Snipmood is built for that moment, and for people who do not think of themselves
 
 Drag on the image to cover an area with a solid block in black, white, gray, red, blue, or yellow. Move, resize, delete, undo, and redo. Every cover action also has a button, so it works with TalkBack and without precise gestures. You can crop and rotate the screenshot too.
 
+### Close person
+
+Save one person you trust. Home then shows **Call** and **Ask them to call me**, so you can ask before you pay or give a code, with or without a screenshot. Snipmood only opens your dialer or messaging app with the number filled in. You call or send from there. The name and number are encrypted on the phone.
+
 ### Smart Hide
 
 One tap checks the screenshot and suggests areas to cover. You go through the suggestions one by one, accept or reject each, or accept all high-confidence ones at once.
@@ -168,6 +172,7 @@ Edits are stored as a list of commands in source-image coordinates. The preview 
 | [0005](docs/adr/0005-local-ai-strategy.md) | On-device OCR and detection |
 | [0006](docs/adr/0006-my-identity-storage.md) | Storage for My Identity rules |
 | [0011](docs/adr/0011-no-drawn-conversations.md) | Snipmood does not draw conversations |
+| [0012](docs/adr/0012-close-person-before-the-test.md) | The close person is built before the workshop test |
 
 ## Project status
 

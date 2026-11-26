@@ -221,4 +221,24 @@
 	<string name="privacy">Privacy</string>
 	<string name="hide_in_recents">Hide in recent apps</string>
 	<string name="hide_in_recents_detail">Also blocks screenshots and screen sharing of Snipmood.</string>
+	<string name="help">Help</string>
+	<string name="contact_title">Close person</string>
+	<string name="contact_detail">Someone to call when a message seems off</string>
+	<string name="contact_add">Add a close person</string>
+	<string name="contact_description">Someone you trust, to call before you pay, give a code, or install an app because a message or a caller asked you to. The name and number stay on this phone.</string>
+	<string name="contact_name">Name</string>
+	<string name="contact_name_invalid">Enter a name of up to 40 characters.</string>
+	<string name="contact_number">Phone number</string>
+	<string name="contact_number_hint">Use a number you have known for a long time, not one from a call or a message.</string>
+	<string name="contact_number_invalid">Enter a phone number of 3 to 15 digits.</string>
+	<string name="contact_save">Save</string>
+	<string name="contact_remove">Remove close person</string>
+	<string name="contact_unavailable">Couldn’t open your close person.</string>
+	<string name="contact_save_failed">Couldn’t save. Nothing changed.</string>
+	<string name="help_title">Not sure about a message or a call? Ask before you pay or give a code.</string>
+	<string name="help_call">Call</string>
+	<string name="help_ask_to_call_back">Ask them to call me</string>
+	<string name="help_call_back_text">Please call me when you can. I want to ask you about something.</string>
+	<string name="help_no_dialer">This phone has no app for calls.</string>
+	<string name="help_no_messages">This phone has no app for text messages.</string>
 </resources>
