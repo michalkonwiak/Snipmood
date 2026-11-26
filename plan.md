@@ -1608,6 +1608,24 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - References: [domain.md](domain.md#detectionrun-and-coverage)
 - Evidence: `DetectionRuns.complete` joins a `FACE` finding into an `AVATAR` finding when they share at least half of the smaller rect, as one avatar suggestion spanning both. A face joins at most one avatar. `DetectionRunsTest` covers a join, a face in a photo, a face that only touches an avatar, an avatar without a face, and two avatars over one face. `FaceDetectorTest.aFaceInAnAvatarIsSuggestedOnceWhenBothDetectorsRun` runs YuNet and `AvatarDetector` on a synthetic screen on `snip36`: one `AVATAR` suggestion covers the avatar and the photo stays a `FACE`, 3 of 3 in the class. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 56 tests before the new one, 1 failure: the `RealTouchEditorTest` case that also fails on `main`. Not run on a physical phone.
 
+### SNIP-M12-006: Home addresses in Smart Hide
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M12-004
+- Objective: Propose covers for street addresses and postal codes with a town.
+- Value: A home address on a screenshot tells a stranger where an older person lives.
+- Scope: An `ADDRESS` category for Polish and English street forms with a house number, and Polish postal codes with a town.
+- Out of scope: Addresses without a street word or number, towns alone, and a postal code on one line with its town on the next.
+- Modules: `core`, `detect`, `app`
+- Guidance: Deterministic rules with a clear marker, as in SNIP-M11-003. A postal code with a town is `MEDIUM`, because shops and offices write theirs too.
+- Acceptance criteria: Polish and English examples match. Streets without a number, ordinary counts, and scores do not.
+- Tests: `TextMatchersTest`.
+- Security and privacy: Synthetic addresses only. Matched text stays in memory.
+- Done when: project DoD.
+- References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: `core/AddressMatchers.kt` finds a street word (`ul.`, `al.`, `os.`, `pl.` and their full forms, or `Street`, `Road`, `Avenue`, and similar) with a capitalized name and a house number as `ADDRESS`, `HIGH`, and a Polish postal code with a capitalized town as `MEDIUM`. `TextMatchersTest` has nine Polish and English addresses and nine look-alikes, all synthetic and written by the author of the rules, so accuracy on real screenshots is unknown. `TextDetectorTest.findsAPeselAnAddressAndNoPhoneInADate` runs the real OCR on `snip36` and finds a PESEL and an address over their ink, and no phone in a date, which also checks SNIP-M12-004 end to end. Smart Hide now checks 15 kinds, which changed the review goldens and the counts in three tests. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 58 tests, 1 failure: the `RealTouchEditorTest` case that also fails on `main`. Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1666,6 +1684,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 4 | 0 | 2 | 0 |
-| M12 | 5 | 5 | 0 | 0 | 0 |
+| M12 | 6 | 6 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M6-003. The failing `RealTouchEditorTest` case on `snip36` needs a look. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.
+Next executable task: SNIP-M6-003. Smart Hide still misses passwords and codes with letters, and names. The failing `RealTouchEditorTest` case on `snip36` needs a look. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.

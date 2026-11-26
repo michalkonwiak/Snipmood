@@ -86,6 +86,7 @@
 	<string name="smart_hide_account">Numer konta</string>
 	<string name="smart_hide_card">Numer karty</string>
 	<string name="smart_hide_pesel">Numer PESEL</string>
+	<string name="smart_hide_address">Adres</string>
 	<string name="smart_hide_email">E-mail</string>
 	<string name="smart_hide_phone">Numer telefonu</string>
 	<string name="smart_hide_url">Link</string>
