@@ -10,7 +10,17 @@ APK=app/build/outputs/apk
 export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_SERIAL=emulator-5580
 mkdir -p "$OUT"
 "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port 5580 -memory "$RAM" -no-window -no-audio -no-boot-anim -no-snapshot >"$OUT/$AVD-emulator.log" 2>&1 &
-trap 'adb shell wm size reset; adb shell wm density reset; adb emu kill >/dev/null 2>&1; wait' EXIT
+# Settings outlive the emulator in its data, so a later suite on the same AVD would run rotated or rescaled.
+restore() {
+	adb shell wm size reset
+	adb shell wm density reset
+	adb shell cmd window fixed-to-user-rotation default >/dev/null 2>&1
+	adb shell cmd window user-rotation free >/dev/null 2>&1
+	adb shell settings put system user_rotation 0
+	adb emu kill >/dev/null 2>&1
+	wait
+}
+trap restore EXIT
 for _ in $(seq 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 sleep 10
 adb shell wm size "$SIZE"
