@@ -46,10 +46,11 @@ The build needs JDK 21 and an Android SDK with platform `android-37.1`. Set `JAV
 ./gradlew verifyRoborazziDebug # compare screenshots with goldens
 ./gradlew :app:api36DebugAndroidTest  # instrumented tests on a managed emulator
 uv run --project tools check-docs                 # docs and plan consistency
+uv run --project tools license-report --check     # every bundled license is allowed and listed
 (cd tools && uv run pytest && uv run mypy && uv run ruff check . && uv run ruff format --check .)
 ```
 
-`./gradlew check` includes `:app:verifyReleaseManifest`. Python tools need `uv`.
+`./gradlew check` includes `:app:verifyReleaseManifest`. Python tools need `uv`. After a dependency change, run `license-report` without `--check` and commit `THIRD_PARTY_NOTICES.md` and `licenses/third-party.tsv`.
 
 Gradle verifies every dependency against `gradle/verification-metadata.xml`. After you add or update a dependency, regenerate it:
 

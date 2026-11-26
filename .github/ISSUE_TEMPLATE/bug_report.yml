@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in Snipmood does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach a real screenshot, uncovered or covered.** Screenshots hold other people's names, faces, and messages. If an image helps, make one up, for example a note with a fake name and number. Reports with personal data are deleted.
+        For a security problem, use a [private report](https://github.com/michalkonwiak/Snipmood/security/advisories/new) instead.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The steps, one per line.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened?
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 7, Android 16
+  - type: input
+    id: version
+    attributes:
+      label: Snipmood version
+      description: Settings, at the bottom.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report holds no real screenshot and no personal data.
+          required: true

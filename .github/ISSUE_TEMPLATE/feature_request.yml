@@ -1,0 +1,24 @@
+name: Idea
+description: Suggest something Snipmood could do.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: Snipmood works offline and never draws or changes what a conversation says. Ideas that need the internet, an account, or editing messages will not be built.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This idea holds no real screenshot and no personal data.
+          required: true
