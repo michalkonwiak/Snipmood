@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.SemanticsActions
@@ -109,6 +110,7 @@ class DesignGalleryTest {
 		contact: ContactState = ContactState.Ready(null),
 		contactVisible: Boolean = false,
 		contactActions: ContactActions = ContactActions(),
+		legal: Boolean = false,
 	) = compose.setContent {
 		SnipmoodApp(
 			intro, {}, {}, state, {}, {}, {}, {}, {},
@@ -117,6 +119,7 @@ class DesignGalleryTest {
 			contact = contact,
 			contactVisible = contactVisible,
 			contactActions = contactActions,
+			legalVisible = legal,
 			settingsVisible = settings,
 			settings = SettingsActions(language = AppLanguage.SYSTEM),
 		)
@@ -178,6 +181,16 @@ class DesignGalleryTest {
 		show(contact = ContactState.Ready(closePerson), contactActions = ContactActions(call = { false }))
 		tap("Zadzwoń")
 		compose.onNodeWithText("Ten telefon nie ma aplikacji do dzwonienia.").assertExists()
+	}
+
+	@Test
+	fun legalScreen() {
+		show(appearance = Appearance.LIGHT, legal = true)
+		compose.waitUntil(5_000) { compose.onAllNodesWithText("Atkinson Hyperlegible", substring = true).fetchSemanticsNodes().isNotEmpty() }
+		capture("LegalLight")
+		tap("Licencja Snipmood")
+		compose.waitUntil(5_000) { compose.onAllNodesWithText("Apache License", substring = true).fetchSemanticsNodes().isNotEmpty() }
+		capture("LegalLicenseLight")
 	}
 
 	@Test

@@ -85,6 +85,7 @@ import io.github.michalkonwiak.snipmood.help.ContactActions
 import io.github.michalkonwiak.snipmood.help.ContactState
 import io.github.michalkonwiak.snipmood.help.contact
 import io.github.michalkonwiak.snipmood.identity.IdentityActions
+import io.github.michalkonwiak.snipmood.legal.LegalScreen
 import io.github.michalkonwiak.snipmood.identity.IdentityScreen
 import io.github.michalkonwiak.snipmood.identity.IdentityState
 import io.github.michalkonwiak.snipmood.settings.Appearance
@@ -113,6 +114,8 @@ private sealed interface Screen {
 
 	data object Settings : Screen
 
+	data object Legal : Screen
+
 	data class Identity(val state: IdentityState) : Screen
 
 	data class Contact(val state: ContactState) : Screen
@@ -127,12 +130,13 @@ private sealed interface Screen {
 /** Editors of different screenshots share nothing. */
 private fun Screen.place(): String = if (this is Screen.Editor) "editor-${state.sessionId.value}" else this::class.java.simpleName
 
-private fun screenOf(intro: Boolean, settings: Boolean, identity: IdentityState, contact: ContactState?, state: HomeState): Screen {
+private fun screenOf(intro: Boolean, settings: Boolean, legal: Boolean, identity: IdentityState, contact: ContactState?, state: HomeState): Screen {
 	val exported = (state as? HomeState.Open)?.session as? SessionState.Exported
 	val image = (state as? HomeState.Open)?.exportView
 	return when {
 		intro -> Screen.Intro
 		contact != null -> Screen.Contact(contact)
+		legal -> Screen.Legal
 		identity != IdentityState.Closed -> Screen.Identity(identity)
 		settings -> Screen.Settings
 		state is HomeState.Open && state.showingExport && exported != null && image != null -> Screen.Exported(exported, image, state.saveOutcome, state.saving)
@@ -162,6 +166,8 @@ fun SnipmoodApp(
 	contact: ContactState = ContactState.Ready(null),
 	contactVisible: Boolean = false,
 	contactActions: ContactActions = ContactActions(),
+	legalVisible: Boolean = false,
+	onCloseLegal: () -> Unit = {},
 	onLeave: () -> Unit = {},
 	exportDetail: suspend (ExportArtifact, PixelRect) -> Bitmap? = { _, _ -> null },
 	replacing: Boolean = false,
@@ -185,7 +191,7 @@ fun SnipmoodApp(
 					)
 				}
 				AnimatedContent(
-					targetState = screenOf(firstRunVisible, settingsVisible, identity, contact.takeIf { contactVisible }, state),
+					targetState = screenOf(firstRunVisible, settingsVisible, legalVisible, identity, contact.takeIf { contactVisible }, state),
 					contentKey = { it::class },
 					transitionSpec = { (fadeIn(tween(220, 60)) + scaleIn(tween(220, 60), 0.98f)) togetherWith fadeOut(tween(120)) },
 					contentAlignment = Alignment.TopCenter,
@@ -204,6 +210,7 @@ fun SnipmoodApp(
 							Screen.Settings -> SettingsScreen(settings, appearance, onAppearance, onShowFirstRun, identityActions.open, contactActions.open)
 							is Screen.Identity -> IdentityScreen(screen.state, identityActions)
 							is Screen.Contact -> CloseContactScreen(screen.state, contactActions)
+							Screen.Legal -> LegalScreen(onCloseLegal)
 							is Screen.Exported -> ExportPreviewScreen(
 								exported = screen.image,
 								saveOutcome = screen.outcome,

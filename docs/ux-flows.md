@@ -12,7 +12,8 @@ This document describes the screens, flows, and states. A sketch in this file is
 | Export preview | Full-size render of the output, with Save and Share. |
 | Failure | Message, diagnostic code, one recovery action. |
 | Close person | Name and number of one person to call, typed by the user. Save and remove. |
-| Settings | Language (the phone's language, English, or Polski), appearance (the phone's setting, light, or dark), Close person, My Identity, "Hide in recent apps", licenses, version. Opened from the icon at the top of Home. The licenses screen is not built yet. |
+| Settings | Language (the phone's language, English, or Polski), appearance (the phone's setting, light, or dark), Close person, My Identity, "Hide in recent apps", Licenses and legal, version. Opened from the icon at the top of Home. |
+| Licenses and legal | The Apache-2.0 license, the absence of warranty, what the app does with data, a note that covering does not make sharing lawful, and every bundled library, model, and font with its license text. |
 
 ## Primary flow
 

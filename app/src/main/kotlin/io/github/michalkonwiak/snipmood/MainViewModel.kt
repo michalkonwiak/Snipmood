@@ -489,6 +489,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 	private val mutableSettingsVisible = MutableStateFlow(false)
 	val settingsVisible: StateFlow<Boolean> = mutableSettingsVisible.asStateFlow()
 
+	private val mutableLegalVisible = MutableStateFlow(false)
+	val legalVisible: StateFlow<Boolean> = mutableLegalVisible.asStateFlow()
+
+	fun showLegal() {
+		mutableLegalVisible.value = true
+	}
+
+	fun closeLegal() {
+		mutableLegalVisible.value = false
+	}
+
 	fun showSettings() {
 		mutableSettingsVisible.value = true
 	}

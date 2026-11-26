@@ -121,6 +121,8 @@ val fetchTestFixtures = tasks.register<FetchModelsTask>("fetchTestFixtures") {
 androidComponents {
 	onVariants { variant ->
 		variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(fetchTestFixtures, FetchModelsTask::outputDirectory)
+		// The license texts and the list that license-report writes, shown under Settings, Licenses and legal.
+		variant.sources.assets?.addStaticSourceDirectory(rootProject.layout.projectDirectory.dir("licenses").asFile.path)
 		val variantName = variant.name.replaceFirstChar { it.uppercase() }
 		tasks.register<CheckManifestTask>("verify${variantName}Manifest") {
 			description = "Checks permissions, exported components, debuggable, and backup rules in the merged manifest."

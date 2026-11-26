@@ -244,4 +244,11 @@
 	<string name="help_call_back_text">Please call me when you can. I want to ask you about something.</string>
 	<string name="help_no_dialer">This phone has no app for calls.</string>
 	<string name="help_no_messages">This phone has no app for text messages.</string>
+	<string name="legal_title">Licenses and legal</string>
+	<string name="legal_detail">License, no warranty, and the parts Snipmood uses</string>
+	<string name="legal_intro">Snipmood is free and open source, licensed under the Apache License 2.0. It is provided as is, without warranty of any kind, as sections 7 and 8 of the license say.</string>
+	<string name="legal_privacy">Snipmood has no internet access. It collects nothing and sends nothing. An image leaves the phone only when you share or save an export yourself.</string>
+	<string name="legal_sharing">Covering a name does not always make it OK to share a conversation. The people in it may need to agree, and you decide what you share.</string>
+	<string name="legal_app_license">Snipmood license</string>
+	<string name="legal_parts">Libraries, models, and fonts in Snipmood</string>
 </resources>
