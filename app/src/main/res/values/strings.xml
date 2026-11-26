@@ -86,6 +86,7 @@
 	<string name="smart_hide_card">Card number</string>
 	<string name="smart_hide_pesel">PESEL number</string>
 	<string name="smart_hide_address">Address</string>
+	<string name="smart_hide_password">Password or code</string>
 	<string name="smart_hide_email">Email</string>
 	<string name="smart_hide_phone">Phone number</string>
 	<string name="smart_hide_url">Link</string>

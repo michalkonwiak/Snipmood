@@ -1626,6 +1626,24 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
 - Evidence: `core/AddressMatchers.kt` finds a street word (`ul.`, `al.`, `os.`, `pl.` and their full forms, or `Street`, `Road`, `Avenue`, and similar) with a capitalized name and a house number as `ADDRESS`, `HIGH`, and a Polish postal code with a capitalized town as `MEDIUM`. `TextMatchersTest` has nine Polish and English addresses and nine look-alikes, all synthetic and written by the author of the rules, so accuracy on real screenshots is unknown. `TextDetectorTest.findsAPeselAnAddressAndNoPhoneInADate` runs the real OCR on `snip36` and finds a PESEL and an address over their ink, and no phone in a date, which also checks SNIP-M12-004 end to end. Smart Hide now checks 15 kinds, which changed the review goldens and the counts in three tests. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 58 tests, 1 failure: the `RealTouchEditorTest` case that also fails on `main`. Not run on a physical phone.
 
+### SNIP-M12-007: Passwords and codes with letters in Smart Hide
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M12-004
+- Objective: Propose covers for passwords and codes with letters written right after their name.
+- Value: People send screenshots with a Wi-Fi password, a login, or a code with letters, and Smart Hide missed all of them.
+- Scope: A `PASSWORD` category for the word after a password or code cue on the same line.
+- Out of scope: Passwords with no cue word, a password on the line under its cue, and names.
+- Modules: `core`, `detect`, `app`
+- Guidance: Deterministic rules, as in SNIP-M11-003. A plain word is a password only after a colon.
+- Acceptance criteria: Polish and English examples match. Sentences about passwords and codes, postal and discount codes, and QR codes do not. Codes of digits stay one-time codes.
+- Tests: `TextMatchersTest`, `TextDetectorTest`.
+- Security and privacy: Synthetic passwords only. Matched text stays in memory.
+- Done when: project DoD.
+- References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: `core/PasswordMatchers.kt` finds the word after `hasło`, `password`, `passcode`, `pwd`, `kod`, `code`, or `PIN` when it has letters, as `PASSWORD`. With digits or symbols it is `HIGH` after `:`, `=`, `to`, `is`, `jest`, or `wynosi`, and `MEDIUM` otherwise. A plain word is `MEDIUM` and only after `:` or `=`. `TextMatchersTest` has six examples and ten sentences about passwords and codes that must not match, all synthetic and written by the author of the rules. `TextDetectorTest` reads `Hasło: Kot2026!` with the real OCR on `snip36` and covers the word. Smart Hide now checks 16 kinds, which changed the review goldens and the counts in three tests. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 58 tests, 1 failure: the `RealTouchEditorTest` case that also fails on `main`. Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1684,6 +1702,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 4 | 0 | 2 | 0 |
-| M12 | 6 | 6 | 0 | 0 | 0 |
+| M12 | 7 | 7 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M6-003. Smart Hide still misses passwords and codes with letters, and names. The failing `RealTouchEditorTest` case on `snip36` needs a look. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.
+Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. The failing `RealTouchEditorTest` case on `snip36` needs a look. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.

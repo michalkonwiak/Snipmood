@@ -267,6 +267,7 @@ private fun SensitiveCategory.label(): Int = when (this) {
 	SensitiveCategory.ACCOUNT_NUMBER -> R.string.smart_hide_account
 	SensitiveCategory.CARD_NUMBER -> R.string.smart_hide_card
 	SensitiveCategory.PESEL -> R.string.smart_hide_pesel
+	SensitiveCategory.PASSWORD -> R.string.smart_hide_password
 	SensitiveCategory.ADDRESS -> R.string.smart_hide_address
 	SensitiveCategory.EMAIL -> R.string.smart_hide_email
 	SensitiveCategory.PHONE -> R.string.smart_hide_phone
