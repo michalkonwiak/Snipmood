@@ -54,6 +54,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -257,25 +259,34 @@ private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Uni
 						when {
 							resumable != null -> Resume(thumbnail, onResume)
 							state is HomeState.Starting -> Unit
-							else -> CoverScene(active = true, Modifier.widthIn(max = 420.dp))
+							else -> WholeOrNothing { CoverScene(active = true, Modifier.widthIn(max = 420.dp)) }
 						}
 					}
 				}
-				Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-					if (resumable == null || !roomy) {
-						Text(stringResource(R.string.home_title), style = MaterialTheme.typography.displayMedium, modifier = Modifier.semantics { heading() })
+				// Without the picture, the column fills the height, so the close person sits just above the main button
+				// instead of leaving the lower half of the screen empty.
+				// The column cannot use weights while it scrolls, so a minimum height and SpaceBetween do the job.
+				val fill = if (roomy) Modifier else Modifier.heightIn(min = this@BoxWithConstraints.maxHeight)
+				Column(
+					Modifier.verticalScroll(rememberScrollState()).then(fill).padding(bottom = 20.dp),
+					verticalArrangement = if (roomy) Arrangement.spacedBy(14.dp) else Arrangement.SpaceBetween,
+				) {
+					Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+						if (resumable == null || !roomy) {
+							Text(stringResource(R.string.home_title), style = MaterialTheme.typography.displayMedium, modifier = Modifier.semantics { heading() })
+						}
+						Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+						if (!roomy && resumable != null) TonalButton(stringResource(R.string.continue_editing), onResume, Modifier.fillMaxWidth())
+						if (state is HomeState.Failed) {
+							Notice(
+								Icons.Info,
+								stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
+								Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+								MaterialTheme.colorScheme.error,
+							)
+						}
 					}
-					Text(stringResource(R.string.share_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-					if (!roomy && resumable != null) TonalButton(stringResource(R.string.continue_editing), onResume, Modifier.fillMaxWidth())
-					if (state is HomeState.Failed) {
-						Notice(
-							Icons.Info,
-							stringResource(R.string.failure_with_code, stringResource(state.reason.messageRes()), state.reason.diagnosticCode()),
-							Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-							MaterialTheme.colorScheme.error,
-						)
-					}
-					CloseContactEntry(contact, contactActions)
+					Box(Modifier.padding(top = if (roomy) 0.dp else 14.dp)) { CloseContactEntry(contact, contactActions) }
 				}
 			}
 		}
@@ -287,6 +298,19 @@ private fun HomeScreen(state: HomeState, onPick: () -> Unit, onResume: () -> Uni
 				icon = if (busy) null else Icons.Plus,
 				enabled = !busy,
 			)
+		}
+	}
+}
+
+/** Places [content] centered only when all of it fits. A picture cut in half reads as a broken screen. */
+@Composable
+private fun WholeOrNothing(content: @Composable () -> Unit) {
+	Layout(content, Modifier.fillMaxSize()) { measurables, constraints ->
+		val placeable = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity))
+		layout(constraints.maxWidth, constraints.maxHeight) {
+			if (placeable.height <= constraints.maxHeight) {
+				placeable.place((constraints.maxWidth - placeable.width) / 2, (constraints.maxHeight - placeable.height) / 2)
+			}
 		}
 	}
 }
