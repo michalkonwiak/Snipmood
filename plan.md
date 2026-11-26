@@ -1008,7 +1008,7 @@ A task is `DONE` only when all of these hold:
 - Depends on: SNIP-M6-001
 - Objective: Prepare the Play listing, privacy policy, Data safety form, and release signing.
 - Value: The app can be published.
-- Scope: Privacy policy page, Data safety answers, target audience 15 and older, listing copy within allowed claims, signing key outside the repo, release workflow.
+- Scope: Privacy policy page, Data safety answers, target audience 18 and older, listing copy within allowed claims, signing key outside the repo, release workflow.
 - Out of scope: Marketing.
 - Modules: `.github/workflows/`, docs
 - Guidance: Every listing claim must map to a claim in [docs/privacy-security.md](docs/privacy-security.md#security-claims).
@@ -1017,7 +1017,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Signing key handling.
 - Done when: project DoD.
 - References: [docs/legal-compliance.md](docs/legal-compliance.md#google-play-requirements)
-- Evidence: pending
+- Evidence: in part. Drafts are ready in [docs/play](docs/play/privacy-policy.md): the privacy policy in English and Polish, the Data safety and other Play Console answers, and the listing in both languages within the five claims and with no other company named. Still to do: a public address for the policy (the repository is private), the Play developer account and the non-trader declaration (owner), the upload key outside the repository, the release workflow, and an internal testing upload.
 
 ### SNIP-M6-007: Open-source release preparation
 
@@ -1699,6 +1699,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
 | 2026-11-24 | Add M11: help people pause and ask someone they trust. Warning signs come after covering and calling, without a Senior mode at first. Non-negotiable 2 names the user-directed export as its only exception. | [ADR-0010](docs/adr/0010-asking-for-help.md) |
 | 2026-11-24 | Remove Rebuild, pause SNIP-M11-004 to SNIP-M11-006, and test a workshop kit before building more, at the owner's decision. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md) |
+| 2026-11-26 | The Play target audience is 18 and older instead of 15, so no question about minors arises. | [ADR-0013](docs/adr/0013-release-without-legal-review.md) |
 | 2026-11-26 | License Apache-2.0, application id kept. Release without a legal review: each item for a lawyer is closed by a product decision, and the owner declares non-trader status on Google Play. | [ADR-0013](docs/adr/0013-release-without-legal-review.md), SNIP-M0-001 |
 | 2026-11-26 | Build the close person (SNIP-M11-004) before the workshop test, at the owner's request. The message check stays paused. | [ADR-0012](docs/adr/0012-close-person-before-the-test.md) |
 | 2026-11-25 | An export is the screenshot at its own resolution with a label under it. Templates, backgrounds, and captions are removed, and the design review of templates (SNIP-M3-005) will not be done. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md), SNIP-M12-003 |
