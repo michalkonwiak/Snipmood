@@ -23,12 +23,12 @@ Likelihood and impact are rated Low, Medium, or High.
 |---|---|---|---|---|---|
 | R-1 | A coordinate bug leaves part of a redacted area visible in exports. | Medium | High | Source-space storage, outward rounding, property tests, T-SEC-LEAK on every PR. | SNIP-M2-002, SNIP-M4-002 |
 | R-2 | Users over-trust Smart Hide and post screenshots with missed details. | High | High | Coverage messages, no "safe" wording, opt-in accept per finding. | SNIP-M5-005 |
-| R-3 | Publication of private conversations harms third parties, and the app is blamed. | Medium | High | First-run text, no claims of lawfulness, legal review. | SNIP-M6-005 |
+| R-3 | Publication of private conversations harms third parties, and the app is blamed. | Medium | High | First-run text, no claims of lawfulness, no drawn conversations, and the product decisions of [ADR-0013](adr/0013-release-without-legal-review.md). | ADR-0013 |
 | R-4 | A dependency adds network code or the `INTERNET` permission. | Medium | High | Merged-manifest check, dependency rule in PR template. | SNIP-M0-005 |
 | R-5 | Out-of-memory crashes on low-end devices with long scrolling captures. | Medium | Medium | Size limits, measured memory budget, typed failure. | SNIP-M4-004 |
 | R-6 | Open-source OCR is too weak, forcing a choice between ML Kit (proprietary, metrics traffic if network were available) and no Smart Hide. | Medium | Medium | Evaluate first. Smart Hide is Post-MVP, so the MVP ships either way. | SNIP-M5-002 |
 | R-7 | Compose performance for mask dragging is poor on low-end devices. | Low | Medium | Transient drag rect, no re-render during drag, frame timing benchmark. | SNIP-M2-004, SNIP-M6-002 |
-| R-8 | License choice delayed, blocking outside contributions. | Medium | Low | Recommendation in [open-source.md](open-source.md). Owner decides in SNIP-M0-001. | SNIP-M0-001 |
+| R-8 | License choice delayed, blocking outside contributions. | Medium | Low | Closed: Apache-2.0, chosen in SNIP-M0-001. | SNIP-M0-001 |
 | R-9 | A share target receives the URI after the export file is deleted. | Low | Medium | Delete exports only after the app goes to background following session close, or at next start. | SNIP-M4-003 |
 | R-10 | OEM backup tools ignore Android backup rules and copy app-private data. | Low | High | Sources live in `noBackupFilesDir` and are short-lived. Test on a Samsung device (row P3). | SNIP-M6-001 |
 | R-11 | Closed. Templates are removed (SNIP-M12-003). | Low | Low | None needed. | SNIP-M12-003 |
@@ -36,4 +36,4 @@ Likelihood and impact are rated Low, Medium, or High.
 
 ## Blockers
 
-None currently block M0. SNIP-M0-001 needs two owner decisions (license and application id). Engineering work can start on SNIP-M0-002 in parallel, because neither decision changes the build setup.
+None currently block M0. SNIP-M0-001 is decided: Apache-2.0 and the application id `io.github.michalkonwiak.snipmood`.

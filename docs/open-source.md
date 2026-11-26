@@ -1,6 +1,6 @@
 # Open source
 
-This document covers how Snipmood is licensed, organized, and maintained in public. The license is **not selected yet**. The recommendation below needs the project owner's decision in SNIP-M0-001.
+This document covers how Snipmood is licensed, organized, and maintained in public. The license is **Apache-2.0**, chosen by the owner on 2026-11-26 in SNIP-M0-001.
 
 ## License
 
@@ -13,7 +13,7 @@ This document covers how Snipmood is licensed, organized, and maintained in publ
 
 Recommendation: **Apache-2.0**, unless the owner wants copyleft enough to commit to never using a proprietary SDK. In that case choose GPL-3.0, which also fits F-Droid well. The deciding question is whether ML Kit (proprietary) stays an option for M5. If it does, GPL-3.0 is not workable.
 
-Until the owner decides, the repo has no `LICENSE` file, which legally means "all rights reserved". Contributions should wait until a license is in place.
+The `LICENSE` file holds the official text. ML Kit was never adopted, so nothing pushed toward GPL-3.0.
 
 ## Repository files to add in M0
 

@@ -74,7 +74,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-001: Owner decisions for license and application id
 
-- Status: TODO
+- Status: DONE
 - Priority: P0
 - Owner task: yes (project owner)
 - Depends on: none
@@ -89,7 +89,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD, plus the decision log entry exists.
 - References: [docs/open-source.md](docs/open-source.md), [ADR-0001](docs/adr/0001-technology-stack.md)
-- Evidence: pending
+- Evidence: Decided by the owner on 2026-11-26: Apache-2.0, recorded in the decision log, and `LICENSE` holds the official text from apache.org (SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`). The application id `io.github.michalkonwiak.snipmood` stays. ML Kit was never adopted, so Apache-2.0 keeps no option closed that GPL-3.0 would need. ADR-0001 stands as built. The reference device is not named yet and stays open in SNIP-M6-002. `check-docs` 0 problems.
 
 ### SNIP-M0-002: Gradle project skeleton
 
@@ -984,7 +984,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M6-005: Legal review
 
-- Status: TODO
+- Status: BLOCKED
 - Priority: P0
 - Owner task: yes
 - Depends on: SNIP-M4-001
@@ -999,13 +999,13 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: none
 - Done when: project DoD.
 - References: [docs/legal-compliance.md](docs/legal-compliance.md)
-- Evidence: pending
+- Evidence: will not be done. The owner decided to release without a lawyer, and [ADR-0013](docs/adr/0013-release-without-legal-review.md) closes each item with a product decision.
 
 ### SNIP-M6-006: Google Play readiness
 
 - Status: TODO
 - Priority: P0
-- Depends on: SNIP-M6-005, SNIP-M6-001
+- Depends on: SNIP-M6-001
 - Objective: Prepare the Play listing, privacy policy, Data safety form, and release signing.
 - Value: The app can be published.
 - Scope: Privacy policy page, Data safety answers, target audience 15 and older, listing copy within allowed claims, signing key outside the repo, release workflow.
@@ -1646,7 +1646,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 
 ## Risks and blockers
 
-The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
+The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002.
 
 ## Decision log
 
@@ -1681,6 +1681,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
 | 2026-11-24 | Add M11: help people pause and ask someone they trust. Warning signs come after covering and calling, without a Senior mode at first. Non-negotiable 2 names the user-directed export as its only exception. | [ADR-0010](docs/adr/0010-asking-for-help.md) |
 | 2026-11-24 | Remove Rebuild, pause SNIP-M11-004 to SNIP-M11-006, and test a workshop kit before building more, at the owner's decision. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md) |
+| 2026-11-26 | License Apache-2.0, application id kept. Release without a legal review: each item for a lawyer is closed by a product decision, and the owner declares non-trader status on Google Play. | [ADR-0013](docs/adr/0013-release-without-legal-review.md), SNIP-M0-001 |
 | 2026-11-26 | Build the close person (SNIP-M11-004) before the workshop test, at the owner's request. The message check stays paused. | [ADR-0012](docs/adr/0012-close-person-before-the-test.md) |
 | 2026-11-25 | An export is the screenshot at its own resolution with a label under it. Templates, backgrounds, and captions are removed, and the design review of templates (SNIP-M3-005) will not be done. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md), SNIP-M12-003 |
 
@@ -1690,13 +1691,13 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 7 | 0 | 0 | 2 |
+| M0 | 9 | 8 | 0 | 0 | 1 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 1 | 0 |
 | M4 | 6 | 5 | 0 | 1 | 0 |
 | M5 | 11 | 11 | 0 | 0 | 0 |
-| M6 | 10 | 3 | 0 | 1 | 6 |
+| M6 | 10 | 3 | 0 | 2 | 5 |
 | M7 | 4 | 4 | 0 | 0 | 0 |
 | M8 | 4 | 3 | 0 | 1 | 0 |
 | M9 | 2 | 1 | 0 | 1 | 0 |
@@ -1704,4 +1705,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M11 | 6 | 4 | 0 | 2 | 0 |
 | M12 | 7 | 7 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView` fails in landscape at 2340 by 1080 (SNIP-M6-001). SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.
+Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView` fails in landscape at 2340 by 1080 (SNIP-M6-001). SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: the test of SNIP-M12-002. SNIP-M0-007 is ready now.
