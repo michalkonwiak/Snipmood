@@ -2,7 +2,7 @@ package io.github.michalkonwiak.snipmood.core
 
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 
-enum class SensitiveCategory { ONE_TIME_CODE, ACCOUNT_NUMBER, CARD_NUMBER, PESEL, ADDRESS, EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, BARCODE, FACE, AVATAR, MY_IDENTITY_MATCH }
+enum class SensitiveCategory { ONE_TIME_CODE, ACCOUNT_NUMBER, CARD_NUMBER, PESEL, PASSWORD, ADDRESS, EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, BARCODE, FACE, AVATAR, MY_IDENTITY_MATCH }
 
 enum class DetectionConfidence { HIGH, MEDIUM, LOW }
 
@@ -77,6 +77,7 @@ object TextMatchers {
 		schemeUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.HIGH) }
 		bareUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.MEDIUM) }
 		money.forEach { claim(it.range.first, it.range.last + 1, it.category, it.confidence) }
+		PasswordMatchers.spans(text).forEach { claim(it.range.first, it.range.last + 1, it.category, it.confidence) }
 		AddressMatchers.spans(text).forEach { claim(it.range.first, it.range.last + 1, it.category, it.confidence) }
 		val dates = date.findAll(text).filter(::isDate).map { it.range }.toList()
 		phoneRegions.distinct()

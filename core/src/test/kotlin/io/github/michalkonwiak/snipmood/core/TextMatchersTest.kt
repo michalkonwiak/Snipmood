@@ -7,6 +7,7 @@ import io.github.michalkonwiak.snipmood.core.SensitiveCategory.EMAIL
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.HANDLE
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.INVITE_LINK
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.ONE_TIME_CODE
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory.PASSWORD
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.PESEL
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.PHONE
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.URL
@@ -128,6 +129,42 @@ class TextMatchersTest {
 		for (text in listOf("nr 90022912344", "zamówienie 44051401358", "440514013591", "4405140135")) {
 			assertTrue(found(text).none { it.first == PESEL }, "$text: ${found(text)}")
 		}
+	}
+
+	@Test
+	fun `passwords and codes with letters right after their name`() {
+		val corpus = mapOf(
+			// A closing mark is dropped from the text, and the cover still takes the whole word.
+			"Hasło: Kot2026!" to listOf(PASSWORD to "Kot2026"),
+			"twoje haslo to xq7Lp9" to listOf(PASSWORD to "xq7Lp9"),
+			"password is Summer#24" to listOf(PASSWORD to "Summer#24"),
+			"kod: AB7K9Q, nie podawaj" to listOf(PASSWORD to "AB7K9Q"),
+			"Hasło: Kwiatuszek" to listOf(PASSWORD to "Kwiatuszek"),
+			"pwd=s3cret" to listOf(PASSWORD to "s3cret"),
+		)
+		for ((text, expected) in corpus) assertEquals(expected, found(text), text)
+		assertEquals(DetectionConfidence.HIGH, TextMatchers.find(line("Hasło: Kot2026!"), bounds).single().confidence)
+		assertEquals(DetectionConfidence.MEDIUM, TextMatchers.find(line("Hasło: Kwiatuszek"), bounds).single().confidence)
+		assertEquals(DetectionConfidence.MEDIUM, TextMatchers.find(line("hasło xq7Lp9"), bounds).single().confidence)
+	}
+
+	@Test
+	fun `talk about passwords is not a password`() {
+		for (text in listOf(
+			"zmień hasło do konta",
+			"hasło jest bezpieczne",
+			"hasło zostało zmienione",
+			"Twoje hasło wygasło",
+			"password reset link sent",
+			"kod pocztowy 00-950",
+			"code review tomorrow",
+			"podaj kod z SMS",
+			"kodem QR zapłacisz",
+			"pinezka 12",
+		)) {
+			assertTrue(found(text).none { it.first == PASSWORD }, "$text: ${found(text)}")
+		}
+		assertEquals(listOf(ONE_TIME_CODE to "482913"), found("Twój kod to 482913"))
 	}
 
 	@Test

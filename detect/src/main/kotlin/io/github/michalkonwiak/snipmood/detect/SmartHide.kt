@@ -61,6 +61,7 @@ public class TextDetector(context: Context, phoneRegions: List<String>, rules: L
 			SensitiveCategory.ACCOUNT_NUMBER,
 			SensitiveCategory.CARD_NUMBER,
 			SensitiveCategory.PESEL,
+			SensitiveCategory.PASSWORD,
 			SensitiveCategory.ADDRESS,
 			SensitiveCategory.EMAIL,
 			SensitiveCategory.PHONE,
