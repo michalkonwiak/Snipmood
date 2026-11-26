@@ -55,3 +55,18 @@ Record every dependency that contains network code or merges a network permissio
 | YuNet 2023mar and UltraFace RFB-320 face models | Pinned in `ocrbench/models.lock` | None. ONNX files are data. | UltraFace is benchmark only. YuNet ships in `detect` as `FaceDetector` (SNIP-M5-009), pinned in `detect/models.lock`. | 2026-11-22 |
 | `com.google.mlkit:face-detection` | 16.1.7 | No permission or component of its own. Brings the same `datatransport` metrics as ML Kit text recognition. | Benchmark baseline only, never shipped. Detects faces with the `datatransport` components removed. | 2026-11-22 |
 | SFHQ sample grid (synthetic faces, MIT) | Commit `4c898bc` | None. An image file. | Downloaded by `snipmood-faces` and checked by SHA-256. Not committed. | 2026-11-22 |
+
+## App icon for older users
+
+Checked on 2026-11-26 for SNIP-M12-009. Search summaries and abstracts, not full papers, unless noted.
+
+| Finding | Source | Use in the icon |
+|---|---|---|
+| Older adults had more trouble with existing mobile icons. Icons whose object is close in meaning to the function, and labels, helped first use. | [Leung, McGrenere, Graf 2011](https://www.cs.ubc.ca/labs/edapt/papers/leung2011.pdf) | A message with a covered line, the thing the app works on, instead of an abstract mark. The launcher shows the name under it. |
+| Concrete icons did better than abstract ones on first use. The same effects of concreteness appeared in younger and older adults. | [McDougall, summarized](https://cs.ubc.ca/wiki/core/pub/Imager/InteractionDesignReadingGroupCHI2008PaperSubmissionPage/IconUsability_Aug28IDRG.pdf), [Springer 2008](https://rd.springer.com/chapter/10.1007/978-3-540-70540-6_12) | Same. |
+| Color and color similarity change how fast people find an icon among others. | [Trapp and Wienrich 2018](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6191407/) | A yellow background, which the phone, message, and most banking apps do not use. |
+| Color discrimination declines with age, most often reported on the blue-yellow axis, though studies disagree. | [PMC7721812](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7721812/), [Scientific Reports 2023](https://www.nature.com/articles/s41598-023-48513-7.pdf) | The drawing relies on lightness: a white bubble, a dark outline, and a black cover. It reads in grayscale. |
+| Android 13 and later tint icons that have a monochrome layer, and Android 16 QPR2 tints the others automatically. | [Adaptive icons](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive), [9to5Google](https://9to5google.com/2025/09/16/android-16-auto-themed-icons-apps-cant-opt-out/) | A monochrome layer with the outline and the cover. |
+| Google Play wants a 512 by 512 PNG without text or badges, and adds the mask and shadow itself. | [Play icon specifications](https://developer.android.com/google-play/resources/icon-design-specifications) | `docs/play/icon-512.png` from `docs/play/icon.svg`. |
+
+Not found: a study of icons for privacy or anti-fraud apps for older people. A shield or a lock was rejected anyway, because it promises safety the app does not claim, and a phone handset, because it can be taken for the dialer.
