@@ -60,6 +60,7 @@ public class TextDetector(context: Context, phoneRegions: List<String>, rules: L
 			SensitiveCategory.ONE_TIME_CODE,
 			SensitiveCategory.ACCOUNT_NUMBER,
 			SensitiveCategory.CARD_NUMBER,
+			SensitiveCategory.PESEL,
 			SensitiveCategory.EMAIL,
 			SensitiveCategory.PHONE,
 			SensitiveCategory.URL,

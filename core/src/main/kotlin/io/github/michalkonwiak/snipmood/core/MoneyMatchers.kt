@@ -1,6 +1,8 @@
 package io.github.michalkonwiak.snipmood.core
 
 import java.math.BigInteger
+import java.time.DateTimeException
+import java.time.LocalDate
 
 internal data class TextSpan(val range: IntRange, val category: SensitiveCategory, val confidence: DetectionConfidence)
 
@@ -19,6 +21,8 @@ internal object MoneyMatchers {
 	private val polishAccount = Regex("""(?<![\d*])(?:PL ?)?\d(?:[ -]?\d){25}(?!\d)""")
 	private val iban = Regex("""(?<![\p{L}\d])[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,3})?(?![\p{L}\d])""")
 	private val card = Regex("""(?<![\d*])(?:\d{4}(?:[ -]?\d{4}){3}|3[47]\d{2}[ -]?\d{6}[ -]?\d{5})(?!\d)""")
+	private val pesel = Regex("""(?<![\d*,.-])\d{11}(?![\d,.-]\d|\d)""")
+	private val peselCue = Regex("""(?<!\p{L})pesel(?!\p{L})""", RegexOption.IGNORE_CASE)
 	private val tail = Regex("""(?<![\d*.,:/])(?:PL ?)?\d(?:[ -]?\d)*$""")
 
 	private val cue = Regex(
@@ -75,6 +79,14 @@ internal object MoneyMatchers {
 				.takeWhile { it.length >= 15 }
 				.firstOrNull { validAccount(it) && (it.length == match.value.length || match.value[it.length] in " -") }
 				?.let { add(match.range.first until match.range.first + it.length, SensitiveCategory.ACCOUNT_NUMBER, DetectionConfidence.HIGH) }
+		}
+		pesel.findAll(text).forEach { match ->
+			when {
+				validPesel(match.value) -> add(match.range, SensitiveCategory.PESEL, DetectionConfidence.HIGH)
+				// A misread digit breaks the check, so eleven digits right after the word are still proposed.
+				peselCue.findAll(text).any { it.range.last < match.range.first && match.range.first - it.range.last <= NEAR } ->
+					add(match.range, SensitiveCategory.PESEL, DetectionConfidence.MEDIUM)
+			}
 		}
 		card.findAll(text).forEach { match ->
 			if (luhn(match.value)) {
@@ -141,6 +153,28 @@ internal object MoneyMatchers {
 		if (number.drop(4).any { it !in '0'..'9' && it !in 'A'..'Z' }) return false
 		val digits = (number.drop(4) + number.take(4)).map { it.digitToInt(36).toString() }.joinToString("")
 		return BigInteger(digits).mod(BigInteger.valueOf(97)) == BigInteger.ONE
+	}
+
+	/** The weighted check digit, and a birth date that exists. The month carries the century. */
+	private fun validPesel(digits: String): Boolean {
+		val number = digits.map { it.digitToInt() }
+		val weights = intArrayOf(1, 3, 7, 9, 1, 3, 7, 9, 1, 3)
+		if ((10 - weights.indices.sumOf { weights[it] * number[it] } % 10) % 10 != number[10]) return false
+		val encoded = number[2] * 10 + number[3]
+		val century = when (encoded / 20) {
+			0 -> 1900
+			1 -> 2000
+			2 -> 2100
+			3 -> 2200
+			4 -> 1800
+			else -> return false
+		}
+		return try {
+			LocalDate.of(century + number[0] * 10 + number[1], encoded % 20, number[4] * 10 + number[5])
+			true
+		} catch (_: DateTimeException) {
+			false
+		}
 	}
 
 	private fun luhn(text: String): Boolean {

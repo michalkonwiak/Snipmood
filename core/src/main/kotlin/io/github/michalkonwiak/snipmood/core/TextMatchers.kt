@@ -2,7 +2,7 @@ package io.github.michalkonwiak.snipmood.core
 
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 
-enum class SensitiveCategory { ONE_TIME_CODE, ACCOUNT_NUMBER, CARD_NUMBER, EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, BARCODE, FACE, AVATAR, MY_IDENTITY_MATCH }
+enum class SensitiveCategory { ONE_TIME_CODE, ACCOUNT_NUMBER, CARD_NUMBER, PESEL, EMAIL, PHONE, URL, INVITE_LINK, HANDLE, QR_CODE, BARCODE, FACE, AVATAR, MY_IDENTITY_MATCH }
 
 enum class DetectionConfidence { HIGH, MEDIUM, LOW }
 
@@ -44,6 +44,8 @@ object TextMatchers {
 	private val schemeUrl = Regex("""(?:https?://|www\.)[^\s]+""", RegexOption.IGNORE_CASE)
 	private val bareUrl = Regex("""\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|pl|io|gg|me|co|app|dev|eu|de|uk|tv|ly|link)(?:/[^\s]*)?\b""", RegexOption.IGNORE_CASE)
 	private val handle = Regex("""(?<![\w@.])@[A-Za-z0-9_.]{2,30}""")
+	/** Day, month, and year in either order, or an ISO date. A phone reading that touches one is dropped. */
+	private val date = Regex("""(?<![\d.,/-])(?:(\d{1,2})[./-](\d{1,2})[./-](?:\d{4}|\d{2})|\d{4}-(\d{1,2})-(\d{1,2}))(?![\d]|[./-]\d)""")
 	private val trailing = charArrayOf('.', ',', '!', '?', ')', ';', ':')
 
 	/**
@@ -75,8 +77,10 @@ object TextMatchers {
 		schemeUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.HIGH) }
 		bareUrl.findAll(text).forEach { claim(it.range.first, it.range.last + 1, SensitiveCategory.URL, DetectionConfidence.MEDIUM) }
 		money.forEach { claim(it.range.first, it.range.last + 1, it.category, it.confidence) }
+		val dates = date.findAll(text).filter(::isDate).map { it.range }.toList()
 		phoneRegions.distinct()
 			.flatMap { region -> phoneUtil.findNumbers(text, region, PhoneNumberUtil.Leniency.POSSIBLE, Long.MAX_VALUE) }
+			.filter { match -> dates.none { it.first < match.end() && match.start() <= it.last } }
 			.sortedByDescending { it.end() - it.start() }
 			.forEach { match ->
 				val confidence = if (phoneUtil.isValidNumber(match.number())) DetectionConfidence.HIGH else DetectionConfidence.MEDIUM
@@ -86,5 +90,15 @@ object TextMatchers {
 		return spans.sortedBy { it.first.first }.mapNotNull { (range, kind) ->
 			line.boxOf(range.first, range.last + 1, bounds)?.let { TextMatch(kind.first, text.substring(range), it, kind.second) }
 		}
+	}
+
+	private fun isDate(match: MatchResult): Boolean {
+		val (first, second) = if (match.groupValues[1].isNotEmpty()) {
+			match.groupValues[1].toInt() to match.groupValues[2].toInt()
+		} else {
+			match.groupValues[4].toInt() to match.groupValues[3].toInt()
+		}
+		// Day then month, or month then day as written in the United States.
+		return (first in 1..31 && second in 1..12) || (first in 1..12 && second in 1..31)
 	}
 }

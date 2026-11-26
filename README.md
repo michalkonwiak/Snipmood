@@ -55,7 +55,7 @@ One tap checks the screenshot and suggests areas to cover. You go through the su
 | Category | How it is found |
 |---|---|
 | Email, phone number, link, invite link, handle | On-device OCR ([PP-OCRv5](https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx), Latin script) with pattern matchers. Phone numbers are validated with libphonenumber. |
-| One-time code, account number, card number | Pattern matchers on the OCR text. A code needs a word such as "code" or "BLIK" next to it. Account and card numbers are checked with their checksums. |
+| One-time code, account number, card number, PESEL | Pattern matchers on the OCR text. A code needs a word such as "code" or "BLIK" next to it. Account numbers, card numbers, and PESEL numbers are checked with their checksums, and a PESEL also by its birth date. |
 | QR codes | ZXing, with extra passes for styled, inverted, and dotted codes. |
 | Boarding pass and ticket barcodes | Aztec, PDF417, and Data Matrix readers. |
 | Faces | [YuNet](https://huggingface.co/opencv/face_detection_yunet) face detector. |

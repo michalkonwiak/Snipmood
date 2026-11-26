@@ -90,7 +90,7 @@ class SnipmoodAppScreenshotTest {
 		compose.setContent {
 			SnipmoodApp(false, {}, {}, state, {}, {}, {}, {}, {}, editor = EditorActions(onAcceptFinding = { accepted.add(it) }))
 		}
-		compose.onNodeWithText("Checked 2 of 13 kinds of details").assertIsDisplayed()
+		compose.onNodeWithText("Checked 2 of 14 kinds of details").assertIsDisplayed()
 		compose.onNodeWithText("1 of 2", substring = true).assertIsDisplayed()
 		compose.onRoot().captureRoboImage("src/test/snapshots/SmartHideReview.png")
 		compose.onNodeWithContentDescription("Next").performClick()

@@ -6,6 +6,7 @@ import io.github.michalkonwiak.snipmood.core.SensitiveCategory.EMAIL
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.HANDLE
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.INVITE_LINK
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.ONE_TIME_CODE
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory.PESEL
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.PHONE
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.URL
 import io.kotest.property.Arb
@@ -103,6 +104,45 @@ class TextMatchersTest {
 			assertTrue(found(text).none { it.first == ONE_TIME_CODE }, "$text: ${found(text)}")
 		}
 		assertEquals(listOf(PHONE to "600 700 800"), found("BLIK na telefon 600 700 800"))
+	}
+
+	@Test
+	fun `PESEL numbers with a valid date and check digit`() {
+		val corpus = mapOf(
+			"PESEL: 44051401359" to listOf(PESEL to "44051401359"),
+			"mój pesel 02270803624, dzięki" to listOf(PESEL to "02270803624"),
+			"05212904564" to listOf(PESEL to "05212904564"),
+			"ID 85123101236 ok" to listOf(PESEL to "85123101236"),
+		)
+		for ((text, expected) in corpus) assertEquals(expected, found(text), text)
+		assertEquals(DetectionConfidence.HIGH, TextMatchers.find(line("44051401359"), bounds).single().confidence)
+	}
+
+	@Test
+	fun `a PESEL that fails its check is proposed only next to the word PESEL`() {
+		val misread = TextMatchers.find(line("PESEL 44051401358"), bounds).single()
+		assertEquals(PESEL to "44051401358", misread.category to misread.text)
+		assertEquals(DetectionConfidence.MEDIUM, misread.confidence)
+		// A valid check digit on a day that does not exist, and eleven digits that are not a PESEL.
+		for (text in listOf("nr 90022912344", "zamówienie 44051401358", "440514013591", "4405140135")) {
+			assertTrue(found(text).none { it.first == PESEL }, "$text: ${found(text)}")
+		}
+	}
+
+	@Test
+	fun `dates are not phone numbers`() {
+		for (text in listOf(
+			"spotkanie 24.11.2026 o 12:30",
+			"termin 24/11/2026",
+			"data 2026-11-24",
+			"od 01.12.2026 do 15.12.2026",
+			"wyslano 24-11-2026",
+			"24.11.26 r.",
+			"November 24, 2026",
+		)) {
+			assertEquals(emptyList<Pair<SensitiveCategory, String>>(), found(text), text)
+		}
+		assertEquals(listOf(PHONE to "600 700 800"), found("24.11.2026 zadzwon 600 700 800"))
 	}
 
 	@Test
