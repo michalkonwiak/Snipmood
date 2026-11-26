@@ -170,6 +170,14 @@ class DesignGalleryTest {
 		capture("HomeContactLight")
 	}
 
+	/** A common phone, where the picture does not fit next to the card. The card sits above the main button. */
+	@Test
+	@Config(qualifiers = "pl-w393dp-h851dp-xxhdpi")
+	fun homeWithACloseContactOnACommonPhone() {
+		show(appearance = Appearance.LIGHT, contact = ContactState.Ready(closePerson))
+		capture("HomeContactPhoneLight")
+	}
+
 	@Test
 	fun homeWithACloseContactDark() {
 		show(contact = ContactState.Ready(closePerson))

@@ -1698,6 +1698,24 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - References: [docs/performance.md](docs/performance.md#apk-size)
 - Evidence: `:app:checkReleaseDownloadSize` (`buildSrc/DownloadSizeTask.kt`) runs bundletool 1.18.3 with the SDK's aapt2 on the release bundle. Maximum download per ABI: arm64-v8a 27.7 MB, armeabi-v7a 26.4 MB, x86 30.1 MB, x86_64 30.4 MB, all under 40 MB. With the budget set to 20 MB it failed and named all four ABIs, and it passes again at 40 MB. The universal APK is 167 MB and is for testing only. bundletool's own dependencies were added to `gradle/verification-metadata.xml` with `--write-verification-metadata sha256` (82 lines, additions only), trusting the hashes on first download from Google Maven and Maven Central. CI runs the task. `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `license-report --check` 0 problems (bundletool is not on the app's classpath).
 
+### SNIP-M12-011: Home without an empty half or a cut picture
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M11-004
+- Objective: Lay out Home well on common phones once a close person is saved.
+- Value: On a 393 by 851 dp phone the lower half of Home was empty, and on slightly taller windows the picture was cut through a bubble.
+- Scope: The Home layout.
+- Out of scope: A smaller version of the picture.
+- Modules: `app`
+- Guidance: Keep the actions near the main button. Show the picture whole or not at all.
+- Acceptance criteria: No empty lower half and no cut picture at 393 by 851 dp, with or without a close person.
+- Tests: A golden at 393 by 851 dp, the existing Home goldens, and the device suite.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [docs/ux-flows.md](docs/ux-flows.md#screens)
+- Evidence: When the picture does not fit, the Home column fills the height with `SpaceBetween`: the title and hint stay at the top, and the close person sits just above the main button. The picture is placed by `WholeOrNothing`, which measures it without a height limit and places it only when all of it fits, so it is never cut. The new golden `HomeContactPhoneLight` (393 by 851 dp) found the cut picture, which the 891 dp goldens did not show. The other Home goldens differ only in a few anti-aliased pixels. On `snip36` Home now shows the card over the main button in English and Polish, and the README images `home.png` and `home-pl.png` were taken again. Local verification: `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` in portrait 58 tests, 0 failures. Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002.
@@ -1760,6 +1778,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 4 | 0 | 2 | 0 |
-| M12 | 10 | 10 | 0 | 0 | 0 |
+| M12 | 11 | 11 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView` fails in landscape at 2340 by 1080 (SNIP-M6-001). SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: the test of SNIP-M12-002.
