@@ -66,7 +66,7 @@ class SmartHideFlowTest {
 			click("Smart Hide")
 			compose.waitUntil(20_000) { compose.onAllNodesWithTextCount("Email") == 1 }
 			compose.onNodeWithText("1 of 3", substring = true).assertIsDisplayed()
-			compose.onNodeWithText("Checked 12 of 13 kinds of details").performScrollTo().assertIsDisplayed()
+			compose.onNodeWithText("Checked 13 of 14 kinds of details").performScrollTo().assertIsDisplayed()
 			compose.onNodeWithText("Reject").performScrollTo().performClick()
 			compose.onNodeWithText("1 of 2", substring = true).assertIsDisplayed()
 			// A slip is taken back, and the same suggestion is asked again: after a skip, and after a cover.

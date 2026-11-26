@@ -84,6 +84,7 @@
 	<string name="smart_hide_code">One-time code</string>
 	<string name="smart_hide_account">Account number</string>
 	<string name="smart_hide_card">Card number</string>
+	<string name="smart_hide_pesel">PESEL number</string>
 	<string name="smart_hide_email">Email</string>
 	<string name="smart_hide_phone">Phone number</string>
 	<string name="smart_hide_url">Link</string>

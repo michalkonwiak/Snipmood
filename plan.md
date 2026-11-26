@@ -1572,6 +1572,24 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - References: [ADR-0011](docs/adr/0011-no-drawn-conversations.md)
 - Evidence: Templates, backgrounds, captions, sliders, and the dock are gone. One panel holds Smart Hide, colors, delete, crop, and rotate. The export is the screenshot at its own resolution, unscaled, with a strip under it. The label claims hidden parts only when there is a cover or a crop. Document version 2 drops the look of version 1 documents and keeps covers, crop, and rotation. Goldens reviewed on a sample. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, tools pytest 33 passed, mypy and ruff clean, `connectedDebugAndroidTest` on `snip36` 49 tests, 0 failures. Three tests of removed features are gone and one is new. `measure_export.sh` on `snip36`: a 5000 by 5000 export took 3.9 s with an RSS high-water of 480 MB, see [performance](docs/performance.md#memory-budget). Not run on a physical phone.
 
+### SNIP-M12-004: PESEL numbers and dates in Smart Hide
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M11-003
+- Objective: Propose covers for PESEL numbers, and stop proposing dates as phone numbers.
+- Value: A PESEL is what an older person is most often asked for, and a date shown as a phone number teaches people to skip suggestions.
+- Scope: A `PESEL` category with its check digit and birth date. Dates dropped from phone readings.
+- Out of scope: Home addresses, names, passwords with letters, and the face and avatar found twice.
+- Modules: `core`, `detect`, `app`
+- Guidance: Deterministic rules, as in SNIP-M11-003. Improves an existing feature, so ADR-0011 decision 5 does not hold it back.
+- Acceptance criteria: Valid synthetic PESEL numbers match. A wrong check digit matches only next to the word PESEL. A day that does not exist does not match. Dates in common Polish, US, and ISO forms are not phone numbers, and a phone next to a date still is.
+- Tests: `TextMatchersTest`.
+- Security and privacy: Synthetic numbers only. Matched text stays in memory.
+- Done when: project DoD.
+- References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
+- Evidence: `MoneyMatchers` finds 11 digits with a valid PESEL check digit and an existing birth date as `PESEL`, `HIGH`, and 11 digits that fail within 25 characters after the word PESEL as `MEDIUM`. `TextMatchers` drops a phone reading that touches a day, month, and year with dots, slashes, or dashes, in either order, or an ISO date. `TextMatchersTest` has valid PESEL numbers in Polish and English text, a misread one next to the word, a valid check digit on 29 February 1990, an order number, 10 and 12 digits, seven date forms, and a phone next to a date. All are synthetic and written by the author of the rules, so accuracy on real screenshots is unknown. Smart Hide now checks 14 kinds, which changed the review goldens and the counts in three tests. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 56 tests, 1 failure: the `RealTouchEditorTest` case that also fails on `main` (SNIP-M11-004). Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1630,6 +1648,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 4 | 0 | 2 | 0 |
-| M12 | 3 | 3 | 0 | 0 | 0 |
+| M12 | 4 | 4 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M6-003. The failing `RealTouchEditorTest` case on `snip36` needs a look. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.
