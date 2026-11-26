@@ -21,6 +21,8 @@ onnxruntime = "1.32.0"
 zxing = "3.5.4"
 
 [libraries]
+# Build tooling only: measures the download size of the release bundle. Never packaged in the app.
+bundletool = { module = "com.android.tools.build:bundletool", version = "1.18.3" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }

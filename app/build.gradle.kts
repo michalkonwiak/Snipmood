@@ -111,6 +111,14 @@ dependencies {
 	debugImplementation(libs.compose.ui.test.manifest)
 }
 
+val bundletoolClasspath: Configuration = configurations.create("bundletool") {
+	isCanBeConsumed = false
+}
+
+dependencies {
+	"bundletool"(libs.bundletool)
+}
+
 val fetchTestFixtures = tasks.register<FetchModelsTask>("fetchTestFixtures") {
 	description = "Downloads the synthetic instrumented-test fixtures in src/androidTest/fixtures.lock and verifies their SHA-256."
 	lockFile.set(layout.projectDirectory.file("src/androidTest/fixtures.lock"))
@@ -124,6 +132,16 @@ androidComponents {
 		// The license texts and the list that license-report writes, shown under Settings, Licenses and legal.
 		variant.sources.assets?.addStaticSourceDirectory(rootProject.layout.projectDirectory.dir("licenses").asFile.path)
 		val variantName = variant.name.replaceFirstChar { it.uppercase() }
+		if (variant.buildType == "release") {
+			tasks.register<DownloadSizeTask>("check${variantName}DownloadSize") {
+				description = "Builds the release bundle and fails when one phone's download is over the budget in docs/performance.md."
+				bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
+				bundletool.from(bundletoolClasspath)
+				aapt2.set(androidComponents.sdkComponents.aapt2.flatMap { it.executable })
+				budgetBytes.set(40_000_000L)
+				report.set(layout.buildDirectory.file("reports/download-size-${variant.name}.csv"))
+			}
+		}
 		tasks.register<CheckManifestTask>("verify${variantName}Manifest") {
 			description = "Checks permissions, exported components, debuggable, and backup rules in the merged manifest."
 			mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
