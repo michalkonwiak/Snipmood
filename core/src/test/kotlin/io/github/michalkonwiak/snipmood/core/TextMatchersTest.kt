@@ -1,6 +1,7 @@
 package io.github.michalkonwiak.snipmood.core
 
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.ACCOUNT_NUMBER
+import io.github.michalkonwiak.snipmood.core.SensitiveCategory.ADDRESS
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.CARD_NUMBER
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.EMAIL
 import io.github.michalkonwiak.snipmood.core.SensitiveCategory.HANDLE
@@ -126,6 +127,41 @@ class TextMatchersTest {
 		// A valid check digit on a day that does not exist, and eleven digits that are not a PESEL.
 		for (text in listOf("nr 90022912344", "zamówienie 44051401358", "440514013591", "4405140135")) {
 			assertTrue(found(text).none { it.first == PESEL }, "$text: ${found(text)}")
+		}
+	}
+
+	@Test
+	fun `street addresses and postal codes with a town`() {
+		val corpus = mapOf(
+			"mieszkam na ul. Kwiatowej 12/3, wpadnij" to listOf(ADDRESS to "ul. Kwiatowej 12/3"),
+			"Adres: ul. Jana Pawła II 7 m. 12" to listOf(ADDRESS to "ul. Jana Pawła II 7 m. 12"),
+			"al. 3 Maja 5a" to listOf(ADDRESS to "al. 3 Maja 5a"),
+			"os. Piastów 14" to listOf(ADDRESS to "os. Piastów 14"),
+			"Plac Wolności 2" to listOf(ADDRESS to "Plac Wolności 2"),
+			"00-950 Warszawa" to listOf(ADDRESS to "00-950 Warszawa"),
+			"ul. Długa 5, 31-001 Kraków" to listOf(ADDRESS to "ul. Długa 5", ADDRESS to "31-001 Kraków"),
+			"I live at 221B Baker Street now" to listOf(ADDRESS to "221B Baker Street"),
+			"send it to 12 Oak Rd." to listOf(ADDRESS to "12 Oak Rd"),
+		)
+		for ((text, expected) in corpus) assertEquals(expected, found(text), text)
+		assertEquals(DetectionConfidence.HIGH, TextMatchers.find(line("ul. Kwiatowa 12"), bounds).single().confidence)
+		assertEquals(DetectionConfidence.MEDIUM, TextMatchers.find(line("00-950 Warszawa"), bounds).single().confidence)
+	}
+
+	@Test
+	fun `streets without a number and ordinary words are not addresses`() {
+		for (text in listOf(
+			"idę na ulicę po zakupy",
+			"spotkajmy się na placu zabaw o 12",
+			"ul. Kwiatowa jest zamknięta",
+			"pl. 5",
+			"kupiłam 12 jajek",
+			"2 Big Macs",
+			"the 3 Little Pigs",
+			"wynik 12-345 dla nas",
+			"Allegro 12 zł",
+		)) {
+			assertTrue(found(text).none { it.first == ADDRESS }, "$text: ${found(text)}")
 		}
 	}
 

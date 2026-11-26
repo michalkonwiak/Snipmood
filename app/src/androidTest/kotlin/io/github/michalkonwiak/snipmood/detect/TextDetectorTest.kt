@@ -86,6 +86,17 @@ class TextDetectorTest {
 	}
 
 	@Test
+	fun findsAPeselAnAddressAndNoPhoneInADate() {
+		val (bitmap, inks) = screenshot(listOf("PESEL 44051401359", "ul. Kwiatowa 12/3", "Termin 24.11.2026"))
+		val run = SmartHide(20_000).use { it.run(bitmap, listOf(TextDetector(context, listOf("PL")))) } as DetectionRun.Completed
+		val pesel = run.findings.single { it.category == SensitiveCategory.PESEL }.rect
+		val address = run.findings.single { it.category == SensitiveCategory.ADDRESS }.rect
+		assertTrue("$pesel must reach ${inks[0]}", pesel.right >= inks[0].right && pesel.top <= inks[0].top && pesel.bottom >= inks[0].bottom)
+		assertTrue("$address must contain ${inks[1]}", address.left <= inks[1].left && address.right >= inks[1].right && address.top <= inks[1].top && address.bottom >= inks[1].bottom)
+		assertTrue("date read as a phone: ${run.findings}", run.findings.none { it.category == SensitiveCategory.PHONE })
+	}
+
+	@Test
 	fun ordinaryPolishTextHasNoFindingsButCountsAsEvaluated() {
 		val (bitmap, _) = screenshot(listOf("Zażółć gęślą jaźń", "Świetnie, do jutra"))
 		val run = SmartHide(20_000).use { it.run(bitmap, listOf(TextDetector(context, listOf("PL")))) }
