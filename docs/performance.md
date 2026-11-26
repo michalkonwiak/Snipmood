@@ -21,7 +21,7 @@ Reference device: not chosen yet.
 | Peak memory during export, 1080 by 2400 source | Under 200 MB PSS | MVP | `dumpsys meminfo` sampled during export, Perfetto memory counters |
 | Peak memory during export, source at `MAX_SOURCE_PIXELS` | Under 400 MB PSS | MVP | Same |
 | APK size without detection | Under 12 MB download size for one ABI split | MVP | `bundletool get-size total` |
-| APK size with bundled OCR | Under 40 MB download size | M5 | Same |
+| APK size with bundled OCR | Under 40 MB download size | M5 | Same, enforced by `:app:checkReleaseDownloadSize` |
 | OCR plus matchers, 1080 by 2400 screenshot | Under 1.5 s | M5 | Trace section `detect.total` on device |
 | Battery | No background work. No wake locks. | MVP | Static check: no `WorkManager`, `AlarmManager`, or wake lock use |
 
@@ -68,3 +68,16 @@ After SNIP-M12-003, measured 2026-11-25 the same way: a 1080 by 2400 export took
 ## APK size
 
 Track the size with `bundletool get-size total` on every release build in CI and record it as a CI artifact. A bundled OCR model is the largest expected addition. Its size counts toward the M5 target before the model is chosen.
+
+`./gradlew :app:checkReleaseDownloadSize` builds the release bundle, runs `bundletool build-apks` and `get-size total --dimensions=ABI`, writes `app/build/reports/download-size-release.csv`, and fails when any ABI is over 40 MB. CI runs it. The app ships to Google Play as an App Bundle, so each phone gets only its own ABI. The universal APK from `assembleRelease` holds all four and is about 167 MB. It is for testing only, never for release.
+
+Measured 2026-11-26 with bundletool 1.18.3, release bundle, maximum download size per ABI:
+
+| ABI | Download |
+|---|---|
+| arm64-v8a | 27.7 MB |
+| armeabi-v7a | 26.4 MB |
+| x86 | 30.1 MB |
+| x86_64 | 30.4 MB |
+
+ONNX Runtime is the largest part: 36 MB uncompressed for arm64. The three models add 13 MB. A reduced ONNX Runtime build with only the operators the models use could cut the runtime, and is not attempted yet.

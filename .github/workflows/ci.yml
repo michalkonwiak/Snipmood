@@ -32,6 +32,8 @@ jobs:
       - name: Check
         run: ./gradlew check assembleRelease verifyRoborazziDebug ${{ github.event_name == 'schedule' && '-Psnipmood.seed=random' || '' }}
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Download size
+        run: ./gradlew :app:checkReleaseDownloadSize
       - name: License report
         run: uv run --locked --project tools license-report --check
       - name: Upload reports on failure

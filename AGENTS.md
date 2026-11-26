@@ -44,6 +44,7 @@ The build needs JDK 21 and an Android SDK with platform `android-37.1`. Set `JAV
 ./gradlew :core:test           # domain unit tests
 ./gradlew check                # unit tests, lint, raw-logging scan, manifest checks
 ./gradlew verifyRoborazziDebug # compare screenshots with goldens
+./gradlew :app:checkReleaseDownloadSize  # what one phone downloads from Google Play, against the budget
 ./gradlew :app:api36DebugAndroidTest  # instrumented tests on a managed emulator
 uv run --project tools check-docs                 # docs and plan consistency
 uv run --project tools license-report --check     # every bundled license is allowed and listed
