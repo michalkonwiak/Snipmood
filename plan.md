@@ -183,7 +183,7 @@ A task is `DONE` only when all of these hold:
 
 ### SNIP-M0-007: Open-source repository files
 
-- Status: TODO
+- Status: DONE
 - Priority: P1
 - Depends on: SNIP-M0-001
 - Objective: Add the contribution, conduct, security, and notice files and the GitHub templates.
@@ -197,7 +197,7 @@ A task is `DONE` only when all of these hold:
 - Security and privacy: Implements threat 18.
 - Done when: project DoD.
 - References: [docs/open-source.md](docs/open-source.md)
-- Evidence: pending
+- Evidence: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1 from contributor-covenant.org, with the contact set to a private GitHub advisory instead of an email address), `SECURITY.md` (private advisories, 7-day acknowledgement, scope), a bug report and an idea form that require ticking that no real screenshot or personal data is attached, and a PR template with the privacy and dependency checklists. Instead of a Gradle license plugin, which would itself be a new dependency, `tools` gained `license-report`: it reads the release runtime classpath and each POM, following parents, and generates `THIRD_PARTY_NOTICES.md` and `licenses/third-party.tsv`. Allowed: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, OFL-1.1. `--check` fails on another license, a missing license text, or a stale file, and CI runs it. Result: 107 libraries (106 Apache-2.0, 1 MIT), 3 models, 2 fonts, 0 problems. MIT parts ship their own notices: ONNX Runtime's `LICENSE` and `ThirdPartyNotices.txt` from its 1.32.0 PyPI wheel, because its GitHub repository no longer answers at the old address, and YuNet's license from its pinned Hugging Face revision. Tools: pytest 43 passed, mypy and ruff clean. `check-docs` 0 problems.
 
 ### SNIP-M0-008: Python tools project and docs checker
 
@@ -1691,7 +1691,7 @@ Derived from task statuses above. Update it whenever a status changes.
 
 | Milestone | Tasks | DONE | IN_PROGRESS | BLOCKED | TODO |
 |---|---|---|---|---|---|
-| M0 | 9 | 8 | 0 | 0 | 1 |
+| M0 | 9 | 9 | 0 | 0 | 0 |
 | M1 | 7 | 7 | 0 | 0 | 0 |
 | M2 | 7 | 7 | 0 | 0 | 0 |
 | M3 | 5 | 4 | 0 | 1 | 0 |
@@ -1705,4 +1705,4 @@ Derived from task statuses above. Update it whenever a status changes.
 | M11 | 6 | 4 | 0 | 2 | 0 |
 | M12 | 7 | 7 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView` fails in landscape at 2340 by 1080 (SNIP-M6-001). SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: the test of SNIP-M12-002. SNIP-M0-007 is ready now.
+Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView` fails in landscape at 2340 by 1080 (SNIP-M6-001). SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: the test of SNIP-M12-002.

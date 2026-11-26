@@ -31,6 +31,9 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" > /dev/null
       - name: Check
         run: ./gradlew check assembleRelease verifyRoborazziDebug ${{ github.event_name == 'schedule' && '-Psnipmood.seed=random' || '' }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: License report
+        run: uv run --locked --project tools license-report --check
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
