@@ -25,7 +25,7 @@ How can each item be closed by a decision in the product instead of a legal opin
 | Item | Decision |
 |---|---|
 | 1. Controller roles | The maintainers receive no data. The app has no network, accounts, analytics, or crash reports. The bug template asks for no screenshots, and reports with personal data are deleted. No real-world dataset is collected. |
-| 2. Age of digital consent | No user research with people under 18. The workshop test collects no personal data. The store audience is 15 and older, and the app processes no data, so no consent is asked. |
+| 2. Age of digital consent | No user research with people under 18. The workshop test collects no personal data. The store audience is 18 and older, and the app processes no data, so no consent is asked. |
 | 3. Privacy policy and Data safety | A short policy that says what the app does: nothing is collected or sent. Data safety: no data collected, no data shared. Both are checked against the release manifest and the dependency list. |
 | 4. Claims | Listing and app copy make only the five tested claims and never the forbidden ones. The first run says that hiding a name does not make sharing lawful. |
 | 5. Trademarks | No platform names in the listing or its screenshots. Screenshots use made-up chats. |

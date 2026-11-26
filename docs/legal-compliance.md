@@ -28,7 +28,7 @@ Each statement carries one label:
 | Fact | The app collects no data, so it asks for no age and needs no consent to process data in the app. |
 | Obligation (verify) | Under Article 8 GDPR, member states set the age of digital consent between 13 and 16. The value for Poland must be confirmed. It matters for user research and dataset donation, not for in-app use. |
 | Policy | User research with people under 18 requires a parent or guardian's written consent and the participant's own agreement. No screenshots from under-18 participants enter any dataset. |
-| Obligation (verify) | Google Play's Families policy and target-audience settings apply if the store listing targets under-13 users. The project targets 15 and older. The target audience setting in Play Console must reflect that. |
+| Obligation (verify) | Google Play's Families policy and target-audience settings apply if the store listing targets under-13 users. The project targets 18 and older, so no question about minors arises. The target audience setting in Play Console must reflect that. |
 
 ## Rights of the people in the screenshot
 
