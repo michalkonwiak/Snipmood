@@ -1644,6 +1644,24 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
 - Evidence: `core/PasswordMatchers.kt` finds the word after `hasło`, `password`, `passcode`, `pwd`, `kod`, `code`, or `PIN` when it has letters, as `PASSWORD`. With digits or symbols it is `HIGH` after `:`, `=`, `to`, `is`, `jest`, or `wynosi`, and `MEDIUM` otherwise. A plain word is `MEDIUM` and only after `:` or `=`. `TextMatchersTest` has six examples and ten sentences about passwords and codes that must not match, all synthetic and written by the author of the rules. `TextDetectorTest` reads `Hasło: Kot2026!` with the real OCR on `snip36` and covers the word. Smart Hide now checks 16 kinds, which changed the review goldens and the counts in three tests. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 58 tests, 1 failure: the `RealTouchEditorTest` case that also fails on `main`. Not run on a physical phone.
 
+### SNIP-M12-008: Licenses and legal screen
+
+- Status: DONE
+- Priority: P0
+- Depends on: SNIP-M0-007
+- Objective: Show the app's license, the absence of warranty, and every third-party notice inside the app.
+- Value: Apache-2.0 and MIT require their notices to travel with the app, and [ADR-0013](docs/adr/0013-release-without-legal-review.md) relies on the warranty disclaimer being visible.
+- Scope: A screen under Settings, About, fed by `licenses/` and the list `license-report` writes.
+- Out of scope: Opening links from the screen. The app has no network.
+- Modules: `app`
+- Guidance: One source for the list, so the screen and `THIRD_PARTY_NOTICES.md` cannot disagree.
+- Acceptance criteria: Every part in the list opens its license text. The text claims nothing beyond the five tested claims.
+- Tests: `LegalNoticesTest`, goldens.
+- Security and privacy: Reads bundled assets only.
+- Done when: project DoD.
+- References: [ADR-0013](docs/adr/0013-release-without-legal-review.md), [docs/ux-flows.md](docs/ux-flows.md#screens)
+- Evidence: Settings, About, has Licenses and legal. The screen says the app is Apache-2.0 and provided without warranty (sections 7 and 8), that it has no internet access and collects and sends nothing, and that covering a name does not always make sharing lawful. It lists the 112 parts from `licenses/third-party.tsv`, and each opens its text. The build adds `licenses/` to the app's assets, so the screen and `THIRD_PARTY_NOTICES.md` share one source. The release APK holds all seven files (`unzip -l`). Long texts are joined into paragraphs and laid out lazily, because the ONNX Runtime notices are 335 KB. `LegalNoticesTest` checks that every listed part has its text in the assets and that the Apache text has sections 7 and 8. Goldens `LegalLight` and `LegalLicenseLight` are new, and the Settings goldens changed by the new row. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `license-report --check` 0 problems, `connectedDebugAndroidTest` on `snip36` in portrait 58 tests, 0 failures. Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002.
@@ -1703,6 +1721,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 4 | 0 | 2 | 0 |
-| M12 | 7 | 7 | 0 | 0 | 0 |
+| M12 | 8 | 8 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView` fails in landscape at 2340 by 1080 (SNIP-M6-001). SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: the test of SNIP-M12-002.

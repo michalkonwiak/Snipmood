@@ -37,6 +37,7 @@ data class SettingsActions(
 	val open: () -> Unit = {},
 	val close: () -> Unit = {},
 	val setLanguage: (AppLanguage) -> Unit = {},
+	val openLegal: () -> Unit = {},
 	val hiddenInRecents: Boolean = true,
 	val setHiddenInRecents: (Boolean) -> Unit = {},
 )
@@ -73,7 +74,10 @@ internal fun SettingsScreen(
 				Group { ListRow(Icons.Person, stringResource(R.string.identity_title), onIdentity, detail = stringResource(R.string.identity_detail)) }
 			}
 			Section(stringResource(R.string.about)) {
-				Group { ListRow(Icons.Info, stringResource(R.string.how_it_works), onIntro, detail = stringResource(R.string.how_it_works_detail)) }
+				Group {
+					ListRow(Icons.Info, stringResource(R.string.how_it_works), onIntro, detail = stringResource(R.string.how_it_works_detail))
+					ListRow(Icons.File, stringResource(R.string.legal_title), settings.openLegal, detail = stringResource(R.string.legal_detail))
+				}
 			}
 			Text(
 				stringResource(R.string.version, versionName()),

@@ -85,11 +85,14 @@ class MainActivity : ComponentActivity() {
 					askToCallBack = { handoff(Handoff.ASK_TO_CALL_BACK, callBackIntent(it.phone, getString(R.string.help_call_back_text))) },
 					form = viewModel.contactForm,
 				),
+				legalVisible = viewModel.legalVisible.collectAsStateWithLifecycle().value,
+				onCloseLegal = viewModel::closeLegal,
 				settingsVisible = settingsVisible,
 				settings = SettingsActions(
 					language = language,
 					open = viewModel::showSettings,
 					close = viewModel::closeSettings,
+					openLegal = viewModel::showLegal,
 					setLanguage = { Languages.set(this, it) },
 					hiddenInRecents = viewModel.hiddenInRecents.collectAsStateWithLifecycle().value,
 					setHiddenInRecents = { hidden ->

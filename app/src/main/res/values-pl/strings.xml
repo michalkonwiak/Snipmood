@@ -248,4 +248,11 @@
 	<string name="help_call_back_text">Zadzwoń do mnie, proszę, kiedy możesz. Chcę Cię o coś zapytać.</string>
 	<string name="help_no_dialer">Ten telefon nie ma aplikacji do dzwonienia.</string>
 	<string name="help_no_messages">Ten telefon nie ma aplikacji do wiadomości SMS.</string>
+	<string name="legal_title">Licencje i informacje prawne</string>
+	<string name="legal_detail">Licencja, brak gwarancji i części, z których korzysta Snipmood</string>
+	<string name="legal_intro">Snipmood jest darmowy i ma otwarty kod na licencji Apache 2.0. Jest udostępniany w takim stanie, w jakim jest, bez żadnej gwarancji, zgodnie z punktami 7 i 8 licencji.</string>
+	<string name="legal_privacy">Snipmood nie ma dostępu do internetu. Niczego nie zbiera ani nie wysyła. Obraz opuszcza telefon tylko wtedy, gdy sam udostępnisz lub zapiszesz eksport.</string>
+	<string name="legal_sharing">Zakrycie imienia nie zawsze sprawia, że rozmowę wolno udostępnić. Osoby z rozmowy mogą musieć się na to zgodzić, a o tym, co udostępniasz, decydujesz Ty.</string>
+	<string name="legal_app_license">Licencja Snipmood</string>
+	<string name="legal_parts">Biblioteki, modele i czcionki w Snipmood</string>
 </resources>
