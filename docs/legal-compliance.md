@@ -1,6 +1,6 @@
 # Legal and compliance
 
-This document lists the legal questions Snipmood raises and how the project handles them today. It is an engineering summary, not legal advice. Every item marked **needs legal review** must be checked by a qualified Polish or EU lawyer before commercial distribution or a public Google Play release.
+This document lists the legal questions Snipmood raises and how the project handles them. It is an engineering summary, not legal advice. The owner decided to release without a lawyer, and [ADR-0013](adr/0013-release-without-legal-review.md) closes each open question with a product decision. Items still labeled for legal review are closed there, and they open again if the app starts to collect data, earn money, or target children.
 
 Each statement carries one label:
 
@@ -82,9 +82,18 @@ The five claims in [privacy-security.md](privacy-security.md#security-claims), e
 
 ## Items for a lawyer before public release
 
+These were the questions for SNIP-M6-005. Each one is now closed by a decision in [ADR-0013](adr/0013-release-without-legal-review.md#decision).
+
 1. Controller and processor roles, if any, for local processing, the issue tracker, and datasets.
 2. Polish age of digital consent and its effect on user research.
 3. Wording of the privacy policy and Play Data safety answers.
 4. Wording of the first-run text and store listing with respect to personal rights and consumer protection.
 5. Trademark use in the store listing.
 6. License compatibility of the final dependency and model set.
+
+## The close person
+
+| Label | Statement |
+|---|---|
+| Fact | The user types one name and number. They are encrypted on the device, excluded from backups, and never sent by the app. |
+| Policy | The app does not call or send anything itself. It opens the dialer or the messaging app with the number filled in, and the user acts there. The text of the request is fixed and holds no data. |

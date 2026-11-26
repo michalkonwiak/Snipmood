@@ -173,6 +173,7 @@ Edits are stored as a list of commands in source-image coordinates. The preview 
 | [0006](docs/adr/0006-my-identity-storage.md) | Storage for My Identity rules |
 | [0011](docs/adr/0011-no-drawn-conversations.md) | Snipmood does not draw conversations |
 | [0012](docs/adr/0012-close-person-before-the-test.md) | The close person is built before the workshop test |
+| [0013](docs/adr/0013-release-without-legal-review.md) | Release without a legal review |
 
 ## Project status
 
@@ -181,11 +182,11 @@ Snipmood is in active development before its first public release. The editor, c
 [plan.md](plan.md) is the single source of truth for status. Each task lists its scope, acceptance criteria, and the evidence that it is done. Coming next:
 
 - A test, with older people and the people who teach them, of whether the app is needed. New features wait for its result.
-- A device matrix run, performance benchmarks, an accessibility audit, a usability test, and a legal review before the public beta.
+- A device matrix run, performance benchmarks, an accessibility audit, and a usability test before the public beta. There is no legal review: [ADR-0013](docs/adr/0013-release-without-legal-review.md) closes each legal question with a product decision.
 
 ## Contributing
 
-The license is not chosen yet ([SNIP-M0-001](plan.md#snip-m0-001-owner-decisions-for-license-and-application-id)). Until a `LICENSE` file exists, the code is "all rights reserved", and pull requests cannot be accepted. Issues and ideas are welcome.
+Snipmood is licensed under the [Apache License 2.0](LICENSE). It is provided "as is", without warranty of any kind, as sections 7 and 8 of the license say.
 
 When the project opens for contributions, it will follow these rules:
 
