@@ -225,4 +225,24 @@
 	<string name="privacy">Prywatność</string>
 	<string name="hide_in_recents">Ukryj w ostatnich aplikacjach</string>
 	<string name="hide_in_recents_detail">Blokuje też zrzuty i udostępnianie ekranu w Snipmood.</string>
+	<string name="help">Pomoc</string>
+	<string name="contact_title">Bliska osoba</string>
+	<string name="contact_detail">Ktoś, do kogo zadzwonisz, gdy coś budzi wątpliwości</string>
+	<string name="contact_add">Dodaj bliską osobę</string>
+	<string name="contact_description">Ktoś zaufany, do kogo zadzwonisz, zanim zapłacisz, podasz kod albo zainstalujesz aplikację, bo ktoś poprosił o to w wiadomości lub rozmowie. Imię i numer zostają na tym telefonie.</string>
+	<string name="contact_name">Imię</string>
+	<string name="contact_name_invalid">Wpisz imię, najwyżej 40 znaków.</string>
+	<string name="contact_number">Numer telefonu</string>
+	<string name="contact_number_hint">Wpisz numer, który znasz od dawna, a nie numer z rozmowy lub wiadomości.</string>
+	<string name="contact_number_invalid">Wpisz numer telefonu, od 3 do 15 cyfr.</string>
+	<string name="contact_save">Zapisz</string>
+	<string name="contact_remove">Usuń bliską osobę</string>
+	<string name="contact_unavailable">Nie udało się otworzyć bliskiej osoby.</string>
+	<string name="contact_save_failed">Nie udało się zapisać. Nic się nie zmieniło.</string>
+	<string name="help_title">Nie masz pewności co do wiadomości lub telefonu? Zapytaj, zanim zapłacisz lub podasz kod.</string>
+	<string name="help_call">Zadzwoń</string>
+	<string name="help_ask_to_call_back">Poproś o telefon</string>
+	<string name="help_call_back_text">Zadzwoń do mnie, proszę, kiedy możesz. Chcę Cię o coś zapytać.</string>
+	<string name="help_no_dialer">Ten telefon nie ma aplikacji do dzwonienia.</string>
+	<string name="help_no_messages">Ten telefon nie ma aplikacji do wiadomości SMS.</string>
 </resources>

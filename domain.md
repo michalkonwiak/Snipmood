@@ -352,6 +352,15 @@ Invariants.
 
 Rules are encrypted at rest in app-private, no-backup storage with an Android Keystore key. A handle is stored without its optional leading `@`. Matches are case-insensitive and use one OCR line at a time. The matcher returns source rectangles without rule text. Rules are never synced, exported, or logged. [ADR-0006](docs/adr/0006-my-identity-storage.md)
 
+### CloseContact (help)
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | `String` | Typed by the user, 1 to 40 characters, no line breaks. |
+| `phone` | `PhoneNumber` | Digits with an optional leading `+`, 3 to 15 digits. Spaces, dashes, dots, slashes, and brackets are accepted while typing and dropped. |
+
+There is at most one. It is typed by the user, never taken from a check result or the contacts. It is encrypted at rest like My Identity rules, under its own key, and never logged or exported. The app only opens the dialer (`ACTION_DIAL`) or a text message with fixed words (`ACTION_SENDTO`), and the user calls or sends from there. [ADR-0010](docs/adr/0010-asking-for-help.md), [ADR-0012](docs/adr/0012-close-person-before-the-test.md)
+
 ## Critical invariants
 
 Each invariant names where it is enforced and which test proves it. Test ids refer to [docs/testing-strategy.md](docs/testing-strategy.md).

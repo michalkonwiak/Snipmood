@@ -6,12 +6,13 @@ This document describes the screens, flows, and states. A sketch in this file is
 
 | Screen | Purpose |
 |---|---|
-| Home | Shows "Pick a screenshot" and, if one exists, "Continue editing". Settings icon. |
+| Home | Shows "Pick a screenshot" and, if one exists, "Continue editing". The close person with **Call** and **Ask them to call me**, or a row to add one. Settings icon. |
 | First run | An introduction of three scenes, then the four statements and "Get started". |
 | Editor | Image canvas with redaction tool, one panel of tools, export button. |
 | Export preview | Full-size render of the output, with Save and Share. |
 | Failure | Message, diagnostic code, one recovery action. |
-| Settings | Language (the phone's language, English, or Polski), appearance (the phone's setting, light, or dark), My Identity, "Hide in recent apps", licenses, version. Opened from the icon at the top of Home. The licenses screen is not built yet. |
+| Close person | Name and number of one person to call, typed by the user. Save and remove. |
+| Settings | Language (the phone's language, English, or Polski), appearance (the phone's setting, light, or dark), Close person, My Identity, "Hide in recent apps", licenses, version. Opened from the icon at the top of Home. The licenses screen is not built yet. |
 
 ## Primary flow
 
@@ -109,6 +110,10 @@ A category that failed is named next to the decision. One line counts the checke
 ## My Identity
 
 Open **My Identity** from Settings or from Smart Hide review. Add an exact phrase or handle, then edit or delete it from the list. Rules stay encrypted on the device. After changing a rule, start Smart Hide again to see suggestions from the new list. The review labels these suggestions **My Identity match**.
+
+## Close person
+
+Add a close person from Home or Settings: a name and a number the user has known for a long time. Home then shows the name, the number, **Call**, and **Ask them to call me**. **Call** opens the dialer with the number, and the user starts the call there. **Ask them to call me** opens the messaging app with the number and a fixed request to call back, and the user sends it there. If the phone has no such app, Home says so. The contact is never added from a check result.
 
 ## Visual hierarchy
 

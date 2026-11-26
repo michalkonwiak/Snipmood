@@ -2,6 +2,7 @@ package io.github.michalkonwiak.snipmood
 
 import io.github.michalkonwiak.snipmood.render.RenderExecutor
 import io.github.michalkonwiak.snipmood.export.labelText
+import io.github.michalkonwiak.snipmood.core.CloseContact
 import io.github.michalkonwiak.snipmood.core.planRender
 import io.github.michalkonwiak.snipmood.core.RenderTarget
 import android.graphics.Bitmap
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
@@ -40,6 +42,9 @@ import io.github.michalkonwiak.snipmood.core.SourceFormat
 import io.github.michalkonwiak.snipmood.core.SourceImage
 import io.github.michalkonwiak.snipmood.core.UserDecision
 import io.github.michalkonwiak.snipmood.editor.Previews
+import io.github.michalkonwiak.snipmood.help.ContactActions
+import io.github.michalkonwiak.snipmood.help.ContactForm
+import io.github.michalkonwiak.snipmood.help.ContactState
 import io.github.michalkonwiak.snipmood.identity.IdentityState
 import io.github.michalkonwiak.snipmood.settings.Appearance
 import io.github.michalkonwiak.snipmood.settings.AppLanguage
@@ -101,11 +106,17 @@ class DesignGalleryTest {
 		intro: Boolean = false,
 		settings: Boolean = false,
 		identity: IdentityState = IdentityState.Closed,
+		contact: ContactState = ContactState.Ready(null),
+		contactVisible: Boolean = false,
+		contactActions: ContactActions = ContactActions(),
 	) = compose.setContent {
 		SnipmoodApp(
 			intro, {}, {}, state, {}, {}, {}, {}, {},
 			appearance = appearance,
 			identity = identity,
+			contact = contact,
+			contactVisible = contactVisible,
+			contactActions = contactActions,
 			settingsVisible = settings,
 			settings = SettingsActions(language = AppLanguage.SYSTEM),
 		)
@@ -146,6 +157,45 @@ class DesignGalleryTest {
 	fun homeDark() {
 		show()
 		capture("HomeDark")
+	}
+
+	private val closePerson = requireNotNull(CloseContact.create("Helena Przykładowa", "+48 600 100 200"))
+
+	@Test
+	fun homeWithACloseContact() {
+		show(appearance = Appearance.LIGHT, contact = ContactState.Ready(closePerson))
+		capture("HomeContactLight")
+	}
+
+	@Test
+	fun homeWithACloseContactDark() {
+		show(contact = ContactState.Ready(closePerson))
+		capture("HomeContactDark")
+	}
+
+	@Test
+	fun aPhoneWithoutADialerSaysSo() {
+		show(contact = ContactState.Ready(closePerson), contactActions = ContactActions(call = { false }))
+		tap("Zadzwoń")
+		compose.onNodeWithText("Ten telefon nie ma aplikacji do dzwonienia.").assertExists()
+	}
+
+	@Test
+	fun closeContactForm() {
+		val form = ContactForm().apply { fill(closePerson) }
+		show(appearance = Appearance.LIGHT, contact = ContactState.Ready(closePerson), contactVisible = true, contactActions = ContactActions(form = form))
+		capture("ContactLight")
+	}
+
+	@Test
+	fun closeContactWithAWrongNumber() {
+		val form = ContactForm().apply {
+			name = "Helena"
+			number = "12"
+		}
+		show(contact = ContactState.Ready(null), contactVisible = true, contactActions = ContactActions(form = form))
+		tap("Zapisz")
+		capture("ContactInvalidDark")
 	}
 
 	@Test

@@ -1462,7 +1462,7 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 
 ### SNIP-M11-004: A close person to call or ask
 
-- Status: BLOCKED
+- Status: DONE
 - Priority: P0
 - Depends on: SNIP-M11-002
 - Objective: Let the person call someone they trust, or ask them to call, with one tap.
@@ -1476,7 +1476,7 @@ Help people who are pushed into a scam to pause and ask someone they trust, as d
 - Security and privacy: No user text in logs. Excluded from backup.
 - Done when: project DoD.
 - References: [ADR-0010](docs/adr/0010-asking-for-help.md), [ADR-0006](docs/adr/0006-my-identity-storage.md)
-- Evidence: Paused by the owner until SNIP-M12-002 has a result ([ADR-0011](docs/adr/0011-no-drawn-conversations.md)).
+- Evidence: Built before the workshop test at the owner's request ([ADR-0012](docs/adr/0012-close-person-before-the-test.md)). `CloseContact` and `PhoneNumber` in `core` accept what people type and reject letters, other digit scripts, and fewer than 3 or more than 15 digits. `SealedFile` holds the AES-GCM Keystore code that `IdentityRuleStore` had, with the same file format, and `CloseContactStore` uses it under its own key in `noBackupFilesDir`. Home shows the saved name and number with **Call** (`ACTION_DIAL`) and **Ask them to call me** (`ACTION_SENDTO`, `smsto:`, fixed text), or a row to add one. Settings has a Help section. A phone with no dialer or messaging app gets a notice. The form asks for a number known for a long time. No permission and no `<queries>` were added. Home moves the picture out of the way in short windows: it needs 720 dp of height with a saved contact and 560 dp with the add row. Tests: `CloseContactTest` (core), `CloseContactStoreTest` (encrypted, corrupt record kept, delete), `CloseContactFlowTest` (add with a wrong number first, relaunch, the two intents checked with Espresso Intents and no `ACTION_CALL` or `ACTION_SEND`, remove from Settings), and the gallery test of a phone with no dialer. New goldens `HomeContact{Light,Dark}`, `ContactLight`, `ContactInvalidDark`. Home and Settings goldens changed by the new row and section, reviewed on a sample. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 56 tests, 1 failure: `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView`, which fails the same way on `main` on this emulator, 3 runs of 3. With the density left at 560 by the device matrix, 3 editor tests fail, also on `main`. Not run on a physical phone, and not tried by any older person.
 
 ### SNIP-M11-005: Check a message
 
@@ -1574,7 +1574,7 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 
 ## Risks and blockers
 
-The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-004 to SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
+The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
 
 ## Decision log
 
@@ -1609,6 +1609,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
 | 2026-11-24 | Add M11: help people pause and ask someone they trust. Warning signs come after covering and calling, without a Senior mode at first. Non-negotiable 2 names the user-directed export as its only exception. | [ADR-0010](docs/adr/0010-asking-for-help.md) |
 | 2026-11-24 | Remove Rebuild, pause SNIP-M11-004 to SNIP-M11-006, and test a workshop kit before building more, at the owner's decision. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md) |
+| 2026-11-26 | Build the close person (SNIP-M11-004) before the workshop test, at the owner's request. The message check stays paused. | [ADR-0012](docs/adr/0012-close-person-before-the-test.md) |
 | 2026-11-25 | An export is the screenshot at its own resolution with a label under it. Templates, backgrounds, and captions are removed, and the design review of templates (SNIP-M3-005) will not be done. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md), SNIP-M12-003 |
 
 ## Progress summary
@@ -1628,7 +1629,7 @@ Derived from task statuses above. Update it whenever a status changes.
 | M8 | 4 | 3 | 0 | 1 | 0 |
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
-| M11 | 6 | 3 | 0 | 3 | 0 |
+| M11 | 6 | 4 | 0 | 2 | 0 |
 | M12 | 3 | 3 | 0 | 0 | 0 |
 
-Next executable task: SNIP-M6-003. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.
+Next executable task: SNIP-M6-003. The failing `RealTouchEditorTest` case on `snip36` needs a look. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.

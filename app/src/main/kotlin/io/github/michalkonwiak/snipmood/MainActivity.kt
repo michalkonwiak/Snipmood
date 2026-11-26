@@ -1,5 +1,6 @@
 package io.github.michalkonwiak.snipmood
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -23,6 +24,10 @@ import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.michalkonwiak.snipmood.editor.EditorActions
+import io.github.michalkonwiak.snipmood.help.ContactActions
+import io.github.michalkonwiak.snipmood.help.Handoff
+import io.github.michalkonwiak.snipmood.help.callBackIntent
+import io.github.michalkonwiak.snipmood.help.dialIntent
 import io.github.michalkonwiak.snipmood.identity.IdentityActions
 import io.github.michalkonwiak.snipmood.log.LogEvent
 import io.github.michalkonwiak.snipmood.log.SafeLog
@@ -67,6 +72,18 @@ class MainActivity : ComponentActivity() {
 					save = viewModel::saveIdentity,
 					delete = viewModel::deleteIdentity,
 					form = viewModel.identityForm,
+				),
+				contact = viewModel.contact.collectAsStateWithLifecycle().value,
+				contactVisible = viewModel.contactVisible.collectAsStateWithLifecycle().value,
+				contactActions = ContactActions(
+					open = viewModel::showContact,
+					close = viewModel::closeContact,
+					retry = viewModel::retryContact,
+					save = viewModel::saveContact,
+					remove = viewModel::removeContact,
+					call = { handoff(Handoff.CALL, dialIntent(it.phone)) },
+					askToCallBack = { handoff(Handoff.ASK_TO_CALL_BACK, callBackIntent(it.phone, getString(R.string.help_call_back_text))) },
+					form = viewModel.contactForm,
 				),
 				settingsVisible = settingsVisible,
 				settings = SettingsActions(
@@ -118,6 +135,16 @@ class MainActivity : ComponentActivity() {
 				),
 			)
 		}
+	}
+
+	/** Opens the other app, or reports that the phone has none. Nothing is called or sent from here. */
+	private fun handoff(handoff: Handoff, intent: Intent): Boolean = try {
+		startActivity(intent)
+		SafeLog.info(LogEvent.HANDOFF_OPENED, handoff.ordinal.toLong())
+		true
+	} catch (_: ActivityNotFoundException) {
+		SafeLog.warn(LogEvent.HANDOFF_FAILED, handoff.ordinal.toLong())
+		false
 	}
 
 	private fun hideInRecents(hidden: Boolean) {
