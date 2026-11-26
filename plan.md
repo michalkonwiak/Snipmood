@@ -1662,6 +1662,24 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - References: [ADR-0013](docs/adr/0013-release-without-legal-review.md), [docs/ux-flows.md](docs/ux-flows.md#screens)
 - Evidence: Settings, About, has Licenses and legal. The screen says the app is Apache-2.0 and provided without warranty (sections 7 and 8), that it has no internet access and collects and sends nothing, and that covering a name does not always make sharing lawful. It lists the 112 parts from `licenses/third-party.tsv`, and each opens its text. The build adds `licenses/` to the app's assets, so the screen and `THIRD_PARTY_NOTICES.md` share one source. The release APK holds all seven files (`unzip -l`). Long texts are joined into paragraphs and laid out lazily, because the ONNX Runtime notices are 335 KB. `LegalNoticesTest` checks that every listed part has its text in the assets and that the Apache text has sections 7 and 8. Goldens `LegalLight` and `LegalLicenseLight` are new, and the Settings goldens changed by the new row. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `license-report --check` 0 problems, `connectedDebugAndroidTest` on `snip36` in portrait 58 tests, 0 failures. Not run on a physical phone.
 
+### SNIP-M12-009: An app icon older people recognize
+
+- Status: DONE
+- Priority: P1
+- Depends on: none
+- Objective: Replace the abstract icon with one that shows what the app is for.
+- Value: The icon is how people find the app again, and the old one was a dark abstract mark.
+- Scope: The launcher icon with a monochrome layer, and the Google Play icon.
+- Out of scope: The wordmark inside the app.
+- Modules: `app`, docs
+- Guidance: Follow the [icon research](docs/research-and-sources.md#app-icon-for-older-users). No shield, lock, or phone handset.
+- Acceptance criteria: The icon reads at launcher size next to other apps, in light and themed modes, and stays inside the safe zone.
+- Tests: A look at the app drawer on `snip36`, and the Play icon file checked for size and format.
+- Security and privacy: none
+- Done when: project DoD.
+- References: [docs/research-and-sources.md](docs/research-and-sources.md#app-icon-for-older-users)
+- Evidence: Three options were shown to the owner, who chose a speech bubble with one line under a black cover, on yellow `#FFC629`. The research and its limits are in [research-and-sources.md](docs/research-and-sources.md#app-icon-for-older-users). The adaptive icon draws the bubble on the 108 grid scaled to 0.8, so it sits inside the safe circle and at the size of the icons around it. The monochrome layer has the outline and the cover. `docs/play/icon.svg` holds the same shapes on a full square, and `docs/play/icon-512.png` is 512 by 512, 32-bit sRGB, 9 KB, made with `rsvg-convert`. On `snip36` the app drawer shows the icon next to Google's apps at a matching size, and it differs from Messages by color and by the cover. The themed icon was checked as a render of the same paths, not in a launcher with themed icons on. Local verification: `./gradlew check assembleRelease verifyRoborazziDebug` exit 0 with no lint finding about icons, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` in portrait 58 tests, 0 failures. Not tried with older people yet. The workshop of SNIP-M12-002 can ask what the app does from the icon alone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002.
@@ -1699,6 +1717,7 @@ The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.
 | 2026-11-23 | Snipmood leads with protection, at the owner's request: for older people, children and parents, and anyone in a hurry. Examples and personas follow. | [docs/product.md](docs/product.md), SNIP-M10-006 |
 | 2026-11-24 | Add M11: help people pause and ask someone they trust. Warning signs come after covering and calling, without a Senior mode at first. Non-negotiable 2 names the user-directed export as its only exception. | [ADR-0010](docs/adr/0010-asking-for-help.md) |
 | 2026-11-24 | Remove Rebuild, pause SNIP-M11-004 to SNIP-M11-006, and test a workshop kit before building more, at the owner's decision. | [ADR-0011](docs/adr/0011-no-drawn-conversations.md) |
+| 2026-11-26 | The app icon is a message with one line covered, on yellow, chosen by the owner from three options after the icon research. | SNIP-M12-009 |
 | 2026-11-26 | The Play target audience is 18 and older instead of 15, so no question about minors arises. | [ADR-0013](docs/adr/0013-release-without-legal-review.md) |
 | 2026-11-26 | License Apache-2.0, application id kept. Release without a legal review: each item for a lawyer is closed by a product decision, and the owner declares non-trader status on Google Play. | [ADR-0013](docs/adr/0013-release-without-legal-review.md), SNIP-M0-001 |
 | 2026-11-26 | Build the close person (SNIP-M11-004) before the workshop test, at the owner's request. The message check stays paused. | [ADR-0012](docs/adr/0012-close-person-before-the-test.md) |
@@ -1722,6 +1741,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 4 | 0 | 2 | 0 |
-| M12 | 8 | 8 | 0 | 0 | 0 |
+| M12 | 9 | 9 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M6-003. Smart Hide still misses names and passwords without a cue word. `RealTouchEditorTest.aCoverHeldAgainstTheEdgeWhileZoomedInScrollsTheView` fails in landscape at 2340 by 1080 (SNIP-M6-001). SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: the test of SNIP-M12-002.
