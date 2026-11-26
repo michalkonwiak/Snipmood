@@ -1590,6 +1590,24 @@ Make Snipmood harder to misuse and learn whether it is needed before building mo
 - References: [domain.md](domain.md#text-matchers), [ADR-0005](docs/adr/0005-local-ai-strategy.md)
 - Evidence: `MoneyMatchers` finds 11 digits with a valid PESEL check digit and an existing birth date as `PESEL`, `HIGH`, and 11 digits that fail within 25 characters after the word PESEL as `MEDIUM`. `TextMatchers` drops a phone reading that touches a day, month, and year with dots, slashes, or dashes, in either order, or an ISO date. `TextMatchersTest` has valid PESEL numbers in Polish and English text, a misread one next to the word, a valid check digit on 29 February 1990, an order number, 10 and 12 digits, seven date forms, and a phone next to a date. All are synthetic and written by the author of the rules, so accuracy on real screenshots is unknown. Smart Hide now checks 14 kinds, which changed the review goldens and the counts in three tests. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 56 tests, 1 failure: the `RealTouchEditorTest` case that also fails on `main` (SNIP-M11-004). Not run on a physical phone.
 
+### SNIP-M12-005: One suggestion for a face in an avatar
+
+- Status: DONE
+- Priority: P1
+- Depends on: SNIP-M12-004
+- Objective: Ask about a face in a profile picture once, not as a face and again as an avatar.
+- Value: Two boxes over one picture make the review longer and look like a mistake.
+- Scope: Joining overlapping `FACE` and `AVATAR` findings when a run completes.
+- Out of scope: Changing either detector.
+- Modules: `core`, `detect`
+- Guidance: The joined finding spans both rects, so it covers at least what each would have.
+- Acceptance criteria: A face that shares at least half of the smaller rect with an avatar is one suggestion. Faces elsewhere, faces that only touch an avatar, and avatars without faces stay as they were.
+- Tests: `DetectionRunsTest`, and the existing Smart Hide flows.
+- Security and privacy: The joined cover is never smaller than either finding.
+- Done when: project DoD.
+- References: [domain.md](domain.md#detectionrun-and-coverage)
+- Evidence: `DetectionRuns.complete` joins a `FACE` finding into an `AVATAR` finding when they share at least half of the smaller rect, as one avatar suggestion spanning both. A face joins at most one avatar. `DetectionRunsTest` covers a join, a face in a photo, a face that only touches an avatar, an avatar without a face, and two avatars over one face. `FaceDetectorTest.aFaceInAnAvatarIsSuggestedOnceWhenBothDetectorsRun` runs YuNet and `AvatarDetector` on a synthetic screen on `snip36`: one `AVATAR` suggestion covers the avatar and the photo stays a `FACE`, 3 of 3 in the class. Local verification (CI minutes are used up): `./gradlew check assembleRelease verifyRoborazziDebug` exit 0, `check-docs` 0 problems, `connectedDebugAndroidTest` on `snip36` 56 tests before the new one, 1 failure: the `RealTouchEditorTest` case that also fails on `main`. Not run on a physical phone.
+
 ## Risks and blockers
 
 The risk register is [docs/assumptions-and-risks.md](docs/assumptions-and-risks.md). Current blockers: SNIP-M6-001 waits for physical phones (P1 to P3). SNIP-M11-005 and SNIP-M11-006 wait for the owner to run the test of SNIP-M12-002. SNIP-M0-001 needs the owner and does not block SNIP-M0-002.
@@ -1648,6 +1666,6 @@ Derived from task statuses above. Update it whenever a status changes.
 | M9 | 2 | 1 | 0 | 1 | 0 |
 | M10 | 6 | 6 | 0 | 0 | 0 |
 | M11 | 6 | 4 | 0 | 2 | 0 |
-| M12 | 4 | 4 | 0 | 0 | 0 |
+| M12 | 5 | 5 | 0 | 0 | 0 |
 
 Next executable task: SNIP-M6-003. The failing `RealTouchEditorTest` case on `snip36` needs a look. SNIP-M6-001 waits for physical phones, and SNIP-M6-002 needs the reference device. Owner tasks ready in parallel: SNIP-M0-001, SNIP-M6-005, and the test of SNIP-M12-002.

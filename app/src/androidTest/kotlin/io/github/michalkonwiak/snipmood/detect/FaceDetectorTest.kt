@@ -65,6 +65,28 @@ class FaceDetectorTest {
 	}
 
 	@Test
+	fun aFaceInAnAvatarIsSuggestedOnceWhenBothDetectorsRun() {
+		val screen = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(screen)
+		canvas.drawColor(Color.WHITE)
+		val photo = Rect(60, 700, 420, 1060)
+		canvas.drawBitmap(face(2, 0), null, photo, Paint(Paint.FILTER_BITMAP_FLAG))
+		val avatar = Rect(40, 95, 170, 225)
+		canvas.save()
+		canvas.clipPath(Path().apply { addOval(avatar.left.toFloat(), avatar.top.toFloat(), avatar.right.toFloat(), avatar.bottom.toFloat(), Path.Direction.CW) })
+		canvas.drawBitmap(face(7, 0), null, avatar, Paint(Paint.FILTER_BITMAP_FLAG))
+		canvas.restore()
+		canvas.drawText("Sample Person", 200f, 150f, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 44f })
+
+		val run = SmartHide(30_000).use { it.run(screen, listOf(FaceDetector(instrumentation.targetContext), AvatarDetector())) } as DetectionRun.Completed
+		val onAvatar = run.findings.filter { coverage(avatar, it.rect) > 0f }
+		assertEquals("avatar findings: ${run.findings}", 1, onAvatar.size)
+		assertEquals(SensitiveCategory.AVATAR, onAvatar.single().category)
+		assertTrue(coverage(avatar, onAvatar.single().rect) >= 0.9f)
+		assertEquals(listOf(SensitiveCategory.FACE), run.findings.filter { coverage(photo, it.rect) > 0.5f }.map { it.category })
+	}
+
+	@Test
 	fun aScreenWithoutFacesHasNoFindingsButIsChecked() {
 		val screen = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(screen)

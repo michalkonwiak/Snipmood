@@ -338,6 +338,7 @@ data class Coverage(
 Invariants.
 
 - A category is failed when any detector for it fails. Results from detectors that finish are retained. If no detector finishes, the run is `Failed`.
+- A `FACE` finding that shares at least half of the smaller rect with an `AVATAR` finding is joined into that avatar: one `AVATAR` finding whose rect spans both. A face joins at most one avatar. This keeps one face from being asked about twice and loses no area either finding covered.
 - `NotRun`, `Failed`, and any category in `failed` or `notEvaluated` are never shown as "nothing found". The UI shows three distinct messages, defined in [docs/ux-flows.md](docs/ux-flows.md#smart-hide-review-post-mvp).
 - Accepting a finding issues an ordinary `AddRegion` command with `origin = FromFinding(id)`. Findings never write pixels themselves, so a finding the user does not accept never changes the export.
 - Detection never runs on the export artifact as a "safety check" that implies the output is safe.
