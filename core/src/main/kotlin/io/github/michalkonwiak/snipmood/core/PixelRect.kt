@@ -12,6 +12,12 @@ class PixelRect private constructor(val left: Int, val top: Int, val right: Int,
 		return if (left < right && top < bottom) PixelRect(left, top, right, bottom) else null
 	}
 
+	/** The smallest rect that holds both. */
+	fun span(other: PixelRect): PixelRect =
+		PixelRect(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
+
+	val area: Long get() = width.toLong() * height
+
 	override fun equals(other: Any?): Boolean =
 		other is PixelRect && left == other.left && top == other.top && right == other.right && bottom == other.bottom
 

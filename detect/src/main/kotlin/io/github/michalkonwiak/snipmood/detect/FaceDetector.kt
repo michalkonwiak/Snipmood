@@ -25,7 +25,8 @@ import kotlin.math.sqrt
 
 /**
  * Finds faces with YuNet 2023mar (ADR-0005, decision 7) and proposes a square cover 1.6 times the face, so hair and
- * the rim of a round avatar are hidden too. Faces in avatars are reported as [SensitiveCategory.FACE]. `AVATAR`
+ * the rim of a round avatar are hidden too. Faces in avatars are reported as [SensitiveCategory.FACE], and `DetectionRuns.complete` joins them with the avatar
+ * the avatar detector finds. `AVATAR`
  * stays unchecked, because an avatar without a face, such as a logo, is not found.
  */
 public class FaceDetector(context: Context) : Detector {

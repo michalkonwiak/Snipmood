@@ -78,10 +78,33 @@ object DetectionRuns {
 		val evaluated = results.filter { it.outcome is DetectorResult.Outcome.Found }.flatMap { it.categories }.toSet() - failed
 		val findings = results.flatMap { (it.outcome as? DetectorResult.Outcome.Found)?.findings.orEmpty() }
 		return DetectionRun.Completed(
-			findings = findings,
+			findings = facesInAvatars(findings),
 			coverage = Coverage(evaluated, failed, SensitiveCategory.entries.toSet() - evaluated - failed),
 		)
 	}
+}
+
+/**
+ * A face inside a round avatar is found by both the face and the avatar detector. The two become one avatar
+ * suggestion over both rects, so nothing either would have covered is lost and the person is asked once.
+ */
+private fun facesInAvatars(findings: List<DetectionFinding>): List<DetectionFinding> {
+	val faces = findings.filter { it.category == SensitiveCategory.FACE }
+	val merged = mutableSetOf<FindingId>()
+	val avatars = findings.filter { it.category == SensitiveCategory.AVATAR }.associate { avatar ->
+		val same = faces.filter { face -> face.id !in merged && sameThing(face.rect, avatar.rect) }
+		merged += same.map { it.id }
+		avatar.id to same.fold(avatar) { joined, face ->
+			joined.copy(rect = joined.rect.span(face.rect), confidence = minOf(joined.confidence, face.confidence))
+		}
+	}
+	return findings.mapNotNull { finding -> if (finding.id in merged) null else avatars[finding.id] ?: finding }
+}
+
+/** Most of the smaller rect lies in the larger one. */
+private fun sameThing(a: PixelRect, b: PixelRect): Boolean {
+	val shared = a.intersect(b)?.area ?: return false
+	return shared * 2 >= minOf(a.area, b.area)
 }
 
 /** True when some part of [rect] that the picture shows is not under a cover yet. */
